@@ -60,7 +60,7 @@ UPLOAD_AND_PRIVACY.md
 *.zip
 *.7z
 *.rar
-SteaMidra-*.zip
+NeoMidra-*.zip
 
 # Tools & cleanup artifacts
 *.jar
@@ -80,6 +80,9 @@ release-note.md
 
 # Tests and test tooling
 tests/
+!/tests/
+/tests/*
+!/tests/test_manifest_contracts.py
 pytest.ini
 run_tests.bat
 .coverage

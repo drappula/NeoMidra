@@ -1,5 +1,5 @@
 /**
- * SteaMidra — Main App Router & Sidebar Navigation
+ * NeoMidra — Main App Router & Sidebar Navigation
  * Handles page switching, platform detection, and global initialization.
  */
 
@@ -11,7 +11,7 @@ window.App = (function() {
     var _platformReady = false;
     var _outsideMode = false;
     var _letUpdatesHelper = null;
-    var _lcHomeNoticeBusy = false;
+    var _lcVersionRefreshRequested = false;
     var _liveLogMaxLines = 100;
     var _versionHistoryHandler = null;
     var _versionHistorySession = 0;
@@ -72,6 +72,7 @@ window.App = (function() {
         _initEacGuideButton();
         _initHintToggle();
         _initGlobalListeners();
+        Bridge.on('lc_version_checked', _onLcVersionChecked);
         _initDepotEdit();
         if (window.DlcCheck) DlcCheck.init();
         // Attach download_progress listener at startup, not on first tab
@@ -109,7 +110,7 @@ window.App = (function() {
                     Bridge.callWithCallback('get_setting', 'linux_guide_shown', function(val) {
                         if (val === 'True') return;
                         setTimeout(function() {
-                            var msg = 'SteaMidra has been installed on Linux.\n\n';
+                            var msg = 'NeoMidra has been installed on Linux.\n\n';
                             msg += 'If you are on SteamOS / Steam Deck, there are important steps:\n\n';
                             msg += '1. Disable read-only: sudo steamos-readonly disable\n\n';
                             msg += '2. Enable SafeMode: yes in SLSsteam config.yaml\n';
@@ -2959,6 +2960,7 @@ window.App = (function() {
             // so the modal always shows the current installed/latest pair.
             _refreshLcVersionInfo();
             _refreshLcSteamUpdateWarning();
+            _refreshManifestRuntime();
             Components.showModal('lc-setup-modal');
             return;
         }
@@ -3285,9 +3287,88 @@ window.App = (function() {
     }
 
     var _lcSetupInitialized = false;
+    var _lcManifestLast = null;
+    var _lcManifestPending = null;
+    var _lcManifestDirty = false;
+    var _lcManifestEditVersion = 0;
+    var _lcManifestSavedVersion = 0;
+    function _lcManifestBusy(operation) {
+        _lcManifestPending = operation;
+        ['lc-manifest-save', 'lc-manifest-refresh', 'lc-manifest-retry'].forEach(function(id) {
+            var button = document.getElementById(id);
+            if (button) button.disabled = !!operation || (id === 'lc-manifest-retry' && !(_lcManifestLast && _lcManifestLast.depot_id && _lcManifestLast.gid));
+        });
+    }
+    function _refreshManifestRuntime() {
+        if (_lcManifestPending) return;
+        _lcManifestBusy('get');
+        Bridge.call('manifest_runtime_get');
+    }
     function _initLcSetupModal() {
         if (_lcSetupInitialized) return;
         _lcSetupInitialized = true;
+
+        Bridge.on('manifest_runtime_ready', function(raw) {
+            var data;
+            try { data = JSON.parse(raw); } catch (error) { data = {error: 'Invalid runtime status.'}; }
+            var save = document.getElementById('lc-manifest-save');
+            var status = document.getElementById('lc-manifest-status');
+            if (data.operation !== _lcManifestPending) return;
+            _lcManifestBusy(null);
+            if (data.error) { status.textContent = data.error; return; }
+            var config = data.config || {};
+            if (data.saved && _lcManifestEditVersion === _lcManifestSavedVersion) _lcManifestDirty = false;
+            if (!_lcManifestDirty) {
+                document.getElementById('lc-manifest-enabled').checked = !!config.enabled;
+                for (var i = 1; i <= 3; i++) document.getElementById('lc-manifest-source-' + i).value = (config.sources || [])[i - 1] || '';
+                document.getElementById('lc-manifest-ryuu-type').value = config.ryuu_credential_type || 'premium';
+            }
+            var keys = data.credentials || {};
+            document.getElementById('lc-manifest-keys').textContent = 'Saved keys: Hubcap ' + (keys.hubcap ? 'available' : 'missing') +
+                '; Ryuu premium ' + (keys.ryuu_premium ? 'available' : 'missing') + '; Ryuu reseller ' + (keys.ryuu_reseller ? 'available' : 'missing') + '.';
+            _lcManifestLast = data.acquisition || {};
+            var hook = data.hook || {};
+            var message = (_lcManifestLast.state || 'No acquisition yet') +
+                (_lcManifestLast.reason ? ': ' + _lcManifestLast.reason : '') +
+                (_lcManifestLast.provider ? ' (' + _lcManifestLast.provider + ')' : '');
+            if (_lcManifestLast.retry_epoch) message += '. Next attempt: ' + new Date(_lcManifestLast.retry_epoch * 1000).toLocaleString();
+            message += hook.attached ? '. Acquisition hook attached.' : '. Acquisition hook unavailable; check LumaCore and Steam build support.';
+            if (data.recovery && data.recovery.state) message += ' Recovery: ' + data.recovery.state + '.';
+            if (!(data.recovery && data.recovery.observed_reacquire)) message += ' Automatic Steam recovery has not been observed this session.';
+            if (data.saved) message = 'Settings saved. ' + message;
+            if (data.retry_requested) message = 'Acquisition retry queued. Steam may still need cancel/resume. ' + message;
+            status.textContent = message;
+            document.getElementById('lc-manifest-retry').disabled = !(_lcManifestLast.depot_id && _lcManifestLast.gid);
+        });
+        document.querySelectorAll('#lc-manifest-settings input, #lc-manifest-settings select').forEach(function(control) {
+            control.addEventListener('change', function() { _lcManifestDirty = true; _lcManifestEditVersion++; });
+        });
+        document.getElementById('lc-manifest-refresh').addEventListener('click', _refreshManifestRuntime);
+        document.getElementById('lc-manifest-save').addEventListener('click', function() {
+            if (_lcManifestPending) return;
+            var sources = [];
+            for (var i = 1; i <= 3; i++) {
+                var source = document.getElementById('lc-manifest-source-' + i).value;
+                if (source) sources.push(source);
+            }
+            var enabled = document.getElementById('lc-manifest-enabled').checked;
+            var status = document.getElementById('lc-manifest-status');
+            if (new Set(sources).size !== sources.length || (enabled && !sources.length)) {
+                status.textContent = 'Choose distinct sources. Enabled acquisition needs at least one source.';
+                return;
+            }
+            _lcManifestSavedVersion = _lcManifestEditVersion;
+            _lcManifestBusy('save');
+            status.textContent = 'Saving manifest settings...';
+            Bridge.call('manifest_runtime_save', JSON.stringify({enabled: enabled, sources: sources,
+                ryuu_credential_type: document.getElementById('lc-manifest-ryuu-type').value}));
+        });
+        document.getElementById('lc-manifest-retry').addEventListener('click', function() {
+            if (!_lcManifestLast || _lcManifestPending) return;
+            _lcManifestBusy('retry');
+            document.getElementById('lc-manifest-status').textContent = 'Queueing manifest retry...';
+            Bridge.call('manifest_runtime_retry', String(_lcManifestLast.depot_id), String(_lcManifestLast.gid));
+        });
 
         Bridge.on('lc_progress', function(msg) {
             var statusEl = document.getElementById('lc-setup-status');
@@ -3313,7 +3394,7 @@ window.App = (function() {
             deactivateBtn.addEventListener('click', function() {
                 var ok = window.confirm(
                     'Deactivate LumaCore?\n\n' +
-                    'Steam will be closed first. SteaMidra will then remove ' +
+                    'Steam will be closed first. NeoMidra will then remove ' +
                     'LumaCore.dll, xinput1_4.dll, and bin/lcoverlay.dll. ' +
                     'Make sure no Steam process is open before continuing.'
                 );
@@ -3389,71 +3470,68 @@ window.App = (function() {
             alertEl.classList.add('hidden');
             return;
         }
-        if (_lcHomeNoticeBusy) return;
-        _lcHomeNoticeBusy = true;
-        Bridge.callWithCallback('lumacore_check_update', force ? 'force' : '', function(json) {
-            _lcHomeNoticeBusy = false;
-            var data;
-            try { data = JSON.parse(json); } catch (e) { data = null; }
-            if (!data) {
-                alertEl.classList.add('hidden');
-                return;
-            }
+        Bridge.call('lumacore_check_update', force ? 'force' : '');
+    }
 
-            var titleEl = document.getElementById('home-lumacore-alert-title');
-            var bodyEl = document.getElementById('home-lumacore-alert-body');
-            var actionEl = document.getElementById('home-lumacore-alert-action');
-            var installed = (data.installed || '').toString();
-            var latest = (data.latest || '').toString();
-
-            if (!installed) {
-                if (titleEl) titleEl.textContent = 'LumaCore Installation Required';
-                if (bodyEl) bodyEl.textContent = 'Install LumaCore so Steam can see games added through SteaMidra.';
-                if (actionEl) actionEl.textContent = 'Auto LC Setup';
-                alertEl.classList.remove('hidden');
-                return;
-            }
-
-            if (data.update_available) {
-                if (titleEl) titleEl.textContent = 'LumaCore Update Available!';
-                if (bodyEl) {
-                    bodyEl.textContent = 'Installed ' + installed + ', latest ' + (latest || 'unknown') + '. Update it before adding more games.';
-                }
-                if (actionEl) actionEl.textContent = 'Update LumaCore';
-                alertEl.classList.remove('hidden');
-                return;
-            }
-
+    function _updateHomeLumacoreNotice(data) {
+        var alertEl = document.getElementById('home-lumacore-alert');
+        if (!alertEl) return;
+        if (!_platformReady || _platform !== 'win32' || !data || data.error) {
             alertEl.classList.add('hidden');
-        });
+            return;
+        }
+
+        var titleEl = document.getElementById('home-lumacore-alert-title');
+        var bodyEl = document.getElementById('home-lumacore-alert-body');
+        var actionEl = document.getElementById('home-lumacore-alert-action');
+        var installed = (data.installed || '').toString();
+        var latest = (data.latest || '').toString();
+
+        if (!installed) {
+            if (titleEl) titleEl.textContent = 'LumaCore Installation Required';
+            if (bodyEl) bodyEl.textContent = 'Install LumaCore so Steam can see games added through NeoMidra.';
+            if (actionEl) actionEl.textContent = 'Auto LC Setup';
+            alertEl.classList.remove('hidden');
+            return;
+        }
+
+        if (data.update_available) {
+            if (titleEl) titleEl.textContent = 'LumaCore Update Available!';
+            if (bodyEl) {
+                bodyEl.textContent = 'Installed ' + installed + ', latest ' + (latest || 'unknown') + '. Update it before adding more games.';
+            }
+            if (actionEl) actionEl.textContent = 'Update LumaCore';
+            alertEl.classList.remove('hidden');
+            return;
+        }
+
+        alertEl.classList.add('hidden');
     }
 
     function _refreshLcVersionInfo(force) {
         var installedEl = document.getElementById('lc-version-installed');
         var latestEl    = document.getElementById('lc-version-latest');
-        var bannerEl    = document.getElementById('lc-version-update-banner');
         if (installedEl) installedEl.textContent = 'checking...';
         if (latestEl)    latestEl.textContent    = 'checking...';
+        _lcVersionRefreshRequested = true;
+        Bridge.call('lumacore_check_update', force ? 'force' : '');
+    }
 
-        // The slot accepts a string flag. "force" bypasses the 6-hour cache
-        // for explicit user-initiated checks; empty string follows the
-        // cached path for automatic refreshes.
-        var arg = force ? 'force' : '';
-        Bridge.callWithCallback('lumacore_check_update', arg, function(json) {
-            var data;
-            try { data = JSON.parse(json); } catch (e) { data = null; }
-            if (!data) {
-                if (installedEl) installedEl.textContent = '—';
-                if (latestEl)    latestEl.textContent    = '—';
-                return;
-            }
-            if (installedEl) installedEl.textContent = data.installed || 'not installed';
-            if (latestEl)    latestEl.textContent    = data.latest    || 'unknown';
-            if (bannerEl)    bannerEl.style.display  = data.update_available ? 'flex' : 'none';
-            if (data.error) {
-                Components.showToast('error', 'Update check failed: ' + data.error);
-            }
-        });
+    function _onLcVersionChecked(json) {
+        var data;
+        try { data = JSON.parse(json); } catch (e) { data = null; }
+        _updateHomeLumacoreNotice(data);
+
+        var installedEl = document.getElementById('lc-version-installed');
+        var latestEl = document.getElementById('lc-version-latest');
+        var bannerEl = document.getElementById('lc-version-update-banner');
+        if (installedEl) installedEl.textContent = data ? (data.installed || 'not installed') : '—';
+        if (latestEl) latestEl.textContent = data ? (data.latest || 'unknown') : '—';
+        if (bannerEl) bannerEl.style.display = data && data.update_available ? 'flex' : 'none';
+        if (data && data.error && _lcVersionRefreshRequested) {
+            Components.showToast('error', 'Update check failed: ' + data.error);
+        }
+        _lcVersionRefreshRequested = false;
     }
 
     var _lcOnlineFixInitialized = false;

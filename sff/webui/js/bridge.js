@@ -1,5 +1,5 @@
 /**
- * SteaMidra — QWebChannel Python↔JS Bridge
+ * NeoMidra — QWebChannel Python↔JS Bridge
  * Connects to the Python WebBridge QObject via QWebChannel.
  * All slot calls are async in Qt6 — use callbacks or signals.
  */

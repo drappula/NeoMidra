@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 """
 Download-domain bridge functions extracted from web_bridge.py.
@@ -139,7 +139,7 @@ def _bridge_show_linux_fastest_workflow_notice(bridge, app_id):
     bridge.download_progress.emit(json.dumps({
         "app_id": app_id,
         "status": (
-            "ACF and library entry written. Content downloads through SteaMidra — "
+            "ACF and library entry written. Content downloads through NeoMidra — "
             "do not press Update in Steam; its updater deletes these game files."
         ),
         "progress": -1,
@@ -369,7 +369,7 @@ def _bridge_run_local_import(bridge, app_id, lua_path, manifest_folder=''):
 
 
 def _bridge_run_windows_fastest(bridge, app_id, source='', request_update=False, branch='', file_type=''):
-    """Prompt-free LumaCore handoff for Windows: SteaMidra registers the
+    """Prompt-free LumaCore handoff for Windows: NeoMidra registers the
     game (lua, depot keys, plugin install, library entry) and Steam itself
     downloads the files. This is the preferred Windows path; the native
     downloader is the Linux one."""

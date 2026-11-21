@@ -1,1 +1,1 @@
-# SteaMidra core storage package
+# NeoMidra core storage package

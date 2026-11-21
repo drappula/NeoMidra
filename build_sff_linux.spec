@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-# SteaMidra Linux Build Configuration
+# NeoMidra Linux Build Configuration
 #
 # Builds the GUI version (Main_gui.py) in onedir mode.
 # onedir is recommended for AppImage packaging — no /tmp extraction on launch.
@@ -8,7 +8,7 @@
 #   pip install pyinstaller
 #   pyinstaller build_sff_linux.spec
 #
-# Output: dist/SteaMidra_GUI/   (directory — use as AppDir/usr/bin/ content)
+# Output: dist/NeoMidra_GUI/   (directory — use as AppDir/usr/bin/ content)
 
 import os
 import sys
@@ -19,7 +19,7 @@ from PyInstaller.utils.hooks import collect_all
 block_cipher = None
 
 spec_root = os.path.abspath(SPECPATH)
-icon_path  = os.path.join(spec_root, 'SFF.png')
+icon_path  = os.path.join(spec_root, 'NeoMidra.png')
 
 # ── PyQt6 / WebEngine — must use collect_all, NOT just hiddenimports ──────────
 # hiddenimports only works for pure-Python modules.
@@ -67,8 +67,8 @@ if os.path.exists(dlc_resources_dir):
     datas.append((dlc_resources_dir, 'sff/dlc_unlockers/resources'))
 
 # Icon
-if os.path.exists(os.path.join(spec_root, 'SFF.png')):
-    datas.append(('SFF.png', '.'))
+if os.path.exists(os.path.join(spec_root, 'NeoMidra.png')):
+    datas.append(('NeoMidra.png', '.'))
 
 # GUI resources
 gui_resources = os.path.join(spec_root, 'sff', 'gui', 'resources')
@@ -207,7 +207,7 @@ a = Analysis(
         'gevent',
         'vdf',
         'msgpack',
-        # SteaMidra modules
+        # NeoMidra modules
         'sff.manifest.collections',
         'sff.manifest.workshop_tracker',
         'sff.game.fix_game',
@@ -310,7 +310,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name='SteaMidra_GUI',
+    name='NeoMidra_GUI',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -331,5 +331,5 @@ coll = COLLECT(
     strip=False,
     upx=False,
     upx_exclude=[],
-    name='SteaMidra_GUI',
+    name='NeoMidra_GUI',
 )

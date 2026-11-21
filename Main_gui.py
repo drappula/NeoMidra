@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 import logging
 import os
@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 
 
-def _set_proc_title(title="SteaMidra"):
+def _set_proc_title(title="NeoMidra"):
     try:
         try:
             import setproctitle  # type: ignore
@@ -42,7 +42,7 @@ def _set_proc_title(title="SteaMidra"):
 
 
 try:
-    _set_proc_title("SteaMidra")
+    _set_proc_title("NeoMidra")
 except Exception:
     pass
 
@@ -54,17 +54,17 @@ try:
     from PyQt6.QtGui import QIcon
 except ImportError as _qt_err:
     _msg = (
-        "SteaMidra failed to start because PyQt6 is missing from the install.\n\n"
+        "NeoMidra failed to start because PyQt6 is missing from the install.\n\n"
         "This usually means the EXE you downloaded is incomplete (a CI build "
         "shipped without the GUI runtime). Re-download the latest release from:\n\n"
-        "https://github.com/drappula/SFF/releases/latest\n\n"
+        "https://github.com/drappula/NeoMidra/releases/latest\n\n"
         "If the problem persists after a fresh install, ping the maintainer.\n\n"
         f"Original error: {_qt_err}"
     )
     if sys.platform == "win32":
         try:
             import ctypes
-            ctypes.windll.user32.MessageBoxW(0, _msg, "SteaMidra — incomplete install", 0x10)
+            ctypes.windll.user32.MessageBoxW(0, _msg, "NeoMidra — incomplete install", 0x10)
         except Exception:
             pass
     else:
@@ -145,7 +145,7 @@ except Exception as e:
         pass
     from PyQt6.QtWidgets import QApplication, QMessageBox
     app = QApplication.instance() or QApplication(sys.argv)
-    QMessageBox.critical(None, "SteaMidra startup error", msg[:2000])
+    QMessageBox.critical(None, "NeoMidra startup error", msg[:2000])
     sys.exit(1)
 
 logger = logging.getLogger("sff")
@@ -261,8 +261,7 @@ def main():
             break
 
     app = QApplication(sys.argv)
-    app.setApplicationName("SteaMidra")
-    app.setApplicationDisplayName("SteaMidra")
+    app.setApplicationName("NeoMidra")
 
     from sff.single_instance import SingleInstanceGuard
     _guard = SingleInstanceGuard()
@@ -273,7 +272,7 @@ def main():
         sys.exit(0)
 
     _app_icon = QIcon()
-    _icon_candidates = list(("SFF.ico", "sff.ico", "SFF.png", "sff.png"))
+    _icon_candidates = list(("NeoMidra.ico", "neomidra.ico", "NeoMidra.png", "neomidra.png"))
     # PyInstaller onefile drops resources into _MEIPASS for the running
     # process. relative paths fail when steamidra was launched from a
     # different cwd (Start menu, taskbar pin), which is why a chunk of
@@ -294,7 +293,7 @@ def main():
     if sys.platform == "linux":
         _appdir = os.environ.get("APPDIR", "")
         if _appdir:
-            _icon_candidates.insert(0, os.path.join(_appdir, "SteaMidra.png"))
+            _icon_candidates.insert(0, os.path.join(_appdir, "NeoMidra.png"))
     _resolved_candidates: list[str] = []
     for _name in _icon_candidates:
         # absolute path entries (Linux APPDIR injection) get tested as-is
@@ -315,18 +314,18 @@ def main():
     if not _app_icon.isNull():
         app.setWindowIcon(_app_icon)
     if sys.platform == "linux":
-        app.setDesktopFileName("steamidra")
+        app.setDesktopFileName("neomidra")
         _appimage = os.environ.get("APPIMAGE", "")
         if _appimage:
             try:
                 import shutil as _shutil
                 _home = Path.home()
                 _icon_dest_dir = _home / ".local/share/icons/hicolor/256x256/apps"
-                _icon_dest = _icon_dest_dir / "SteaMidra.png"
+                _icon_dest = _icon_dest_dir / "NeoMidra.png"
                 _desktop_dir = _home / ".local/share/applications"
-                _desktop_file = _desktop_dir / "steamidra.desktop"
+                _desktop_file = _desktop_dir / "neomidra.desktop"
                 _appdir_env = os.environ.get("APPDIR", "")
-                _icon_src = Path(_appdir_env) / "SteaMidra.png" if _appdir_env else None
+                _icon_src = Path(_appdir_env) / "NeoMidra.png" if _appdir_env else None
                 if _icon_src and _icon_src.exists() and not _icon_dest.exists():
                     _icon_dest_dir.mkdir(parents=True, exist_ok=True)
                     _shutil.copy2(str(_icon_src), str(_icon_dest))
@@ -335,7 +334,7 @@ def main():
                     not _desktop_file.exists()
                     or _new_exec not in _desktop_file.read_text(encoding="utf-8", errors="ignore")
                 )
-                _startup_wm = "StartupWMClass=steamidra"
+                _startup_wm = "StartupWMClass=neomidra"
                 if _desktop_file.exists():
                     try:
                         _existing = _desktop_file.read_text(encoding="utf-8", errors="ignore")
@@ -348,15 +347,15 @@ def main():
                     _desktop_file.write_text(
                         "[Desktop Entry]\n"
                         "Version=1.0\n"
-                        "Name=SteaMidra\n"
+                        "Name=NeoMidra\n"
                         "Comment=Steam game setup and manifest tool\n"
                         f"{_new_exec}\n"
-                        "Icon=SteaMidra\n"
+                        "Icon=NeoMidra\n"
                         "Terminal=false\n"
                         "Type=Application\n"
                         "Categories=Utility;\n"
                         "StartupNotify=false\n"
-                        "StartupWMClass=steamidra\n",
+                        "StartupWMClass=neomidra\n",
                         encoding="utf-8",
                     )
             except Exception:
@@ -373,7 +372,7 @@ def main():
     while steam_path is None:
         QMessageBox.warning(
             None,
-            "Steam path required — SteaMidra",
+            "Steam path required — NeoMidra",
             f"Steam installation path could not be found. Please select the folder that contains {_steam_exe}.",
         )
         path = QFileDialog.getExistingDirectory(None, f"Select Steam folder (contains {_steam_exe})")
@@ -470,7 +469,7 @@ def main():
     tray.show_requested.connect(window.showNormal)
     tray.show_requested.connect(window.activateWindow)
 
-    # A13: "Quit SteaMidra" entry on the tray context menu. Always
+    # A13: "Quit NeoMidra" entry on the tray context menu. Always
     # full-quits regardless of CLOSE_TO_TRAY. (The old duplicate "Exit"
     # entry and its exit_requested wiring were removed.)
     from PyQt6.QtGui import QAction as _QAction
@@ -483,7 +482,7 @@ def main():
 
     _tray_menu = tray._menu if hasattr(tray, "_menu") else None
     if _tray_menu is not None:
-        _quit_action = _QAction("Quit SteaMidra", _tray_menu)
+        _quit_action = _QAction("Quit NeoMidra", _tray_menu)
         _quit_action.triggered.connect(_on_tray_quit_steamidra)
         _tray_menu.addAction(_quit_action)
         # Hold a strong ref so Qt does not GC the action.
@@ -661,7 +660,7 @@ def _show_error_and_exit(msg, log_path = "crash.log"):
         app = QApplication(sys.argv)
     QMessageBox.critical(
         None,
-        "SteaMidra failed to start",
+        "NeoMidra failed to start",
         "An error occurred. See crash.log for details.\n\n" + msg[:1500],
     )
     sys.exit(1)

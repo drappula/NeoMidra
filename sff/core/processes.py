@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 
 import logging
@@ -57,7 +57,7 @@ def is_running_elevated() -> bool:
 def launch_steam_unelevated(steam_exe: Path, cwd: Path | None = None) -> tuple[bool, str]:
     """Launch Steam without inheriting our elevation.
 
-    Steam's manifest is `asInvoker`. When SteaMidra runs elevated and tries to
+    Steam's manifest is `asInvoker`. When NeoMidra runs elevated and tries to
     spawn steam.exe directly, Windows refuses with WinError 740 because an
     elevated parent cannot drop integrity for a child. We work around it by
     asking explorer.exe (always medium integrity) to launch Steam.
@@ -107,7 +107,7 @@ def launch_steam_unelevated(steam_exe: Path, cwd: Path | None = None) -> tuple[b
         if int(ret) > 32:
             return True, "Steam launched via ShellExecute"
         return False, (
-            f"ShellExecute failed (code {ret}). Close SteaMidra "
+            f"ShellExecute failed (code {ret}). Close NeoMidra "
             "and start Steam from the Start Menu."
         )
     except Exception as exc:

@@ -1,25 +1,25 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 """
 Online-fix.me integration — search + open browser.
 The old automatic download system has been removed.
-SteaMidra now only helps you find the right page; you follow their guide manually.
+NeoMidra now only helps you find the right page; you follow their guide manually.
 """
 
 import logging
@@ -143,18 +143,18 @@ def _show_new_system_message():
     print()
     print("How to use this now:")
     print()
-    print("1. Select or search for your game in SteaMidra.")
+    print("1. Select or search for your game in NeoMidra.")
     print("2. Try LC Online-Fix on the game first.")
-    print("3. If LC Online-Fix does not work for that game, SteaMidra can help")
+    print("3. If LC Online-Fix does not work for that game, NeoMidra can help")
     print("   search/open the correct Online-Fix page for you.")
     print("4. After the Online-Fix page opens, read and follow their official")
     print("   guide manually.")
     print("5. Make sure your game version and platform match what the Online-Fix")
     print("   guide says.")
     print()
-    print("This change was made because I do not want SteaMidra to automatically")
+    print("This change was made because I do not want NeoMidra to automatically")
     print("download Online-Fix files or cause extra problems for Online-Fix.")
-    print("SteaMidra will only help you find/open the page, then you follow their")
+    print("NeoMidra will only help you find/open the page, then you follow their")
     print("guide yourself.")
     print()
     print(f"Official Online-Fix website:")

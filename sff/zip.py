@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 from io import BytesIO
 import zipfile
@@ -22,6 +22,9 @@ from pathlib import Path
 
 from colorama import Fore, Style
 from typing import Literal, Union, overload
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 @overload
@@ -61,13 +64,17 @@ def read_lua_from_zip(
         elif lower.endswith(".manifest"):
             filename = Path(name).name
             from sff.core.utils import manifests_staging_dir
+            from sff.manifest.identity import inspect_manifest, validate_manifest, publish_manifest
+            depot, gid = inspect_manifest(data)
+            if filename != f"{depot}_{gid}.manifest":
+                raise ValueError("Manifest filename does not match embedded identity")
             manifests_dir = manifests_staging_dir()
-            (manifests_dir / filename).write_bytes(data)
+            publish_manifest(manifests_dir, data, depot, gid)
             if depotcache is not None:
                 depotcache.mkdir(parents=True, exist_ok=True)
                 dest = depotcache / filename
                 already = dest.exists()
-                dest.write_bytes(data)
+                publish_manifest(depotcache, data, depot, gid)
                 print(
                     Fore.GREEN
                     + f"  Manifest {'refreshed in' if already else 'seeded to'} depotcache: {filename}"
@@ -90,13 +97,22 @@ def read_lua_from_zip(
                     if name.lower().endswith((".lua", ".manifest")):
                         _handle_member(name, archive.read(name))
         else:
-            with zipfile.ZipFile(path) as f:
-                for file in f.filelist:
+            from sff.manifest.identity import safe_bundle_members, bound_zip_directory, MAX_BUNDLE
+            if isinstance(path, Path):
+                if path.stat().st_size > MAX_BUNDLE:
+                    raise ValueError("Manifest bundle too large")
+                raw = path.read_bytes()
+            else:
+                raw = path.getvalue()
+            bound_zip_directory(raw)
+            with zipfile.ZipFile(BytesIO(raw)) as f:
+                for file in safe_bundle_members(f):
                     if file.filename.lower().endswith((".lua", ".manifest")):
                         _handle_member(file.filename, f.read(file))
         if lua_contents is None:
             print(Fore.RED + "Could not find the lua in the archive" + Style.RESET_ALL)
-    except Exception:
+    except Exception as error:
+        logger.debug("Provider bundle rejected: %s", type(error).__name__)
         return
     if decode and lua_contents:
         lua_contents = lua_contents.decode(encoding="utf-8")
@@ -113,23 +129,29 @@ def extract_manifests_from_zip_bytes(
     # before Steam starts a download, so they're already available locally.
     written = []
     try:
+        from sff.manifest.identity import safe_bundle_members, bound_zip_directory, inspect_manifest, publish_manifest, MAX_BUNDLE
+        if data is None or len(data) > MAX_BUNDLE:
+            return written
+        bound_zip_directory(data)
         with zipfile.ZipFile(BytesIO(data)) as zf:
-            for info in zf.filelist:
+            for info in safe_bundle_members(zf):
                 if not info.filename.endswith(".manifest"):
                     continue
                 filename = Path(info.filename).name
                 mf_data = zf.read(info)
-                # Always write to depotcache — fresh data wins over stale
+                depot, gid = inspect_manifest(mf_data)
+                if filename != f"{depot}_{gid}.manifest":
+                    raise ValueError("Manifest filename does not match identity")
                 depotcache.mkdir(parents=True, exist_ok=True)
                 dest = depotcache / filename
-                dest.write_bytes(mf_data)
+                publish_manifest(depotcache, mf_data, depot, gid)
                 written.append(filename)
                 # Also stage in ./manifests/ for backward compat
                 if staging is not None:
                     staging.mkdir(exist_ok=True)
-                    (staging / filename).write_bytes(mf_data)
-    except zipfile.BadZipFile:
-        pass
+                    publish_manifest(staging, mf_data, depot, gid)
+    except (zipfile.BadZipFile, ValueError, OSError) as error:
+        logger.debug("Manifest bundle rejected: %s", type(error).__name__)
     return written
 
 

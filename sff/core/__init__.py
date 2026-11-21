@@ -1,1 +1,1 @@
-# SteaMidra core package
+# NeoMidra core package

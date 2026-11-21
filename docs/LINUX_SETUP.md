@@ -1,12 +1,12 @@
 # Linux Setup Guide
 
-SteaMidra runs natively on Linux but the architecture differs from Windows. This page covers everything specific to the Linux build.
+NeoMidra runs natively on Linux but the architecture differs from Windows. This page covers everything specific to the Linux build.
 
 ## TL;DR
 
 - **LumaCore is Windows-only.** It is a Steam-client DLL hijack via `xinput1_4.dll`. There is no Linux equivalent shipping today.
-- On Linux SteaMidra uses **SLSsteam** for license/family-share injection and **SLScheevo** for achievements. Both run as a `LD_AUDIT`-style injection into the Steam process.
-- Manifests, depot keys, ACF writing, depot decryption, and the rest of the SteaMidra pipeline work the same as Windows.
+- On Linux NeoMidra uses **SLSsteam** for license/family-share injection and **SLScheevo** for achievements. Both run as a `LD_AUDIT`-style injection into the Steam process.
+- Manifests, depot keys, ACF writing, depot decryption, and the rest of the NeoMidra pipeline work the same as Windows.
 - The Auto LC Setup button is hidden on Linux. Use **Quick Tools → Set up Linux tools (SLSsteam + .NET 9)** instead.
 
 ## What works on Linux
@@ -14,7 +14,7 @@ SteaMidra runs natively on Linux but the architecture differs from Windows. This
 | Feature | Status | Notes |
 |---|---|---|
 | Add game (Lua + manifests + depot keys + ACF) | Works | Same code path as Windows. |
-| Download via DepotDownloaderMod | Works | Needs `.NET 9` on PATH. SteaMidra installs it via the Linux setup tool if missing. |
+| Download via DepotDownloaderMod | Works | Needs `.NET 9` on PATH. NeoMidra installs it via the Linux setup tool if missing. |
 | Download via Steam-native fetcher | Limited | Steam needs SLSsteam injected at startup so it accepts the app id. Uninjected Steam shows "Purchase". |
 | Achievements | Works (SLScheevo) | Different from LumaCore but produces the same end result. |
 | Family bypass | Works (SLSsteam) | The injection is what bypasses the in-family check. Re-inject after every Steam update. |
@@ -38,17 +38,17 @@ Other distros usually work if Steam itself runs there. The path detector probes 
 
 ## Step-by-step
 
-### 1. Get SteaMidra
+### 1. Get NeoMidra
 
 Two options:
-- **AppImage** (`SteaMidra-x.x.x-linux.AppImage`): chmod +x, double-click. Easiest path.
-- **ZIP** (`SteaMidra-x.x.x-linux.zip`): extract, run `./SteaMidra_GUI`.
+- **AppImage** (`NeoMidra-x.x.x-linux.AppImage`): chmod +x, double-click. Easiest path.
+- **ZIP** (`NeoMidra-x.x.x-linux.zip`): extract, run `./NeoMidra_GUI`.
 
 Both bundle Python and the GUI runtime. No system Python needed.
 
 ### 2. Install SLSsteam + SLScheevo
 
-Open SteaMidra, go to **Quick Tools**, click **Set up Linux tools (SLSsteam + .NET 9)**.
+Open NeoMidra, go to **Quick Tools**, click **Set up Linux tools (SLSsteam + .NET 9)**.
 
 What this does:
 1. Detects the Steam install path.
@@ -57,11 +57,11 @@ What this does:
 4. Verifies `.NET 9` is installed; offers to fetch the Microsoft installer if missing.
 5. Optionally writes a desktop shortcut that launches Steam with the injection.
 
-If you already have `.NET 9` somewhere unusual (e.g. `~/.dotnet/dotnet`), SteaMidra picks it up via the user `dotnet` config or the standard `~/.dotnet` path.
+If you already have `.NET 9` somewhere unusual (e.g. `~/.dotnet/dotnet`), NeoMidra picks it up via the user `dotnet` config or the standard `~/.dotnet` path.
 
-### 3. Restart Steam from SteaMidra
+### 3. Restart Steam from NeoMidra
 
-This is the step Linux users miss most often. SLSsteam injects via `LD_AUDIT` at startup, so a Steam process started outside SteaMidra is **not injected** and ownership/family-bypass will not work.
+This is the step Linux users miss most often. SLSsteam injects via `LD_AUDIT` at startup, so a Steam process started outside NeoMidra is **not injected** and ownership/family-bypass will not work.
 
 Use the **Restart Steam** button on the Home tab (or **Quick Tools → Kill Steam → Start Steam**). The status line confirms the injection:
 
@@ -94,7 +94,7 @@ The path detector covers the standard locations. If yours is non-standard:
 
 ### Games show "Purchase" instead of "Install"
 
-Steam was started without SLSsteam injected. Use the SteaMidra **Restart Steam** button to relaunch with injection.
+Steam was started without SLSsteam injected. Use the NeoMidra **Restart Steam** button to relaunch with injection.
 
 ### `SLSteam libraries not found`
 
@@ -109,7 +109,7 @@ Current builds extract the SLSsteam archive with Python first, then fall back to
 ### `.NET 9` errors on download
 
 DepotDownloaderMod runs on `.NET 9`. If `dotnet --list-runtimes` does not list a 9.x entry:
-- Use the SteaMidra setup tool's `.NET 9` step (it fetches the Microsoft installer for your distro).
+- Use the NeoMidra setup tool's `.NET 9` step (it fetches the Microsoft installer for your distro).
 - Or install via your package manager: `sudo pacman -S dotnet-runtime` on Arch, `sudo apt install dotnet-runtime-9.0` on Debian/Ubuntu.
 
 ### `Encountered 401 for depot manifest`
@@ -121,12 +121,12 @@ DepotDownloaderMod is logging in anonymously. Some manifests (e.g. the base app 
 SLSsteam handles family bypass on Linux. If a friend in your Steam Family is playing a shared title and you see "Currently Unavailable":
 1. Confirm SLSsteam is injected (status line on Restart Steam).
 2. Confirm the game's lua is present in `config/stplug-in/`.
-3. Restart Steam from SteaMidra (not from a desktop icon).
+3. Restart Steam from NeoMidra (not from a desktop icon).
 
 ### Steam Deck specific
 
 - Run from Desktop Mode, not Game Mode. The injection cannot attach in Game Mode.
-- Steam Deck's read-only root means you cannot install `.NET 9` system-wide. Use the user-local `~/.dotnet/dotnet` install path; the SteaMidra setup tool defaults to this.
+- Steam Deck's read-only root means you cannot install `.NET 9` system-wide. Use the user-local `~/.dotnet/dotnet` install path; the NeoMidra setup tool defaults to this.
 - Adding `STEAM_RUNTIME=0` is rarely needed but works around some Proton+SLSsteam edge cases.
 
 ## Differences from Windows
@@ -147,4 +147,4 @@ When opening an issue please include:
 - Steam install location (`echo $HOME/.steam/steam` resolves the symlink)
 - The four lines from the Restart Steam status block
 - Whether `dotnet --list-runtimes` shows a 9.x entry
-- The contents of the Logs panel from inside SteaMidra (last 50 lines is plenty)
+- The contents of the Logs panel from inside NeoMidra (last 50 lines is plenty)

@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 import asyncio
 import re
@@ -22,7 +22,7 @@ import re
 from sff.network.http_utils import get_request
 from sff.core.strings import VERSION
 
-# Hardcoded to ensure updates always fetch from https://github.com/drappula/SFF/releases
+# Hardcoded to ensure updates always fetch from https://github.com/drappula/NeoMidra/releases
 
 
 def _parse_version(tag):
@@ -50,9 +50,9 @@ def is_newer_version(remote_tag, current):
 
 class Updater:
 
-    _LATEST_URL = "https://api.github.com/repos/drappula/SFF/releases/latest"
-    _RELEASES_URL = "https://api.github.com/repos/drappula/SFF/releases"
-    _HEADERS = {"Accept": "application/vnd.github.v3+json", "User-Agent": "SteaMidra-Updater"}
+    _LATEST_URL = "https://api.github.com/repos/drappula/NeoMidra/releases/latest"
+    _RELEASES_URL = "https://api.github.com/repos/drappula/NeoMidra/releases"
+    _HEADERS = {"Accept": "application/vnd.github.v3+json", "User-Agent": "NeoMidra-Updater"}
 
     @staticmethod
     def get_latest_stable():
@@ -98,7 +98,7 @@ class Updater:
         # any HTTP/JSON failure must come back as "" so startup keeps moving.
         if not version:
             return ""
-        url = f"https://api.github.com/repos/drappula/SFF/releases/tags/{version}"
+        url = f"https://api.github.com/repos/drappula/NeoMidra/releases/tags/{version}"
         try:
             resp = asyncio.run(
                 get_request(url, "json", headers=Updater._HEADERS)

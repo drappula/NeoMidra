@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 """Per-game "Show update available" toggle.
 
@@ -39,7 +39,7 @@ logger = logging.getLogger(__name__)
 # the override script body. small enough to inline; bigger templates went
 # in their own .lua.tpl historically and got out of sync, plain string is
 # easier to grep and easier for users to read.
-_SCRIPT_BODY = """-- LumaCore per-game LetUpdate override (managed by SteaMidra)
+_SCRIPT_BODY = """-- LumaCore per-game LetUpdate override (managed by NeoMidra)
 -- Wraps setManifestid so the user-supplied gid still lands but Steam keeps
 -- treating the depot as updatable. Lets the library "Update" button stay
 -- visible for games yall want to track.

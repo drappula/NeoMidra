@@ -1,6 +1,6 @@
 # Python Setup
 
-How to run SteaMidra from source or build the EXE yourself.
+How to run NeoMidra from source or build the EXE yourself.
 
 > Most users should use the pre-built EXE from [GitHub Releases](https://github.com/Midrags/SFF/releases/latest). This guide is for developers and advanced users only.
 
@@ -74,7 +74,7 @@ python Main_gui.py
 build_simple.bat
 ```
 
-Then run `dist\SteaMidra.exe`.
+Then run `dist\NeoMidra.exe`.
 
 **GUI EXE:**
 
@@ -82,7 +82,7 @@ Then run `dist\SteaMidra.exe`.
 build_simple_gui.bat
 ```
 
-Then run `dist\SteaMidra_GUI.exe`.
+Then run `dist\NeoMidra_GUI.exe`.
 
 ---
 

@@ -1,27 +1,27 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 """Manifest preserver.
 
 Steam wipes `<steam>/depotcache/<depot>_<gid>.manifest` when the user
-uninstalls a game from the Steam UI. SteaMidra has its own canonical
+uninstalls a game from the Steam UI. NeoMidra has its own canonical
 copy of every manifest it ever downloaded, sitting in the writable
-staging directory next to SteaMidra.exe (`<sff_data>/manifests/`),
+staging directory next to NeoMidra.exe (`<sff_data>/manifests/`),
 because every download path writes to that folder before staging into
 depotcache.
 
@@ -162,11 +162,11 @@ def restore_manifest(deleted_path: Path) -> bool:
         return True
     except PermissionError as exc:
         # Steam holds depotcache exclusively while it's running, especially
-        # when SteaMidra runs as admin and Steam doesn't. Every restore
+        # when NeoMidra runs as admin and Steam doesn't. Every restore
         # attempt then raises "Access Denied" / "Accesso negato" / "Accès
         # refusé" depending on locale. Spamming WARN per tick floods the
         # live log panel (vin's case). The condition is normal, the user
-        # can't fix it from inside SteaMidra, so log at debug and move on.
+        # can't fix it from inside NeoMidra, so log at debug and move on.
         logger.debug("restore_manifest: %s held by Steam (%s)", deleted_path, exc)
         return False
     except Exception as exc:

@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 LIGHT_STYLE = """
 QMainWindow, QWidget { background-color: #fafafa; color: #111; }
@@ -231,13 +231,19 @@ DRACULA_STYLE = _gen_dark_variant(
 )
 
 PASTEL_STYLE = _gen_dark_variant(
-    bg="#faf0e6", fg="#333333", accent="#e6a07c", btn_bg="#f0e0d0",
-    btn_hover="#e8d0bc", input_bg="#fff8f0", border="#d4b8a0"
+    bg="#f7e0cd", fg="#2f2419", accent="#c2673f", btn_bg="#f0d8c2",
+    btn_hover="#e6c8ad", input_bg="#fff4e8", border="#d8b096"
+)
+
+GOLD_STYLE = _gen_dark_variant(
+    bg="#14110a", fg="#f5ead0", accent="#e3b341", btn_bg="#251f14",
+    btn_hover="#322a1a", input_bg="#1a160e", border="#3d3423"
 )
 
 THEMES = {
     "light": ("Light", LIGHT_STYLE),
     "dark": ("Dark", DARK_STYLE),
+    "gold": ("Gold", GOLD_STYLE),
     "cherry": ("Cherry", CHERRY_STYLE),
     "sunset": ("Sunset", SUNSET_STYLE),
     "forest": ("Forest", FOREST_STYLE),
@@ -256,6 +262,7 @@ THEMES = {
 THEME_BACKGROUNDS = {
     "light":     "#fafafa",
     "dark":      "#2d2d2d",
+    "gold":      "#14110a",
     "cherry":    "#1a0a0e",
     "sunset":    "#1a1008",
     "forest":    "#0a1a0e",
@@ -264,7 +271,7 @@ THEME_BACKGROUNDS = {
     "pink":      "#1a0a18",
     "nord":      "#2e3440",
     "dracula":   "#282a36",
-    "pastel":    "#faf0e6",
+    "pastel":    "#f7e0cd",
 }
 
 
@@ -278,6 +285,7 @@ def theme_background(key: str) -> str:
 TITLEBAR_COLORS = {
     "light":     {"bg": "#e8e8e8", "fg": "#111111", "accent": "#2563eb", "close": "#e81123", "border": "#cccccc"},
     "dark":      {"bg": "#1a1a1a", "fg": "#e8e8e8", "accent": "#4a9eff", "close": "#e81123", "border": "#444444"},
+    "gold":      {"bg": "#0f0d08", "fg": "#f5ead0", "accent": "#e3b341", "close": "#e81123", "border": "#3d3423"},
     "cherry":    {"bg": "#12080c", "fg": "#f0d0d8", "accent": "#c0392b", "close": "#e81123", "border": "#3a1520"},
     "sunset":    {"bg": "#120c06", "fg": "#f0dcc0", "accent": "#e67e22", "close": "#e81123", "border": "#3a2418"},
     "forest":    {"bg": "#08120a", "fg": "#d0f0d8", "accent": "#27ae60", "close": "#e81123", "border": "#1a3a24"},
@@ -286,7 +294,7 @@ TITLEBAR_COLORS = {
     "pink":      {"bg": "#120810", "fg": "#f0c0e8", "accent": "#e84393", "close": "#e81123", "border": "#3a1830"},
     "nord":      {"bg": "#252933", "fg": "#d8dee9", "accent": "#88c0d0", "close": "#e81123", "border": "#3b4252"},
     "dracula":   {"bg": "#1e1f2a", "fg": "#f8f8f2", "accent": "#bd93f9", "close": "#e81123", "border": "#3a3c4e"},
-    "pastel":    {"bg": "#e8ddd0", "fg": "#333333", "accent": "#e6a07c", "close": "#e81123", "border": "#c8b4a0"},
+    "pastel":    {"bg": "#e8ddd0", "fg": "#2f2419", "accent": "#c2673f", "close": "#e81123", "border": "#c8a88c"},
 }
 
 

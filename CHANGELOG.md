@@ -2,9 +2,14 @@
 
 ## Unreleased
 
+### Changed
+
+- Renamed the app to NeoMidra. UI, docs, installer, executables and release assets use the new name; the `sff` package, saved Lua and Steam-side files are unchanged. Existing SteaMidra installs are not migrated — install NeoMidra fresh and copy `settings.bin` across.
+- New Gold theme: warm charcoal surfaces with gold accents across the web UI, Qt chrome and title bar. New installs start on it; existing picks are kept.
+
 ### Added
 
-- Auto LC Setup can configure runtime manifest acquisition, ordered LuaTools/Hubcap/Ryuu sources, key type, status, and exact-manifest retry. SteaMidra exports protected provider credentials for LumaCore to use while SteaMidra is closed; DepotBox remains metadata-only until its manifest endpoint is verified.
+- Auto LC Setup can configure runtime manifest acquisition, ordered LuaTools/Hubcap/Ryuu sources, key type, status, and exact-manifest retry. NeoMidra exports protected provider credentials for LumaCore to use while NeoMidra is closed; DepotBox remains metadata-only until its manifest endpoint is verified.
 - Manifest downloads now validate depot/GID identity and bounded raw/ZIP structure before atomic publication. Hubcap generation shares quota reservations with LumaCore, and auto-update choices clear effective pins on reload.
 
 - **Outdated LumaCore warning** — Windows shows a once-per-launch warning when the installed LumaCore is older than the latest release, pointing at LumaCore setup; the classic UI's Check Version shows it again. Versions are now compared numerically, so an install that is ahead of GitHub no longer reports an update.
@@ -17,7 +22,7 @@
 
 - **Google Drive works in release builds** — `sff/core/_gc.py` is gitignored, so shipped binaries had no OAuth client and reported "Google Drive is not available in this build". Credentials now also come from `SFF_GDRIVE_CLIENT_ID`/`SFF_GDRIVE_CLIENT_SECRET` or `<data>/gdrive_client.json`, and the error says which.
 
-- **Steam updates re-enabled when the client build has no LumaCore pattern** — startup pattern prewarm now distinguishes a 404 (no pattern for this build) from a network failure. When both `steamclient` and `steamui` have no pattern and Steam auto-updates were blocked, SteaMidra re-enables `BootStrapperInhibitAll` and offers to restart Steam so the client can update to a supported build. `steam.cfg` writes now keep unrelated lines instead of replacing the file.
+- **Steam updates re-enabled when the client build has no LumaCore pattern** — startup pattern prewarm now distinguishes a 404 (no pattern for this build) from a network failure. When both `steamclient` and `steamui` have no pattern and Steam auto-updates were blocked, NeoMidra re-enables `BootStrapperInhibitAll` and offers to restart Steam so the client can update to a supported build. `steam.cfg` writes now keep unrelated lines instead of replacing the file.
 
 - **Uninstall no longer aborts with "install folder not found: ...\~nsu1.tmp"** — the uninstaller pinned `$INSTDIR` to `$EXEDIR`, but NSIS copies the uninstaller into `%TEMP%\~nsuN.tmp` before running it, so the check always saw the temp directory and refused. It now reads the `InstallDir` value written at install time (falling back to the ARP `InstallLocation`), keeping the dedicated-folder name and exe guards.
 
@@ -27,21 +32,21 @@
 
 ### Added
 
-- **Download button for injected, not-downloaded games** — games SteaMidra manages via stplug-in/saved_lua but has not downloaded (no ACF yet) now show in the Library with a Download action that opens Steam's install dialog, instead of a dead Play button.
+- **Download button for injected, not-downloaded games** — games NeoMidra manages via stplug-in/saved_lua but has not downloaded (no ACF yet) now show in the Library with a Download action that opens Steam's install dialog, instead of a dead Play button.
 
 ### Fixed
 
 - **Typed app ids find unlisted components** — the Store searched only its merged app list, so an app Steam hides from search (Call of Duty: WWII - Multiplayer, 476620) showed "No games found" unless the live app-list fetch had contributed it. A query that is a plain app id now resolves through `GetItems` when no catalog row matches, and the store-type filter admits mods, demos and software, so free mods like Portal Reloaded (1255980) resolve too.
 - **Zero-hit store queries fall back to Steam's store search** — the name search scores app lists that only contain games, so a mod or demo typed in the Store came up empty. A query that scores nothing now asks Steam's own store search once before reporting "no games found", which resolves Portal Reloaded (1255980) and similar titles.
-- **Updating while SteaMidra runs no longer fails** — the installer tried to overwrite `SteaMidra_GUI.exe` while it was locked, dying with "Error opening file for writing". It now kills the running app first, like the uninstaller already did.
-- **Uninstaller can't wipe unrelated folders anymore** — `RMDir /r "$INSTDIR"` trusted the registry `InstallDir` value, so an install folder that wasn't a dedicated SteaMidra directory made uninstalling recursively delete everything under it. The uninstaller now pins itself to the folder it actually lives in and refuses to run unless that folder is named `SteaMidra` and contains `SteaMidra_GUI.exe`. The installer also enforces a dedicated folder: choosing any other location asks "Install into \<chosen>\SteaMidra instead?" (No takes you back to the picker) and refuses to install anywhere that isn't named `SteaMidra`.
+- **Updating while NeoMidra runs no longer fails** — the installer tried to overwrite `NeoMidra_GUI.exe` while it was locked, dying with "Error opening file for writing". It now kills the running app first, like the uninstaller already did.
+- **Uninstaller can't wipe unrelated folders anymore** — `RMDir /r "$INSTDIR"` trusted the registry `InstallDir` value, so an install folder that wasn't a dedicated NeoMidra directory made uninstalling recursively delete everything under it. The uninstaller now pins itself to the folder it actually lives in and refuses to run unless that folder is named `NeoMidra` and contains `NeoMidra_GUI.exe`. The installer also enforces a dedicated folder: choosing any other location asks "Install into \<chosen>\NeoMidra instead?" (No takes you back to the picker) and refuses to install anywhere that isn't named `NeoMidra`.
 
 ## 6.10.0-pre
 
 ### Added
 
 - **First-run interactive tutorial** — new users are offered a 1-minute tour. It spotlights Auto LC Setup (Linux Setup on Linux), the Store tab, each download source, and the Downloads tab using a fake demo game, so no real download runs. Replay it from Settings.
-- **Standalone install/uninstall scripts** — `install.sh`/`install.bat` fetch the latest GitHub release (`linux.zip`/`Setup.exe`) and run it, with a block progress bar showing MB downloaded/total and a `--pre` flag for the newest beta/prerelease. `uninstall.sh`/`uninstall.bat` ask before deleting added games and LumaCore (Windows)/SLSsteam (Linux), then remove the app, shortcuts, registry entries, and Steam-side luas/ACFs. Game detection intersects injected entries with SteaMidra's `saved_lua` record, so legit Steam components (Linux runtimes, Proton, redistributables) are never listed.
+- **Standalone install/uninstall scripts** — `install.sh`/`install.bat` fetch the latest GitHub release (`linux.zip`/`Setup.exe`) and run it, with a block progress bar showing MB downloaded/total and a `--pre` flag for the newest beta/prerelease. `uninstall.sh`/`uninstall.bat` ask before deleting added games and LumaCore (Windows)/SLSsteam (Linux), then remove the app, shortcuts, registry entries, and Steam-side luas/ACFs. Game detection intersects injected entries with NeoMidra's `saved_lua` record, so legit Steam components (Linux runtimes, Proton, redistributables) are never listed.
 
 ### Fixed
 
@@ -73,7 +78,7 @@
 - **Assassin's Creed and other old depots failed on the built-in downloader** — those depots store chunks as ZIP (`PK\x03\x04`), but the chunk handler only accepted `VZa`/`VSZa` and dropped the chunk. ZIP chunks now unzip and verify correctly.
 - **Depot file list required a Hubcap key** — the explorer only tried Hubcap on-demand when no local manifest was cached, so users without a Hubcap key always hit the "start a download first" error. It now tries LuasTools and the GitHub mirrors first, then Hubcap as fallback.
 - **Progress bar flickered to 0 on depot switch** — switching depots could briefly report `0` before the correct depot offset, making the bar dip then jump. Overall progress is now monotonic and never moves backwards within one download.
-- **Process showed as `python` in the system monitor** — the GUI and CLI set `python` as the process name. They now set `SteaMidra` via `prctl` (`setproctitle` if available) at startup, and the Linux `.desktop` file has `StartupWMClass=steamidra` so the dock groups under the correct icon.
+- **Process showed as `python` in the system monitor** — the GUI and CLI set `python` as the process name. They now set `NeoMidra` via `prctl` (`setproctitle` if available) at startup, and the Linux `.desktop` file has `StartupWMClass=neomidra` so the dock groups under the correct icon.
 - **Linux installs showed `Content still encrypted` (Celeste 504230)** — `sff/linux/acf_writer.py` and `sff/lua/writer.py` wrote `InstalledDepots {}` after `6.8.0` to hide the update badge. New Linux installs therefore had `StateFlags 36` / empty depots and Steam flagged the files as encrypted even though the chunks decrypted correctly (`504231`/`504233` verified). The ACF now writes the pinned manifests again.
 
 ### Changed
@@ -91,8 +96,8 @@
 ### New
 
 - **Dead provider keys** - Hubcap, Ryuu and DepotBox keys are checked shortly after launch and whenever a download uses them. A rejected key shows a dialog with the provider's site, and that provider stops auto-selecting and falls back to Free Providers until a working key is saved.
-- **Offer to restart Steam after pattern prewarm** - when startup fills the LumaCore pattern cache for a new Steam build while the support-data banner is up, SteaMidra offers to restart Steam so it loads the patterns.
-- **Games no longer auto-update by default** - on Windows, SteaMidra installs the manifest-pin helper at startup, so added games stay on their pinned version. Removing the helper in Auto Update Games is respected across restarts.
+- **Offer to restart Steam after pattern prewarm** - when startup fills the LumaCore pattern cache for a new Steam build while the support-data banner is up, NeoMidra offers to restart Steam so it loads the patterns.
+- **Games no longer auto-update by default** - on Windows, NeoMidra installs the manifest-pin helper at startup, so added games stay on their pinned version. Removing the helper in Auto Update Games is respected across restarts.
 - **Store opens instantly** - the first Store page is fetched in the background at startup and kept when you switch tabs, so the Store shows your last search instead of a loading screen.
 
 ### Changed
@@ -106,8 +111,8 @@
 - **SLSsteam installs via Headcrab** - Linux SLSsteam installs run the h3adcr-b Headcrab script, which keeps the Steam client at a version the injection supports. The background update check won't install while Steam is running.
 - **Steam Updates tile on Linux** - the Home tab's block/unblock tile works on Linux too. Turning client auto-updates back on is one click, not a steam.cfg edit.
 - **Asks before closing Steam** - Linux Setup and the hash fix confirm before closing a running Steam client, so they never kill a game mid-session.
-- **Quiet Linux startup** - SteaMidra no longer warns about URI protocol registration on Linux. The note still lands in debug.log.
-- **Faster first download after opening SteaMidra** - Free Providers adds spent most of a minute re-parsing the bundled depot-key database and probing manifest mirrors one at a time. The database is parsed once and warmed in the background at startup, mirrors are tried at the same time, and a Lua with only lost manifest files gets just those files re-seeded instead of a full refetch.
+- **Quiet Linux startup** - NeoMidra no longer warns about URI protocol registration on Linux. The note still lands in debug.log.
+- **Faster first download after opening NeoMidra** - Free Providers adds spent most of a minute re-parsing the bundled depot-key database and probing manifest mirrors one at a time. The database is parsed once and warmed in the background at startup, mirrors are tried at the same time, and a Lua with only lost manifest files gets just those files re-seeded instead of a full refetch.
 
 ### Removed
 
@@ -117,17 +122,17 @@
 
 - **Photo themes stay put after restart** - the Dawn, Dusk, Flow, Lake, Midnight City and Snow backgrounds flashed for a moment at startup and then vanished.
 - **Deleting a game clears its manifests** - removing a game with "delete files" now also drops its `.manifest` copies from depotcache and the staging folder, so a reinstall can't resurrect the old pin.
-- **Missing games get a real answer** - when the chosen source doesn't have a game, SteaMidra says so and offers to fall back to Free Providers, instead of looping "enter a new API key" on a plain 404 or failing quietly. If Free Providers don't have it either, a dialog points to the providers' Discords to request the game.
+- **Missing games get a real answer** - when the chosen source doesn't have a game, NeoMidra says so and offers to fall back to Free Providers, instead of looping "enter a new API key" on a plain 404 or failing quietly. If Free Providers don't have it either, a dialog points to the providers' Discords to request the game.
 - **Ryuu and DepotBox games download again** - Lua files from Ryuu premium keys and DepotBox no longer arrive without their manifest files, so Steam starts pulling files instead of idling at zero.
 - **Retrying a game after lost manifests** - a download interrupted by provider rate limits left a partial Lua behind, and every retry reused it: the game appeared added and nothing downloaded. Cached Free Providers Lua files are now checked for real keys and on-disk manifests, and refetched when either is missing.
 - **Windows downloads use LumaCore again** - 6.6.7d switched Windows to the built-in downloader. Windows now registers the game and hands the files to Steam/LumaCore. If registration fails, usually because Steam holds the files locked, the download says so instead of claiming the game is in your library.
 - **Downloads stalling on "Parsing Lua..."** - the check for whether a game is already registered re-scanned the whole plug-in folder and game list to answer one yes-or-no question; it now reads that game's file directly.
 - **Warns when Steam won't close** - download setup logs a warning if the kill leaves Steam running; the locked config writes that follow used to fail silently.
-- **"No cached LumaCore support data" on new Steam builds** - the pattern cache prewarm could fail to find patterns that existed. Launching SteaMidra after a Steam update fills the cache again, and the banner clears once it confirms the current build's patterns are in place.
+- **"No cached LumaCore support data" on new Steam builds** - the pattern cache prewarm could fail to find patterns that existed. Launching NeoMidra after a Steam update fills the cache again, and the banner clears once it confirms the current build's patterns are in place.
 - **Ryuu downloads for games without a public branch** - the premium API route always asked for branch "public", which Ryuu answers 404 for on most games. It now requests a branch only when one is picked.
 - **Recently Updated stuck at old dates** - the Store list now sorts and labels by Steam's last-modified stamp.
 - **Store loading placeholder** - while a page loads, the Store shows placeholder cards shaped like the real grid instead of a strip of thin bars.
-- **Startup tray message fixed** - the balloon SteaMidra shows when it starts claimed the app was running in the system tray while its window was clearly open. It now reads "Icon added to the system tray. Right-click it for the menu."
+- **Startup tray message fixed** - the balloon NeoMidra shows when it starts claimed the app was running in the system tray while its window was clearly open. It now reads "Icon added to the system tray. Right-click it for the menu."
 - **Enter no longer clears the log window** - pressing Enter in the log viewer cleared it, because the Clear button swallowed the key as the dialog default. That default is gone.
 - **Saved badge no longer covers buttons** - the "✓ Saved" marker on stored API keys sat on top of the neighboring Save/Test buttons instead of the input field.
 
@@ -143,7 +148,7 @@
 
 ### Fixed
 
-- **Hubcap key save froze the window** - clicking Save after pasting a Hubcap API key validated the key against Hubcap on the GUI thread, so a slow or unreachable Hubcap froze SteaMidra until the request timed out. The check now runs in the background like every other network action. The Google Drive status check had the same issue (unbounded call to Google) and is now capped at 2 seconds with the email filled in afterwards.
+- **Hubcap key save froze the window** - clicking Save after pasting a Hubcap API key validated the key against Hubcap on the GUI thread, so a slow or unreachable Hubcap froze NeoMidra until the request timed out. The check now runs in the background like every other network action. The Google Drive status check had the same issue (unbounded call to Google) and is now capped at 2 seconds with the email filled in afterwards.
 - **Depot file explorer could hang on "Reading depot manifest..."** - two causes. The explorer's result signal was never forwarded to the page (bridge.js only wires up signals on its whitelist, and this one was missing), so the modal waited forever no matter how fast the fetch was. And the fetch itself reused the download cascade, which can chain minutes of retries (120s CDN waits, interactive ManifestHub key prompts that open invisibly behind the modal); it now reads the local manifest cache first and, on a miss, grabs the key-free revobd bundle (which carries every depot manifest) or the Hubcap/Ryuu bundle you have a key for. Fetched manifests are saved to depotcache, so opening the same depot twice is instant.
 - **Web UI updates needed a browser-cache roulette** - QtWebEngine kept the local js/css on its disk cache and happily served stale copies after an update, so behavior could silently lag the code. Local assets now bypass the HTTP cache entirely, and every script/link tag in the page carries a version stamp that makes stale entries impossible to match.
 - **Depot OS default** - Auto is gone; the select now defaults to your running OS when the game has depots for it, so what you see is what downloads.
@@ -165,7 +170,7 @@
 - **ManifestHub is now the default keyless manifest source** - it is tried first (auto-opening the key generator when no valid key is cached), with the GMRC mirrors and GitHub repos as fallbacks. Skipping the key prompt once sticks for the rest of the download instead of asking per depot.
 - **Clear error when no manifest exists anywhere** - if local cache, the provider bundle (Hubcap/Ryuu/DepotBox), ManifestHub, the GMRC mirrors and the GitHub repos all come up empty, the download now stops with "Cannot download: no manifest is available for this game yet" instead of quietly finishing with 0 files. The error says to try an older build or retry later.
 - **ManifestHub key popup rewritten for beginners** - explains what ManifestHub is, that the browser should have opened the key page, that keys last 24 hours, and what happens when you leave the box empty.
-- **Windows downloads skip LumaCore's Steam handoff** - Home tab and source-picked downloads now run the same pipeline as the Store tab on every platform: manifests resolved, then SteaMidra downloads the game files itself via the native CDN downloader, falling back to DepotDownloaderMod. No more "add to library and press Update in Steam". LumaCore still gets the lua + keys so Steam accepts the install. One behavior change: picking Ryuu with a custom Branch in the Home dialog now downloads the public branch (same as Linux always did); use Download Older Version for specific branches.
+- **Windows downloads skip LumaCore's Steam handoff** - Home tab and source-picked downloads now run the same pipeline as the Store tab on every platform: manifests resolved, then NeoMidra downloads the game files itself via the native CDN downloader, falling back to DepotDownloaderMod. No more "add to library and press Update in Steam". LumaCore still gets the lua + keys so Steam accepts the install. One behavior change: picking Ryuu with a custom Branch in the Home dialog now downloads the public branch (same as Linux always did); use Download Older Version for specific branches.
 - **Downloaded manifests stay in depotcache** - the store pipeline used to delete the depotcache manifests right after DepotDownloaderMod finished, leaving Steam unable to re-read them for Verify integrity or repair (Steam can't fetch them from its own CDN anymore). The files now stay; Steam uses them locally instead. Old versions are still cleaned up when a different manifest is selected.
 
 ## 6.6.7c
@@ -254,10 +259,10 @@
 ### Fixed
 
 - Game list update crashed with a NameError and hid the real problem, Valve rejected the bundled key again. It falls back to the GitHub mirrors now so the list updates either way.
-- Goldberg fixes died with WinError 32 when the game was still running. SteaMidra closes the game first and retries locked file copies before giving up.
+- Goldberg fixes died with WinError 32 when the game was still running. NeoMidra closes the game first and retries locked file copies before giving up.
 - Archive extraction on Linux wrote Windows style member paths, which made flat files with backslashes in the name. Every archive extract sanitizes member paths now, so crack fixes, Goldberg, SLSsteam and the updater all land in real folders.
 - DDMod folder names with colons broke downloads. The install folder name gets cleaned before DDMod runs.
-- **Steam "Disk write error" on Windows** — SteaMidra was marking ACF files read-only (`chmod 0o444`) after every write, which on Windows sets FILE_ATTRIBUTE_READONLY and stops Steam from updating its own app manifests during downloads (and explains "invalid content configuration" on some MidraEveryDay installs). All ACF read-only marks are now Linux-only; Windows ACFs stay writable.
+- **Steam "Disk write error" on Windows** — NeoMidra was marking ACF files read-only (`chmod 0o444`) after every write, which on Windows sets FILE_ATTRIBUTE_READONLY and stops Steam from updating its own app manifests during downloads (and explains "invalid content configuration" on some MidraEveryDay installs). All ACF read-only marks are now Linux-only; Windows ACFs stay writable.
 - **Linux games downloaded as flat files (no subfolders)** — the native CDN downloader joined manifest filenames containing Windows backslash separators directly onto the game folder, so on Linux every file landed flat with names like `Some\File\Name.exe` and games couldn't launch (6.6.5 regression). Filenames are now normalized (`\` → `/`, traversal-guarded) before path building, and the OS filter works on the normalized names. A slow-paced background repair (Linux only, at most once a day) moves previously broken flat files back into the correct subdirectories and reports the result.
 - **"Manifest move skipped: 'PosixPath' object has no attribute 'items'"** — `move_manifests_to_depotcache` was called with the wrong argument; now receives the manifest map and actually moves manifests into the library depotcache.
 - **DLC check on Linux** — the SLSsteam DLC-check lookups now use the bounded quick path instead of the full re-login ladder.
@@ -272,10 +277,10 @@
 ### Improved
 
 - Hourly memory housekeeping so long sessions stop ballooning. The browser cache gets capped and cleared hourly, python garbage collection runs, and a memory line lands in the log each hour so future reports say which side grew.
-- **SteamTools/OST `config/lua` support** — the contribution system scans it for depot keys (DepotBox filter included), and SteaMidra offers a migration popup to move unhandled .lua files into stplug-in so LumaCore loads them (conflicts skipped and reported, handled files remembered, new files re-trigger the popup). Downloads still write only to stplug-in.
+- **SteamTools/OST `config/lua` support** — the contribution system scans it for depot keys (DepotBox filter included), and NeoMidra offers a migration popup to move unhandled .lua files into stplug-in so LumaCore loads them (conflicts skipped and reported, handled files remembered, new files re-trigger the popup). Downloads still write only to stplug-in.
 - **Background branch backfills use the bounded path** — background fetches can no longer hold the shared Steam lock for minutes.
 - **Discord invite updated everywhere** — new invite (https://discord.gg/steamidra) in the README, docs, and as clickable corner links on the Home and Settings pages.
-- **UI polish** — the Downgrade page game picker now uses the custom dropdown (fixes the expanding white box), modal scrollbars stay inside the rounded corners, and the misleading "Setting up achievements" step was removed from download flows (SteaMidra never set achievements — the percentage shown is the user's own Steam profile progress).
+- **UI polish** — the Downgrade page game picker now uses the custom dropdown (fixes the expanding white box), modal scrollbars stay inside the rounded corners, and the misleading "Setting up achievements" step was removed from download flows (NeoMidra never set achievements — the percentage shown is the user's own Steam profile progress).
 
 ## 6.6.5
 
@@ -288,16 +293,16 @@
 - **DepotBox rate-limit dropdown fixed** — the native select popup (expanding white box on Windows 11) was replaced with the app's CustomSelect component, matching every other dropdown.
 - **Store catalog now ships with the app** — `store_metadata/` (SteamTools GameList + steamappidlist game/software/DLC name maps) was never included in the PyInstaller build, so fresh installs had an empty Store until the GitHub mirrors were fetched — searching "Stray" and similar games returned nothing offline. All three spec files now bundle `store_metadata`, and the loaders read the writable cache first, then the bundled copy. Verified in a simulated frozen/offline environment: 192k-app catalog, "Stray" found on search, landing page populated — zero network.
 
-- **Download Older Version — Build ID (Automatic)** — pick a Build ID from SteamDB and SteaMidra pulls the matching per-depot manifest IDs from DepotBox, pins only the depots present in the game's Lua, removes depots that did not exist in that build, and reloads the Lua live. The manual picker (depot history, manual manifest input, HTML import) is available too. Build ID data provided by DepotBox — thanks DepotBox!
+- **Download Older Version — Build ID (Automatic)** — pick a Build ID from SteamDB and NeoMidra pulls the matching per-depot manifest IDs from DepotBox, pins only the depots present in the game's Lua, removes depots that did not exist in that build, and reloads the Lua live. The manual picker (depot history, manual manifest input, HTML import) is available too. Build ID data provided by DepotBox — thanks DepotBox!
 - **Provider credits** — Ryuu and DepotBox added as credited providers with community-server links (Hubcap link added too). The download modal now shows the provider's Discord server link when no API key is configured, and Settings → About lists all providers with their servers.
 - **Crack notifications (CrakFiles)** — the download modal now shows a banner when a crack exists for the game: if the crack Build ID matches the latest build it tells you to use Add to Library (Download through Steam, Fastest); otherwise it says the crack needs the older Build ID and opens Download Older Version with the Build ID pre-filled. For installed games the update check compares the installed build against the crack build and offers to apply the crack right away (downloads the crack archive into the game folder and disables auto-updates for that game).
-- **App info 100% reliable via SteamCMD mirror** — app-info lookups now have a third fallback layer: api.steamcmd.net (the SteamCMD appinfo cache as plain JSON). When the Steam CM path can't produce an app, SteaMidra fills it from the mirror and caches it for 7 days. No steamcmd.exe needed, nothing executed.
+- **App info 100% reliable via SteamCMD mirror** — app-info lookups now have a third fallback layer: api.steamcmd.net (the SteamCMD appinfo cache as plain JSON). When the Steam CM path can't produce an app, NeoMidra fills it from the mirror and caches it for 7 days. No steamcmd.exe needed, nothing executed.
 - **Download modal could still freeze ~35s on new games** — the branch lookup used Steam CM first (with a 35s bounded quick fetch) and only fell back to the SteamCMD mirror afterwards. Now api.steamcmd.net is the FIRST source for every app-info lookup, and the GUI thread uses an HTTP-only path that never touches Steam CM at all — worst case a bounded mirror call (~1s typical, measured 0.9s cold), and if the mirror is down the dropdown backfills through the `game_branches_ready` signal. Steam CM can only ever run in background workers.
 - **Duplicate anonymous Steam logins** — the session prewarmer and the store preload could run `anonymous_login` on the shared client at the same time (visible as two back-to-back "Logging in anonymously..." lines and a wedged `logged_on=False` state). Logins are now serialized with a dedicated lock — exactly one login per session.
 - **Branch dropdown backfill signal** — when the branch fetch cannot finish within its bounded quick window, a background fetch now completes it and pushes the result through the new `game_branches_ready` signal so the Ryuu branch dropdown fills itself in. The download modal can never freeze.
-- **Downgraded builds show in Steam** — after Download Older Version, SteaMidra writes the downloaded `buildid` + `TargetBuildID` and the pinned manifest IDs into the existing ACF (only fields Steam itself manages — no MountedDepots, no AutoUpdateBehavior; LumaCore handles version pinning). Steam is closed/restarted around the write. If the ACF doesn't exist yet (game still downloading) or Steam holds the file, the edit is queued persistently and retried every 30 seconds until the game is fully installed — surviving reboots. Stale queue entries expire after 7 days.
+- **Downgraded builds show in Steam** — after Download Older Version, NeoMidra writes the downloaded `buildid` + `TargetBuildID` and the pinned manifest IDs into the existing ACF (only fields Steam itself manages — no MountedDepots, no AutoUpdateBehavior; LumaCore handles version pinning). Steam is closed/restarted around the write. If the ACF doesn't exist yet (game still downloading) or Steam holds the file, the edit is queued persistently and retried every 30 seconds until the game is fully installed — surviving reboots. Stale queue entries expire after 7 days.
 - **MountedDepots removed from ACF patching** — `patch_acf_depot_manifests` no longer writes a MountedDepots section (Steam never creates or reads one).
-- **SteamTools/OST Lua folder support** — the contribution system now also collects depot keys from `Steam/config/lua` (the SteamTools/OST folder), with the DepotBox exclusion filter applied. When SteaMidra detects unhandled .lua files there, it asks to migrate them into stplug-in so LumaCore loads them — conflicts are skipped and reported, and already-handled files are remembered so the popup only reappears for new files. Downloads still write only to stplug-in.
+- **SteamTools/OST Lua folder support** — the contribution system now also collects depot keys from `Steam/config/lua` (the SteamTools/OST folder), with the DepotBox exclusion filter applied. When NeoMidra detects unhandled .lua files there, it asks to migrate them into stplug-in so LumaCore loads them — conflicts are skipped and reported, and already-handled files are remembered so the popup only reappears for new files. Downloads still write only to stplug-in.
 
 ### Fixed
 
@@ -561,7 +566,7 @@
 
 - Window drag works. An invisible 56px strip at the top captures mouse for moving the window and double-click to maximize. No visible bar, no layout gap.
 - Buttons no longer cover the logs. Web UI content has 56px top padding so it starts below the minimize/maximize/close buttons.
-- Crashes anywhere in the app now write a crash.log to the SteaMidra data directory so the cause can be reported.
+- Crashes anywhere in the app now write a crash.log to the NeoMidra data directory so the cause can be reported.
 
 ### Fixes
 
@@ -598,7 +603,7 @@
 - Depot OS filtering checks the depot name for platform tags when Steam's oslist field is empty. Hubcap lua files label depots with [WINDOWS], [LINUX], and [Mac OSX], and the filter uses those tags as a fallback.
 - DLC checkboxes are no longer disabled for depot-type DLCs. Missing DLCs auto-check and present ones stay unchecked.
 - DDMod crypto errors on Arch and CachyOS are fixed. The OpenSSL finder now checks system paths like /usr/lib when the .NET runtime ships without its own libcrypto.
-- Linux self-updates work. The install script launches with a clean environment, start_new_session keeps it alive after SteaMidra exits, and the headless fallback runs the script directly.
+- Linux self-updates work. The install script launches with a clean environment, start_new_session keeps it alive after NeoMidra exits, and the headless fallback runs the script directly.
 
 ## 6.4.8
 
@@ -614,7 +619,7 @@
 ### Linux
 
 - Steam restarted through the app no longer inherits AppImage environment variables. APPIMAGE, APPDIR, and LD_LIBRARY_PATH are stripped before launch so Steam starts clean on Fedora and CachyOS.
-- Self-updates work again. The install script launches with a clean environment, uses start_new_session so it survives SteaMidra closing, and the headless fallback runs the script directly when no terminal is found.
+- Self-updates work again. The install script launches with a clean environment, uses start_new_session so it survives NeoMidra closing, and the headless fallback runs the script directly when no terminal is found.
 - Depot OS filtering defaults to linux instead of all. Windows and Mac depots get skipped correctly now.
 
 ### Windows
@@ -639,7 +644,7 @@
 ### Fixes
 
 - The restart Steam button shows live progress in the web UI on Windows and has proper error handling on both platforms.
-- ACF files SteaMidra writes stay read-only so Steam cannot flip StateFlags back to "Update" between launches.
+- ACF files NeoMidra writes stay read-only so Steam cannot flip StateFlags back to "Update" between launches.
 - The store page native downloader path no longer runs Windows-only VDF operations on Linux.
 - SteamAutoCrack config writes fall back to the data directory when the CLI folder is inside the read-only AppImage mount.
 - DDMod socket error 10038 retries without the CREATE_NO_WINDOW flag so the process gets a fresh handle table.
@@ -686,22 +691,22 @@
 
 ### Fixes
 
-- SteaMidra no longer refuses to open after an update because of a corrupted settings file. A partial write during a crashed exit used to leave settings.bin in a state that msgpack couldn't read, and the error happened before Qt had a chance to show anything. Now corrupted settings reset to defaults with a log line instead of silently crashing.
+- NeoMidra no longer refuses to open after an update because of a corrupted settings file. A partial write during a crashed exit used to leave settings.bin in a state that msgpack couldn't read, and the error happened before Qt had a chance to show anything. Now corrupted settings reset to defaults with a log line instead of silently crashing.
 - DDMod downloads on Windows stopped randomly failing with "An operation was attempted on something that is not a socket" across all depots at once. This was a Windows socket handle leak from the subprocess pipe setup. Each depot now retries with a longer wait when this specific error code is hit, and the handle table resets between attempts.
 - The Lure Fix button in the Library tab now sets the ACF read-only after patching it. Without this, Steam would overwrite StateFlags back to the update-pending value on the next launch and the game would flip back to "Update" instead of "Play".
-- Linux users on CachyOS and other distros no longer get "Permission denied" when the SLSsteam installer tries to patch steam.sh. SteaMidra now ensures the file is writable before touching it.
+- Linux users on CachyOS and other distros no longer get "Permission denied" when the SLSsteam installer tries to patch steam.sh. NeoMidra now ensures the file is writable before touching it.
 - Settings could silently lose changes when two things tried to save at the same time. set_setting and clear_setting now use a threading lock so the file write is serialized, and msgpack errors that used to crash the whole app now just reset to defaults.
 
 ### Ryuu
 
 - Ryuu got a second API key slot in Settings. The original key is now labeled Reseller Key and uses the auth_code URL parameter for secure_download, resellerlua, and resellerrequestupdate. The new Premium API Key slot uses the X-Auth-Key header on the newer /api/download, /requestupdate, /request, and /requestbranch endpoints. Both keys are tried, premium first for downloads, reseller as fallback.
 - The Ryuu download modal now has a branch dropdown that populates from Steam appinfo when the modal opens. Public is default, every branch Steam reports shows up with its description. A Refresh button next to it re-fetches from Steam CM and invalidates the cache first so you always get the latest branch list.
-- A Request Branch button sits next to the branch selector. Select something other than public, click it, and SteaMidra asks Ryuu to add that branch to the database using the premium API key. The call runs in the background so the UI doesn't freeze while Ryuu processes it.
+- A Request Branch button sits next to the branch selector. Select something other than public, click it, and NeoMidra asks Ryuu to add that branch to the database using the premium API key. The call runs in the background so the UI doesn't freeze while Ryuu processes it.
 - File type selection: ZIP (lua + manifests, default), lua only, or manifests only. Passed through as the file_type parameter on both the old and new Ryuu download endpoints.
 
 ### Performance
 
-- When SteaMidra minimizes to the system tray, the web view is hidden so Chromium releases its GPU textures and render surface. Background memory drops from around 300 MB to about 80 MB. Restores when you bring the window back.
+- When NeoMidra minimizes to the system tray, the web view is hidden so Chromium releases its GPU textures and render surface. Background memory drops from around 300 MB to about 80 MB. Restores when you bring the window back.
 
 ### UI
 
@@ -746,7 +751,7 @@
 - Custom background images properly clear when you hit the Clear button now. The handler was racing with a deferred settings fetch that re-applied the old image before the clear could finish. Same fix applies to theme switching — the custom background fetch only fires when a custom background is actually set.
 - Game cards in the Store and Library got GPU layer hints so hover animations and scroll don't trigger full page re-flows. Cards promote to their own composite layer instead of invalidating the whole body.
 - The QWebEngineView now has hardware-accelerated 2D canvas and WebGL explicitly enabled. Scrollbars and error pages are disabled to reduce compositor overhead. Combined with the card layer hints, UI feels smoother on mid-range hardware.
-- The installed games library now scans both the root-folder and current-working-directory saved_lua paths when looking for SteaMidra-managed entries. Lua files saved by older installs sitting in Path.cwd()/saved_lua/ won't be invisible to the Managed filter anymore.
+- The installed games library now scans both the root-folder and current-working-directory saved_lua paths when looking for NeoMidra-managed entries. Lua files saved by older installs sitting in Path.cwd()/saved_lua/ won't be invisible to the Managed filter anymore.
 - DDMod downloads now retry each depot once on transient failures. Socket errors, network hiccups, and Steam CDN refusals that used to kill the whole download with "Depot exited with code -6" now get a second attempt after a short wait.
 
 ### Performance
@@ -770,7 +775,7 @@
 - Running from an AppImage no longer crashes with "Read-only file system" when the provider cache refreshes. fallback_depotkeys.json is now written to a writable user data directory instead of inside the squashfs mount.
 - DDMod downloads on Linux now find the bundled OpenSSL libraries automatically. Dotnet apps (DDMod) need libcrypto.so.3/libssl.so.3 for HTTPS depot fetches, and distros like CachyOS/Arch don't always ship them at the system level. The DDMod subprocess now gets LD_LIBRARY_PATH pointing at the runtime's shared libraries.
 - The DDMod choose modal on the Home tab hides the "Through Steam (Fastest)" button on Linux. LumaCore is Windows-only and the button led users to a path that silently didn't work like it does on Windows. Linux users only see "Via DepotDownloaderMod".
-- SLSsteam's config.yaml no longer gets reformatted when SteaMidra adds app IDs during a download. The old code did a full YAML parse/dump cycle that stripped all comments and reordered sections, which SLSsteam couldn't parse cleanly. Now it uses the same regex-based append that the rest of the yaml_config module uses, preserving every comment and setting.
+- SLSsteam's config.yaml no longer gets reformatted when NeoMidra adds app IDs during a download. The old code did a full YAML parse/dump cycle that stripped all comments and reordered sections, which SLSsteam couldn't parse cleanly. Now it uses the same regex-based append that the rest of the yaml_config module uses, preserving every comment and setting.
 - The "Fallback data: games=0 entries" debug log line that sprayed hundreds of times when the game list fetch failed is now rate-limited to once per minute.
 
 ## 6.4.1
@@ -800,17 +805,17 @@
 ### Store / download
 
 - Steam native downloads now write real depot manifest blocks into the ACF instead of a bare app state. Steam should see the selected depots, build ID, size, and Linux Proton config instead of trying to repair a broken install.
-- Steam appinfo timeouts are less nasty now. SteaMidra retries with longer waits, logs the Steam server state, and falls back to cached or local manifests instead of marking the app as broken for the rest of the run.
-- Oureveryday downloads no longer print GitHub mirror coverage before the request-code mirrors get their shot. GitHub only shows up when SteaMidra reaches that fallback.
-- Stale same-depot manifests get cleaned from Steam's live depotcache after SteaMidra knows the current manifest IDs, so old saved files stop winning over the update you picked.
+- Steam appinfo timeouts are less nasty now. NeoMidra retries with longer waits, logs the Steam server state, and falls back to cached or local manifests instead of marking the app as broken for the rest of the run.
+- Oureveryday downloads no longer print GitHub mirror coverage before the request-code mirrors get their shot. GitHub only shows up when NeoMidra reaches that fallback.
+- Stale same-depot manifests get cleaned from Steam's live depotcache after NeoMidra knows the current manifest IDs, so old saved files stop winning over the update you picked.
 - DepotDownloaderMod failures no longer end with a fake success message. If every depot fails or the download writes 0 bytes, the tracker and notification now say the file download is incomplete.
-- The Store tab now has a Depot Keys refresh button, and SteaMidra refreshes the local provider cache every 6 hours based on the last attempt. Manual refreshes still run immediately.
+- The Store tab now has a Depot Keys refresh button, and NeoMidra refreshes the local provider cache every 6 hours based on the last attempt. Manual refreshes still run immediately.
 
 ### Library / UI
 
-- Library scans now tag games that have SteaMidra Lua files, add a SteaMidra-only filter, cache cover URLs, and render cards in batches so large libraries feel lighter.
-- Settings now supports a custom UI background image and accent color. Images are copied into SteaMidra data and can be cleared without touching the original file.
-- A new opt-in setting can enable Steam update prompts for newly added SteaMidra games. The setting warns that cracked and protected games can break after Steam updates them.
+- Library scans now tag games that have NeoMidra Lua files, add a NeoMidra-only filter, cache cover URLs, and render cards in batches so large libraries feel lighter.
+- Settings now supports a custom UI background image and accent color. Images are copied into NeoMidra data and can be cleared without touching the original file.
+- A new opt-in setting can enable Steam update prompts for newly added NeoMidra games. The setting warns that cracked and protected games can break after Steam updates them.
 
 ## 6.3.9
 
@@ -856,7 +861,7 @@
 - Update All Games no longer prompts for a request code when automated sources fail. The manual CDN prompt is gone, the full automated cascade runs and reports failure silently, matching the parallel download path.
 - Update All Games now respects the Auto Update toggle. Games you unchecked in the Auto Update modal are skipped entirely, so their manifests stay at whatever version you pinned.
 - Removed the youxiou.com link from the fallback sources list.
-- Check for Updates in Settings now tells you when SteaMidra is already current instead of leaving the button spinning forever.
+- Check for Updates in Settings now tells you when NeoMidra is already current instead of leaving the button spinning forever.
 - DLC Check can now add appid-only DLCs from the Oureveryday button. New DLCs without separate depot tags get written into the parent lua instead of throwing the old "no depots tagged" error.
 
 ### Home page
@@ -927,7 +932,7 @@
 
 ### Bug fixes
 
-- Remove DRM button from the web UI no longer crashes SteaMidra. It was running on a background thread and trying to create QThreads from there, which Qt6 rejects. Now routed to the main thread like SteamAutoCrack.
+- Remove DRM button from the web UI no longer crashes NeoMidra. It was running on a background thread and trying to create QThreads from there, which Qt6 rejects. Now routed to the main thread like SteamAutoCrack.
 - The `add_ids` warning is gone. LumaCoreManager writes minimal lua stubs for each app ID instead of throwing NotImplementedError on every download. No more crash during local imports either.
 - Home tab game dropdown refreshes when you navigate back to it. It used to only refresh on a 10-minute timer, so newly installed games wouldn't appear until you restarted or waited.
 - Hubcap key decryption failures log at startup so you can tell when the encryption key changed and your stored API key became unreadable.
@@ -944,7 +949,7 @@
 
 ### Bug fixes
 
-- Right-click "Add to SteaMidra" actually works now. The frozen build was ignoring the `-f` argument, so right-clicking a `.lua`/`.zip` opened the window and did nothing. Now forwards the file to a running instance via IPC and processes it immediately on fresh launch. Lucas559-noob reported it.
+- Right-click "Add to NeoMidra" actually works now. The frozen build was ignoring the `-f` argument, so right-clicking a `.lua`/`.zip` opened the window and did nothing. Now forwards the file to a running instance via IPC and processes it immediately on fresh launch. Lucas559-noob reported it.
 - Hubcap API key no longer silently vanishes between restarts. The settings decryption layer now logs a clear warning when the encryption key has changed, and the web bridge preloads the key at startup instead of waiting for the first search to fail.
 - Hubcap key saving was accepting any garbage string including entire log dumps. connect_store now validates the key format before writing it to settings.
 - The Depot OS dropdown in the download modals had a white-rectangle rendering glitch on dark themes. Both selects now use the app's custom dropdown system instead of native Chromium popups, and the library drive picker is wired up too.
@@ -998,7 +1003,7 @@
 - Skeleton card CSS had two overlapping definitions with dual animations. Merged.
 - Provider depot key lookups in the Lua generator now load the JSON once per render instead of once per depot.
 - `datetime.utcnow()` calls replaced with`datetime.now(UTC)` in depot history caching.
-- Right-click "Add to SteaMidra" now actually processes the file. The frozen build was ignoring the `-f` argument because `Main_gui.py` never parsed it, so right-clicking a `.lua` or `.zip` opened SteaMidra and did nothing. Now it forwards the file to a running instance via IPC, or processes it fresh on launch. The `SingleInstanceGuard` carries the file path alongside the show request so the running window acts on it.
+- Right-click "Add to NeoMidra" now actually processes the file. The frozen build was ignoring the `-f` argument because `Main_gui.py` never parsed it, so right-clicking a `.lua` or `.zip` opened NeoMidra and did nothing. Now it forwards the file to a running instance via IPC, or processes it fresh on launch. The `SingleInstanceGuard` carries the file path alongside the show request so the running window acts on it.
 
 ## 6.3.3
 
@@ -1087,7 +1092,7 @@
 
 - Keyring crash on KDE and SteamOS fixed. norduk and NeruMarcus both hit this, saving an API key in Settings would crash if kwallet was disabled. Secret store now falls back to local file encryption when the desktop keychain is missing and tells you to install keyrings.alt or enable kwallet.
 - Chrome for Testing download works on Bazzite and Fedora Atomic now. Br [FART]'s SSL verification error is gone, the downloader retries without CA verification on distros that ship incomplete cert bundles. Chrome-based SteamDB scraping works again.
-- Wrong SSD download fixed. Dantesousa had Steam on one SSD and games on another; DLC checks and redownloads were writing to the system drive instead of the library where the game actually lives. SteaMidra now checks every Steam library for the game's ACF before picking where to put the files.
+- Wrong SSD download fixed. Dantesousa had Steam on one SSD and games on another; DLC checks and redownloads were writing to the system drive instead of the library where the game actually lives. NeoMidra now checks every Steam library for the game's ACF before picking where to put the files.
 - Store search DNS failures no longer spam the live log. Network hiccups on Bazzite and offline machines stay at debug level instead of filling the log panel with red ERROR lines.
 
 ### Home page
@@ -1101,7 +1106,7 @@
 
 ### LumaCore — setup
 
-- LumaCorePayload.dll is now tracked alongside dwmapi.dll, xinput1_4.dll, and LumaCore.dll during install, uninstall, and the NSIS cleanup step. The new LumaCore zip includes this fourth file and SteaMidra installs and removes it properly.
+- LumaCorePayload.dll is now tracked alongside dwmapi.dll, xinput1_4.dll, and LumaCore.dll during install, uninstall, and the NSIS cleanup step. The new LumaCore zip includes this fourth file and NeoMidra installs and removes it properly.
 
 ### Lua / endpoints
 
@@ -1130,7 +1135,7 @@
 
 - DLC Unlocker card moved to its own row at the bottom of Home so DLC Check is the headline DLC tool again. The unlocker is still one click away when you actually need CreamAPI / SmokeAPI.
 - Auto LC Setup now has Release / Debug radio buttons. Release is the default for everyone; flip to Debug when the maintainer asks for verbose logs from `<Steam>\lumacore\*.log` to debug a launch issue. The toggle pulls the matching asset from the LumaCore release on github.
-- Workshop Item card on Home actually does something now. Click it, paste a workshop URL or item ID plus the App ID, and the 4-method cascade (SteamWebAPI direct, GGNetwork mirror, SteamCMD anonymous, SteamCMD signed-in) runs in the background. The result lands under your SteaMidra data dir, not next to the EXE, so the AppImage and frozen Windows builds don't write to a read-only mount.
+- Workshop Item card on Home actually does something now. Click it, paste a workshop URL or item ID plus the App ID, and the 4-method cascade (SteamWebAPI direct, GGNetwork mirror, SteamCMD anonymous, SteamCMD signed-in) runs in the background. The result lands under your NeoMidra data dir, not next to the EXE, so the AppImage and frozen Windows builds don't write to a read-only mount.
 
 ### Store / download
 
@@ -1139,14 +1144,14 @@
 
 ### Build / CI
 
-- Github workflow build was producing a half-empty EXE because `pip install -r requirements.txt` was failing the resolver loop. Seleniumbase pins move on every release and conflict with our exact-version pins for attrs / charset-normalizer / idna / packaging / requests / selenium / setuptools / trio / urllib3 / wsproto / websocket-client / beautifulsoup4 — every build the runner spent five minutes walking 100+ seleniumbase versions and gave up. The result: PyInstaller ran on a venv that only had `steam` and `pyinstaller` installed, so `_internal\` shipped without PyQt6, prompt_toolkit, selenium, keyring, nacl, cryptography, google-auth, zendriver, bs4, win10toast. Arxalor's auto-update pulled that broken artifact and SteaMidra wouldn't launch. Pulled seleniumbase out of `requirements.txt` so the resolver completes cleanly. Seleniumbase is only used by the SteamDB Cloudflare-bypass fallback (lazy-imported, ImportError-guarded), so 99% of users never touch it. Anyone who wants the SteamDB UC mode runs `pip install seleniumbase --no-deps` separately. Linux already worked this way (see `build_linux_appimage.sh`), Windows now matches.
+- Github workflow build was producing a half-empty EXE because `pip install -r requirements.txt` was failing the resolver loop. Seleniumbase pins move on every release and conflict with our exact-version pins for attrs / charset-normalizer / idna / packaging / requests / selenium / setuptools / trio / urllib3 / wsproto / websocket-client / beautifulsoup4 — every build the runner spent five minutes walking 100+ seleniumbase versions and gave up. The result: PyInstaller ran on a venv that only had `steam` and `pyinstaller` installed, so `_internal\` shipped without PyQt6, prompt_toolkit, selenium, keyring, nacl, cryptography, google-auth, zendriver, bs4, win10toast. Arxalor's auto-update pulled that broken artifact and NeoMidra wouldn't launch. Pulled seleniumbase out of `requirements.txt` so the resolver completes cleanly. Seleniumbase is only used by the SteamDB Cloudflare-bypass fallback (lazy-imported, ImportError-guarded), so 99% of users never touch it. Anyone who wants the SteamDB UC mode runs `pip install seleniumbase --no-deps` separately. Linux already worked this way (see `build_linux_appimage.sh`), Windows now matches.
 - Workflow now fails loudly when the venv is missing core deps. Each pip step has `|| exit /b 1` so a resolver failure stops the build. Added a sanity import check (`python -c "import PyQt6.QtCore, ..."`) right before PyInstaller runs so a hollow install can never silently make it into the .exe again. Plus a post-build check for `_internal\PyQt6\Qt6\bin\Qt6Core.dll` so even if PyInstaller logs `Hidden import not found` errors, the workflow fails before uploading the artifact. Combined this should be impossible to ship a broken EXE on the github release page.
-- Boot guard in `Main_gui.py` for the worst case: if a user does end up with an EXE that's missing PyQt6, they now get a clear native Windows MessageBox saying "SteaMidra failed to start because PyQt6 is missing — re-download the latest release" instead of a silent crash with no error window. Linux gets the same message on stderr.
+- Boot guard in `Main_gui.py` for the worst case: if a user does end up with an EXE that's missing PyQt6, they now get a clear native Windows MessageBox saying "NeoMidra failed to start because PyQt6 is missing — re-download the latest release" instead of a silent crash with no error window. Linux gets the same message on stderr.
 
 ### Installer (Windows)
 
-- The .NET 9 and VC++ Redistributable steps used to silently fail when the user had no internet or an AV firewall blocked the powershell download. Svenhoz hit a confusing error mid-install on a clean box. Now both steps detect the failure, print one human line in the install log explaining what happened, and keep going. The .NET 9 step also skips the re-download when SteaMidra already installed it under `%LOCALAPPDATA%\Microsoft\dotnet\` from a previous launch, which saves the runner 30 MB on a reinstall. SteaMidra still offers .NET 9 again at first launch if the system install is missing.
-- No more terminal flashes when SteaMidra runs subprocesses on Windows. Every time you ran SteamAutoCrack, removed SteamStub, fixed a game with Goldberg, or backed up a save the frozen build briefly popped a black console window. PR from @0xBadCod3 adds the Windows `CREATE_NO_WINDOW` flag to every subprocess we spawn, so all of those now run silent. Linux is untouched, the flag is gated behind `sys.platform == "win32"`.
+- The .NET 9 and VC++ Redistributable steps used to silently fail when the user had no internet or an AV firewall blocked the powershell download. Svenhoz hit a confusing error mid-install on a clean box. Now both steps detect the failure, print one human line in the install log explaining what happened, and keep going. The .NET 9 step also skips the re-download when NeoMidra already installed it under `%LOCALAPPDATA%\Microsoft\dotnet\` from a previous launch, which saves the runner 30 MB on a reinstall. NeoMidra still offers .NET 9 again at first launch if the system install is missing.
+- No more terminal flashes when NeoMidra runs subprocesses on Windows. Every time you ran SteamAutoCrack, removed SteamStub, fixed a game with Goldberg, or backed up a save the frozen build briefly popped a black console window. PR from @0xBadCod3 adds the Windows `CREATE_NO_WINDOW` flag to every subprocess we spawn, so all of those now run silent. Linux is untouched, the flag is gated behind `sys.platform == "win32"`.
 
 ### LumaCore — security
 
@@ -1163,11 +1168,11 @@
 
 ### Settings
 
-- New "Show in-Steam 'Update available' prompts on installed games" toggle in Settings. Flip it on and SteaMidra drops a tiny override .lua into stplug-in so games render the Update prompt the way DarkH2o was doing manually. Flip it off and the file gets cleaned up. LumaCore picks up the change without a Steam restart.
+- New "Show in-Steam 'Update available' prompts on installed games" toggle in Settings. Flip it on and NeoMidra drops a tiny override .lua into stplug-in so games render the Update prompt the way DarkH2o was doing manually. Flip it off and the file gets cleaned up. LumaCore picks up the change without a Steam restart.
 
 ### Boot
 
-- SteaMidra checks for .NET 9 the moment it launches and grabs it in the background if it's missing. Yiso's case had Hubcap and DepotDownloader silently fail because the installer skipped .NET 9 and there was no second try; now the bootstrap kicks on every run, so the next time you go to download a game the runtime is already there.
+- NeoMidra checks for .NET 9 the moment it launches and grabs it in the background if it's missing. Yiso's case had Hubcap and DepotDownloader silently fail because the installer skipped .NET 9 and there was no second try; now the bootstrap kicks on every run, so the next time you go to download a game the runtime is already there.
 
 ### Store / download
 
@@ -1232,7 +1237,7 @@
 
 ### System tray
 
-- Tray icon resource path now resolves through PyInstaller's `_MEIPASS` and the exe directory before falling back to cwd. Some users were getting a tray entry with no actual icon because Start menu / taskbar pin shortcuts launch the exe with a different cwd than the install directory. The icon also tries `sff.ico` (lowercase) so the freeze-built name matches.
+- Tray icon resource path now resolves through PyInstaller's `_MEIPASS` and the exe directory before falling back to cwd. Some users were getting a tray entry with no actual icon because Start menu / taskbar pin shortcuts launch the exe with a different cwd than the install directory. The icon also tries `neomidra.ico` (lowercase) so the freeze-built name matches.
 
 ### README
 
@@ -1255,7 +1260,7 @@
 
 ### Cloud Saves
 
-- Local provider now has a "Local Backup Folder" picker on the Cloud Saves tab. Pick any folder on your PC and that's where every per-game backup goes (`<your folder>/Game Name [AppID]/remote/`). Setting persists across sessions. Leave it blank and the legacy `%APPDATA%\SteaMidra\save_backups\` default still works. Was an explicit ask to know where Local backups land and to be able to change it.
+- Local provider now has a "Local Backup Folder" picker on the Cloud Saves tab. Pick any folder on your PC and that's where every per-game backup goes (`<your folder>/Game Name [AppID]/remote/`). Setting persists across sessions. Leave it blank and the legacy `%APPDATA%\NeoMidra\save_backups\` default still works. Was an explicit ask to know where Local backups land and to be able to change it.
 
 ### Manifest downloads
 
@@ -1277,12 +1282,12 @@
 
 ### Update All Games
 
-- Update All Games does what the name suggests now. First pass walks every installed game's `.acf`, skips anything in your "Exclude from Manifest Updates" list, refreshes the manifest GIDs through the same gmrc / ManifestHub / GitHub mirror cascade, and patches `InstalledDepots` + `MountedDepots` in the ACF so Steam picks the new version up. Second pass scans every `.lua` under `<steam>\config\stplug-in\` and fills in any depot whose manifest never made it to depotcache — useful for games you have a lua for but never finished installing, and for catching depots that silently failed first time around. LumaCore-locked games can finally update through SteaMidra without the manual "delete depotcache + redownload" dance.
+- Update All Games does what the name suggests now. First pass walks every installed game's `.acf`, skips anything in your "Exclude from Manifest Updates" list, refreshes the manifest GIDs through the same gmrc / ManifestHub / GitHub mirror cascade, and patches `InstalledDepots` + `MountedDepots` in the ACF so Steam picks the new version up. Second pass scans every `.lua` under `<steam>\config\stplug-in\` and fills in any depot whose manifest never made it to depotcache — useful for games you have a lua for but never finished installing, and for catching depots that silently failed first time around. LumaCore-locked games can finally update through NeoMidra without the manual "delete depotcache + redownload" dance.
 - New "Content Still Encrypted" tip on the home page next to the EAC and SteamStub banners. If Steam throws that error on a download or update, it just means the game's manifests are missing or stale. Run Update All Games and they'll come back. Saves the "why won't this update" question in support.
 
 ### LumaCore — Lua sandbox
 
-- Plugin .lua files no longer get the full Lua standard library. The VM used to call `luaL_openlibs` which loaded io, os, package, debug, coroutine alongside the safe libs, which means a hostile lua could read arbitrary files, shell out, or pull external bytecode into the process. Whitelist load now opens base + table + string + math only, then strips dofile, loadfile, load, loadstring, require, and collectgarbage off the base lib. Every binding SteaMidra ships (addappid, setManifestid, setAppticket, etc.) keeps working because they're registered separately. Reported by 𝙈𝙊𝙇𝙀𝘾𝙐𝙇𝙀.
+- Plugin .lua files no longer get the full Lua standard library. The VM used to call `luaL_openlibs` which loaded io, os, package, debug, coroutine alongside the safe libs, which means a hostile lua could read arbitrary files, shell out, or pull external bytecode into the process. Whitelist load now opens base + table + string + math only, then strips dofile, loadfile, load, loadstring, require, and collectgarbage off the base lib. Every binding NeoMidra ships (addappid, setManifestid, setAppticket, etc.) keeps working because they're registered separately. Reported by 𝙈𝙊𝙇𝙀𝘾𝙐𝙇𝙀.
 
 ### Live log
 
@@ -1291,7 +1296,7 @@
 
 ### Home page
 
-- New EAC fix guide button next to the Steam DRM banner. Click "Show EAC fix steps" and you get a 7-page modal walking through verify integrity, Steam launch options, renaming the EasyAntiCheat folder, the executable swap, steam_appid.txt / .bat tricks, the firewall block, and crack files as a last resort. Methods are ranked easiest first and the modal is upfront that SteaMidra's tools (Goldberg, Remove DRM, SteamAutoCrack) don't fix EAC themselves.
+- New EAC fix guide button next to the Steam DRM banner. Click "Show EAC fix steps" and you get a 7-page modal walking through verify integrity, Steam launch options, renaming the EasyAntiCheat folder, the executable swap, steam_appid.txt / .bat tricks, the firewall block, and crack files as a last resort. Methods are ranked easiest first and the modal is upfront that NeoMidra's tools (Goldberg, Remove DRM, SteamAutoCrack) don't fix EAC themselves.
 - Steam DRM banner now mentions "Application load error 6:0000065432" alongside error 53 / 54. Older games hit that popup instead, same SteamStub root cause and same Remove DRM fix.
 - Remove from library now tells you what to do if the game still shows in Steam after deleting. The lua gets deleted properly, but if LumaCore isn't loaded the running Steam keeps the appid in memory until restart. The new message says to restart Steam or run Auto LC Setup if you haven't yet.
 - Remove DRM (Steamless) doesn't crash on the second click anymore. The worker thread cleanup was leaving a stale reference in some edge cases (Steamless cmd window closing fast, second exe locked by the launcher), and the next click hit "An action is already running" forever. The cleanup now drops the stale reference and waits for the thread to drain instead of hanging the GUI thread.
@@ -1305,7 +1310,7 @@
 
 ### System tray
 
-- Tray icon fires a one-shot balloon notification on first appearance. Windows 11 hides new tray icons in the overflow menu by default, so users couldn't tell if SteaMidra was alive. The balloon now confirms the icon is up even when overflowed; right-click the system tray and enable SteaMidra in Other system tray icons to make it permanent.
+- Tray icon fires a one-shot balloon notification on first appearance. Windows 11 hides new tray icons in the overflow menu by default, so users couldn't tell if NeoMidra was alive. The balloon now confirms the icon is up even when overflowed; right-click the system tray and enable NeoMidra in Other system tray icons to make it permanent.
 
 ### Updater
 
@@ -1315,14 +1320,14 @@
 
 ### In-place updater (Windows frozen build)
 
-- The updater no longer leaves `tmp_update\` and `update.zip` lying around next to the EXE after an update. Cleanup runs at the end of the bat now, success OR fail, so yall don't end up with what looks like another SteaMidra inside SteaMidra after a bad run. If something does get left behind because of a reboot or a Ctrl-C, the GUI sweeps it on next launch. The actual install itself never gets touched, only the staging junk.
+- The updater no longer leaves `tmp_update\` and `update.zip` lying around next to the EXE after an update. Cleanup runs at the end of the bat now, success OR fail, so yall don't end up with what looks like another NeoMidra inside NeoMidra after a bad run. If something does get left behind because of a reboot or a Ctrl-C, the GUI sweeps it on next launch. The actual install itself never gets touched, only the staging junk.
 - Updater also keeps your stuff alive now. `settings.bin`, `recent_files.json`, `analytics.json`, `workshop_tracker.json`, `all_games.txt`, plus the `saved_lua\`, `backups\`, and `webengine_profile\` folders all stay untouched during an update. Old build artifacts under `_internal\` still get purged so PyInstaller doesn't pick the wrong files.
 
 ### Store / download
 
 - DDMod downloads no longer freeze the modern UI on Linux or stutter the live log on Windows. DDMod prints thousands of validation and progress lines per second, and the modern UI couldn't keep up. Now those high-frequency lines get summarised once every 2 seconds while errors and warnings still come through normally.
 - Steam-option downloads (the one that just grabs the lua and manifests, not DDMod) no longer freeze the whole window. The print() output from the manifest downloader was hitting the GUI thread synchronously per line. Now it's buffered and drained on a 100ms timer so a burst of hundreds of lines doesn't lock things up. c was getting 10-minute freezes on this, gone now.
-- Live log no longer spams "access denied" / "accesso negato" every second when Steam holds the depotcache locked. Common when SteaMidra runs as admin and Steam doesn't, or vice versa. The condition is normal so it just goes to the debug log now instead of flooding the panel.
+- Live log no longer spams "access denied" / "accesso negato" every second when Steam holds the depotcache locked. Common when NeoMidra runs as admin and Steam doesn't, or vice versa. The condition is normal so it just goes to the debug log now instead of flooding the panel.
 
 ### Home page
 
@@ -1353,7 +1358,7 @@
 
 ### Window paint flicker
 
-- Dropped the white / checker flash a few users hit when dragging the SteaMidra window, starting a download, or typing into the search box, especially on dark themes. Two stacking causes. First, the Windows Chromium flag set passed `--enable-zero-copy` to QtWebEngine. Zero-copy lets the GPU hand its texture straight to DWM without a CPU bounce, which is faster, but on the Windows 10 / 11 compositor it produces a one-frame placeholder texture whenever the renderer rebinds its surface during drag, layout invalidation, or theme reload. That placeholder is what users were seeing as a checker / white flash. Removed the flag from `Main_gui.py`. GPU rasterization (`--enable-gpu-rasterization`) and the blocklist override (`--ignore-gpu-blocklist`) stay on so the store grid still rasters on the GPU. Second, the `QWebEngineView` was constructed without `WA_OpaquePaintEvent`, so Qt's drag pipeline erased the parent under the view to the platform default background for one frame before the renderer's texture landed on top. Set `WA_OpaquePaintEvent`, `WA_NoSystemBackground`, and `setAutoFillBackground(False)` on the view in `main_window` so the parent-erase step is skipped entirely. Together the two fixes make drag, theme switch, and download-start repaints opaque from frame zero
+- Dropped the white / checker flash a few users hit when dragging the NeoMidra window, starting a download, or typing into the search box, especially on dark themes. Two stacking causes. First, the Windows Chromium flag set passed `--enable-zero-copy` to QtWebEngine. Zero-copy lets the GPU hand its texture straight to DWM without a CPU bounce, which is faster, but on the Windows 10 / 11 compositor it produces a one-frame placeholder texture whenever the renderer rebinds its surface during drag, layout invalidation, or theme reload. That placeholder is what users were seeing as a checker / white flash. Removed the flag from `Main_gui.py`. GPU rasterization (`--enable-gpu-rasterization`) and the blocklist override (`--ignore-gpu-blocklist`) stay on so the store grid still rasters on the GPU. Second, the `QWebEngineView` was constructed without `WA_OpaquePaintEvent`, so Qt's drag pipeline erased the parent under the view to the platform default background for one frame before the renderer's texture landed on top. Set `WA_OpaquePaintEvent`, `WA_NoSystemBackground`, and `setAutoFillBackground(False)` on the view in `main_window` so the parent-erase step is skipped entirely. Together the two fixes make drag, theme switch, and download-start repaints opaque from frame zero
 
 ### Linux
 
@@ -1404,7 +1409,7 @@
 
 - New game-update-available badges on every library tile. A green dot means the installed buildid matches Steam's CM-published buildid and the cached state is fresh; an amber dot means an update is available; no dot means the cache is missing, stale, or in error. Click the dot for a popover with the installed buildid, the Steam buildid, and a Check now button. Useful for LumaCore-locked games where the user wants to know when an update lands without auto-updating
 - New global Settings entry "Check for game updates" plus a per-game override map (`UPDATE_CHECK_OVERRIDES`) and an interval setting (`UPDATE_CHECK_INTERVAL_MIN`, default 60). A periodic timer walks every installed game once per interval, gates on the global setting and the per-game override, and dispatches at most one Steam CM check per game per interval. Cross-game dispatches are paced one per 2 seconds
-- Splash overlay during web UI startup. The QtWebEngine renderer used to paint a white block for one to four seconds while the page warmed up. A `QLabel` parented to the view now sits over the renderer with the SteaMidra logo on the active theme background colour, fades out over 150 ms once the page reports `loadFinished(True)`, and never registers as a separate top-level window or taskbar entry
+- Splash overlay during web UI startup. The QtWebEngine renderer used to paint a white block for one to four seconds while the page warmed up. A `QLabel` parented to the view now sits over the renderer with the NeoMidra logo on the active theme background colour, fades out over 150 ms once the page reports `loadFinished(True)`, and never registers as a separate top-level window or taskbar entry
 - Workshop Item panel gains an "Import subscribed mods" action. Scans `<steam>\steamapps\workshop\content\<appid>\` for numeric subscriber IDs, dedupes against already-downloaded items, and queues the rest through the existing 4-method `download_workshop_item` cascade. Useful when Steam fails to download a chain of dependency mods that are still listed in the subscribed folder
 
 ### Workshop
@@ -1414,7 +1419,7 @@
 
 ### UI fixes
 
-- Close-to-tray toggle now actually works. With "Close button hide to tray" set to OFF, closing the window via the X button, the right-click taskbar menu, or Alt+F4 hides the tray icon, drops the tray reference, calls `QApplication.quit()`, and accepts the close event so the process terminates within a second. The tray icon used to keep the QApplication alive after the window closed, leaving an orphan SteaMidra in the background that only Task Manager could kill. ON branch keeps the existing hide-to-tray behaviour
+- Close-to-tray toggle now actually works. With "Close button hide to tray" set to OFF, closing the window via the X button, the right-click taskbar menu, or Alt+F4 hides the tray icon, drops the tray reference, calls `QApplication.quit()`, and accepts the close event so the process terminates within a second. The tray icon used to keep the QApplication alive after the window closed, leaving an orphan NeoMidra in the background that only Task Manager could kill. ON branch keeps the existing hide-to-tray behaviour
 - Show-software-in-Store toggle now actually filters. Flipping the setting clears `store_browser._cached_grid` and forces the `_STEAM_APPLIST_CACHE` TTL to 0 so the next Store request rebuilds. `list_games` reads the setting on every call and drops every entry whose `type` equals `"software"` when the toggle is OFF, regardless of what `IStoreService/GetAppList`'s `include_software` parameter returned. The result set changes within one round trip after a flip
 
 ### DLC check
@@ -1431,9 +1436,9 @@
 ### Linux
 
 - Fixed blank / white WebEngine window on Linux Wayland sessions. Two users on KDE Plasma Wayland reported the GUI launching with the chrome rendered but the page area completely blank. Diagnostic logs confirmed the WebEngine renderer was producing frames and the WebChannel handshake was completing — the JS app loaded translations and fetched the game list — but the dma-buf textures the compositor hands to Wayland never made it to the screen. ANGLE-on-Wayland with Intel UHD + Mesa is the bad combination; the renderer logs say `EGL: MESA extensions found but missing EGL_MESA_drm_image, will use dma-buf, some older graphics cards may not be supported` and then silently fails to display. Switched the Linux-only Chromium flags to `--no-sandbox --disable-gpu-compositing --use-gl=desktop` so page rasterization still runs on the GPU but the final compositing step moves to software, bypassing the dma-buf import path entirely. Windows keeps the existing `--ignore-gpu-blocklist --enable-gpu-rasterization --enable-zero-copy` flags since they're not affected
-- DDMod now runs on Linux instead of getting skipped. The previous Linux flow stopped after writing manifests + ACF and told the user to open Steam and click Update, expecting SLSteam to pull the content. That worked in some setups but failed silently in others, so users got a "download finished" message with no game content on disk. DDMod is the reliable content-fetch path on both Windows and Linux when .NET 9 is present, and SteaMidra now installs .NET 9 automatically on first Linux launch, so this path Just Works
+- DDMod now runs on Linux instead of getting skipped. The previous Linux flow stopped after writing manifests + ACF and told the user to open Steam and click Update, expecting SLSteam to pull the content. That worked in some setups but failed silently in others, so users got a "download finished" message with no game content on disk. DDMod is the reliable content-fetch path on both Windows and Linux when .NET 9 is present, and NeoMidra now installs .NET 9 automatically on first Linux launch, so this path Just Works
 - Steamless on Linux now uses the framework-dependent `Steamless.CLI.dll` via `dotnet` instead of running the Windows `Steamless.CLI.exe` through Wine. The Library tab Steamless flow (`game_specific.py`) and the Fix Game SteamStub unpacker both pick the DLL up automatically when on Linux. Wine fallback stays in place when the DLL is missing, so distros without .NET 9 keep working
-- .NET 9 now installs automatically on first Linux launch when missing. Previously the user had to run Linux Tools Setup once before any download or Steamless action would work; now SteaMidra spawns `dotnet-install.sh` on a daemon thread 6 seconds after the window paints, so the runtime lands in `~/.dotnet/` while the user is still browsing the home page. Failures log to `debug.log` and don't block the GUI
+- .NET 9 now installs automatically on first Linux launch when missing. Previously the user had to run Linux Tools Setup once before any download or Steamless action would work; now NeoMidra spawns `dotnet-install.sh` on a daemon thread 6 seconds after the window paints, so the runtime lands in `~/.dotnet/` while the user is still browsing the home page. Failures log to `debug.log` and don't block the GUI
 
 ### Home page
 
@@ -1452,7 +1457,7 @@
 
 ### LumaCore — version checker + deactivate
 
-- Auto LC Setup modal now shows the installed LumaCore version next to the latest GitHub release. SteaMidra hits the GitHub releases API at most once every six hours and caches the answer, so the version line is instant on subsequent opens. A blue banner appears when an update is available
+- Auto LC Setup modal now shows the installed LumaCore version next to the latest GitHub release. NeoMidra hits the GitHub releases API at most once every six hours and caches the answer, so the version line is instant on subsequent opens. A blue banner appears when an update is available
 - New "Deactivate LumaCore" button next to "Install LumaCore". Asks for confirmation, closes Steam plus steamwebhelper / steamservice, then removes `LumaCore.dll`, `dwmapi.dll`, and `bin/lcoverlay.dll`
 
 ### Home page
@@ -1481,7 +1486,7 @@
 ### Linux
 
 - Home page shows a Linux-specific notice instead of the Windows LumaCore-required banner. The notice explains LumaCore is Windows-only and points at SLSsteam + SLScheevo as the Linux equivalents, with a link to the new setup doc
-- New [docs/LINUX_SETUP.md](docs/LINUX_SETUP.md) walks through the Linux install path end to end: supported distros (CachyOS, Arch, Debian, Ubuntu, Fedora, Steam Deck Desktop Mode), what works and what's hidden, the SLSsteam + .NET 9 setup tool, the "restart Steam from inside SteaMidra so injection happens" gotcha, and a troubleshooting block for the most common failure modes
+- New [docs/LINUX_SETUP.md](docs/LINUX_SETUP.md) walks through the Linux install path end to end: supported distros (CachyOS, Arch, Debian, Ubuntu, Fedora, Steam Deck Desktop Mode), what works and what's hidden, the SLSsteam + .NET 9 setup tool, the "restart Steam from inside NeoMidra so injection happens" gotcha, and a troubleshooting block for the most common failure modes
 - README adds a Linux quick-start section pointing at the same doc
 
 ### Bulk lua downloader
@@ -1498,7 +1503,7 @@
 ### Steam path detection (Linux)
 
 - Fixed "Steam installation path couldn't be found" on CachyOS, Arch, and other distros that don't ship the legacy `~/.steam/root` symlink. The GUI now probes `~/.steam/steam`, `~/.local/share/Steam`, the Flatpak sandbox at `~/.var/app/com.valvesoftware.Steam/data/Steam`, and the Snap install — same set the CLI already covered
-- Steam product info no longer crashes the GUI when the connection drops mid-fetch. Plain socket timeouts, connection resets, and EOFs are now caught alongside the gevent timeout that was already handled. After three retries SteaMidra falls back to an empty result and surfaces a clean "no info" message instead of taking the worker thread down
+- Steam product info no longer crashes the GUI when the connection drops mid-fetch. Plain socket timeouts, connection resets, and EOFs are now caught alongside the gevent timeout that was already handled. After three retries NeoMidra falls back to an empty result and surfaces a clean "no info" message instead of taking the worker thread down
 
 ### Store / search
 
@@ -1506,12 +1511,12 @@
 
 ## 6.2.3
 
-### SteaMidra — Revert Fix Game changes actually works
+### NeoMidra — Revert Fix Game changes actually works
 
 - Web UI Revert button was calling `FixGameService.revert(path)` — a method that doesn't exist anywhere. Crashed with `AttributeError` and silently failed. Fixed: instantiate `FixGameService()` and call `restore_game(path)`, the real method
 - `restore_game` now distinguishes "had nothing to revert" from "reverted N files" instead of always reporting success. Clean folder gives a clear "Nothing to revert in this folder — no Fix Game backups, no steam_settings/, no launch scripts" toast instead of a misleading "Changes reverted"
 - Returns a proper summary: `Reverted: 2 SteamStub backup(s), restored 3 file(s), 1 launch script(s)`
-- `SteamStubUnpacker.restore_directory` now skips SteaMidra's own backup folders during recursion (`.steamidra_exe_backups/`, `.steamlocked.bak/`, `saved_lua/`, `manifests/`) so revert can't process stale backups that were never paired with a live exe. Also returns the actual count of restored files so the caller can report it
+- `SteamStubUnpacker.restore_directory` now skips NeoMidra's own backup folders during recursion (`.steamidra_exe_backups/`, `.steamlocked.bak/`, `saved_lua/`, `manifests/`) so revert can't process stale backups that were never paired with a live exe. Also returns the actual count of restored files so the caller can report it
 
 ### LumaCore
 
@@ -1525,16 +1530,16 @@
 - Multi-account fix: clear `OwnedAppIdSet` on Lua re-parse / `addappid`
 - `-onlinefix` debug logs every SpawnProcess hit with reason for skip
 
-### SteaMidra — UI / actions
+### NeoMidra — UI / actions
 
 - Home tab error-54 hint banner pointing users at Remove DRM (Steamless)
 - Achievement-breakage warning dialog on Crack game (gbe_fork) and SteamAutoCrack; toggle in Settings (default on)
 - Inline action-card subtitles: yellow "Breaks Steam achievements" on crack/SteamAutoCrack, green "Achievements safe" on Remove DRM and Fixes & Bypasses
 - Removed orphaned Offline Fix button (GreenLuma-era leftover)
 - LC Online Fix closes Steam first, picks active SteamID3 from `loginusers.vdf`, navigates VDF case-insensitively
-- Restart Steam from elevated SteaMidra: now bounces through `explorer.exe` (fixes WinError 740)
+- Restart Steam from elevated NeoMidra: now bounces through `explorer.exe` (fixes WinError 740)
 
-### SteaMidra — Steamless / DRM Remover
+### NeoMidra — Steamless / DRM Remover
 
 - Picker now opens a single `QFileDialog` at the game folder (was: redundant Explorer window + dialog at workspace root)
 - Passes `--exp` so v3.0/v3.1 wrappers (Teardown, Doom Eternal, etc.) actually get unpacked
@@ -1542,22 +1547,22 @@
 - Pre-validates input: refuses non-`.exe` files and missing `MZ` PE header
 - Maps Steamless failure signatures to user-friendly messages and surfaces them in the GUI (popup + toast), not just stdout
 
-### SteaMidra — Fix Game / SteamStub Unpacker
+### NeoMidra — Fix Game / SteamStub Unpacker
 
 - `SteamStubUnpacker` no longer recurses into `.steamidra_exe_backups/`, `.steamlocked.bak/`, `saved_lua/`, `manifests/`; skips `*.steamstub.bak` / `*.unpacked.exe` artefacts
 - `GoldbergApplier.find_main_exe` honors the same skip-dir set so backups can't be picked as the main exe
 
-### SteaMidra — Tray / window behavior
+### NeoMidra — Tray / window behavior
 
 - Tray icon retries availability check every 3 s for up to 90 s (cold-boot Win11 fix)
 - Tray now parented to `QApplication` so it survives window destroy/recreate; 30 s heartbeat re-shows on Explorer restart
 - New setting: **Close button hides to tray (off = quit)**, default off
 
-### SteaMidra — Other fixes
+### NeoMidra — Other fixes
 
 - DLC Check on the LumaCore path: fixed `get_dlc_list_from_store() takes 1 positional argument but 2 were given`
 - Fixes & Bypasses correctly described (was wrongly attributed to Ryuu); achievement-safe — no Steam API replacement
-- Lure Fix / Update buttons no longer crash SteaMidra (kwarg collision in `_emit_task_result`)
+- Lure Fix / Update buttons no longer crash NeoMidra (kwarg collision in `_emit_task_result`)
 - Download Games via DDMod now copies the Lua to `config/stplug-in/` and writes decryption keys so LumaCore picks the game up immediately
 - Stopped writing ACF on Windows (LumaCore handles ownership; Linux still writes ACF for SLSteam)
 - Linux: DDMod manifest path covers both `steamapps/depotcache` and `config/depotcache`; Multiplayer Fix subprocess flags platform-branched; `_detect_archiver` resolves `7z`/`7zz`/`unrar` via `shutil.which`; AppList IDs button routes to `injection_menu()`
@@ -1579,7 +1584,7 @@
 - Added fallback coverage for several LumaCore capture points that used to miss on some Steam builds.
 - `RuntimeCapture.cpp` cleanup: removed the disabled env-block-string-rebuild path for `BuildSpawnEnvBlock` (was the source of the earlier crashes); replaced with the working `pOverlayCGameID` patch
 
-### SteaMidra — Linux SLSteam Auto-Update
+### NeoMidra — Linux SLSteam Auto-Update
 
 - **Auto-install on startup** — `check_and_notify_update` now automatically installs SLSteam updates when a newer version is detected on startup, instead of just printing a notification message
 - **`patch_slssteam_config`** — new function that patches `config.yaml` after install/update to enable `PlayNotOwnedGames: yes`, `SafeMode: yes`, `NotifyInit: yes`, `Notifications: yes` (mirrors h3adcr-b's `editconfig()` behavior); uses a `.headcrabd` marker so it only patches once
@@ -1594,7 +1599,7 @@
 - Fixed system tray icon not appearing after reboot or fresh install — tray now retries automatically every 3 seconds if the system tray is not yet available (Windows shell still loading), and the tray object is properly anchored to the window to prevent garbage collection
 - Fixed "Expecting value: line 1 column 1 (char 0)" crash on Update All Manifests and Open Recent .lua file — caused by empty `recent_files.json` or `api_cache.json` files; both now handle empty files gracefully
 - Removed Offline Mode Fix menu entry — this was a GreenLuma-specific feature that no longer applies
-- Added SLSteam update check on Linux startup — SteaMidra now silently checks for a newer SLSteam release on every launch and notifies if one is available
+- Added SLSteam update check on Linux startup — NeoMidra now silently checks for a newer SLSteam release on every launch and notifies if one is available
 
 ---
 
@@ -1615,7 +1620,7 @@
 - Fixed IPC handler lookup — replaced linear O(N) scan with an O(1) unordered map
 - Added `RichPresence` module — games unlocked via Lua now show a "currently playing" status in Steam
 
-### SteaMidra — Improvements
+### NeoMidra — Improvements
 
 - Auto LC Setup now removes the legacy `diversion.dll` file when updating from an older LumaCore version
 - Added `LumaCoreManager` class for consistent app ID management on Windows
@@ -1632,19 +1637,19 @@
 - LumaCore replaces GreenLuma as the DLL injector. Copy `dwmapi.dll` + `LumaCore.dll` into your Steam folder — no AppList folder, no `DLLInjector.ini`, no restart to add games.
 - **Auto LC Setup** (Home tab) — copies LumaCore DLLs from `sff/lumacore/` to your Steam folder and removes existing GreenLuma files automatically.
 - **LC Online Fix** (Home tab) — toggles `-onlinefix` in Steam's `localconfig.vdf` for a chosen app ID. LumaCore handles the SpaceWar (AppID 480) redirect at launch.
-- LumaCore reads `Steam/config/stplug-in/*.lua` — the same folder SteaMidra writes to. No migration needed.
+- LumaCore reads `Steam/config/stplug-in/*.lua` — the same folder NeoMidra writes to. No migration needed.
 - Hot-add: games appear in the Steam library the moment their Lua file is created.
 - GreenLuma Settings page section removed: GL version, AppList folder, AppList profiles, achievement tracking, and ID limit settings are gone.
 
-### New Feature — Windows Installer (`SteaMidra-6.1.5-Setup.exe`)
+### New Feature — Windows Installer (`NeoMidra-6.1.5-Setup.exe`)
 
 - Added a modern NSIS MUI2 wizard installer for Windows.
-- Installs to `C:\Program Files\SteaMidra` by default; user can choose any directory.
+- Installs to `C:\Program Files\NeoMidra` by default; user can choose any directory.
 - Components page lets users select: .NET 9 Runtime, Visual C++ 2022 Redistributable (x64 + x86), Desktop Shortcut, Start Menu Shortcut.
 - .NET 9 Runtime and VC++ 2022 Redistributable components detect existing installations and skip silently if already present. Downloads happen at install time from official Microsoft URLs.
 - Prompts the user to add the installation directory to Windows Defender exclusions (prevents false-positive flags on the download tool).
-- Registers SteaMidra in Windows Add/Remove Programs (with publisher, version, icon, and uninstall string).
-- Uninstaller gracefully terminates `SteaMidra_GUI.exe`, removes all files, shortcuts, registry entries, and the Defender exclusion.
+- Registers NeoMidra in Windows Add/Remove Programs (with publisher, version, icon, and uninstall string).
+- Uninstaller gracefully terminates `NeoMidra_GUI.exe`, removes all files, shortcuts, registry entries, and the Defender exclusion.
 - `build_installer.bat` automates the full build: runs PyInstaller then compiles the NSIS script.
 
 ### Improvement — Settings Page: Updates Section
@@ -1738,7 +1743,7 @@
 
 ### Docs — CrakFiles Guide Added
 
-- New `docs/CRACK_FILES.md` documents the CrakFiles repository, the JSON structure, all field definitions, and how SteaMidra fetches and uses the fix list.
+- New `docs/CRACK_FILES.md` documents the CrakFiles repository, the JSON structure, all field definitions, and how NeoMidra fetches and uses the fix list.
 
 ---
 
@@ -1781,12 +1786,12 @@
 ### Bug Fix — Linux Startup Crash (SLSteam Config Missing)
 
 - **Root cause:** `UI.__init__` called `SLSManager(steam_path, provider)` unconditionally on Linux. `SLSManager.__init__` raised `FileNotFoundError` when `~/.config/SLSsteam/config.yaml` did not exist, crashing the app before it opened.
-- Fixed: `SLSManager` is now created inside a `try/except FileNotFoundError`. If the config is absent, `sls_man` is set to `None` and a warning is logged. SteaMidra starts normally without SLSteam. Run "Linux Tools Setup" to install SLSteam.
+- Fixed: `SLSManager` is now created inside a `try/except FileNotFoundError`. If the config is absent, `sls_man` is set to `None` and a warning is logged. NeoMidra starts normally without SLSteam. Run "Linux Tools Setup" to install SLSteam.
 
 ### Bug Fix — Linux Taskbar Icon Not Visible (KDE / Wayland)
 
 - KDE Plasma requires both `app.setDesktopFileName()` and `window.setWindowIcon()` to display the icon in the taskbar. Only `app.setWindowIcon()` was called.
-- Fixed: `app.setDesktopFileName("steamidra")` is now set on Linux at startup, and `window.setWindowIcon()` is called directly on the `SFFMainWindow` instance after creation.
+- Fixed: `app.setDesktopFileName("neomidra")` is now set on Linux at startup, and `window.setWindowIcon()` is called directly on the `SFFMainWindow` instance after creation.
 
 ## 6.0.5
 
@@ -1809,7 +1814,7 @@
 
 ### DDMod Download — ManifestHub + GitHub Auto-Fetch
 
-- For any depot whose manifest ID is known but the manifest file is missing, SteaMidra now tries ManifestHub and GitHub automatically before passing control to DepotDownloaderMod.
+- For any depot whose manifest ID is known but the manifest file is missing, NeoMidra now tries ManifestHub and GitHub automatically before passing control to DepotDownloaderMod.
 - Fetched files are written to both the staging folder and `depotcache` immediately.
 
 ### DDMod Download — ZIP Lua Support
@@ -1886,7 +1891,7 @@
 
 ### Home — Auto GreenLuma Setup (Windows only)
 
-- **Auto GL Setup button** — new compact card in Quick Tools (Windows only). Opens a modal to choose installation method (next to SteaMidra.exe or inside Steam folder), browse for the GL archive (ZIP/RAR/7z), and set the Steam exe path.
+- **Auto GL Setup button** — new compact card in Quick Tools (Windows only). Opens a modal to choose installation method (next to NeoMidra.exe or inside Steam folder), browse for the GL archive (ZIP/RAR/7z), and set the Steam exe path.
 - **`sff/greenluma_setup.py`** — new module: extracts GL archive, finds the DLL, patches `DLLInjector.ini` with correct `Exe` and `Dll` paths, creates `AppList/` folder. Supports ZIP (built-in), RAR (`rarfile` + WinRAR fallback), 7z (`py7zr` + system 7z fallback).
 - **`rarfile>=4.2`** added to `requirements.txt`.
 
@@ -1931,13 +1936,13 @@
 
 ### System Tray
 
-- **Minimize to tray** — closing the window now hides it to the system tray instead of leaving a background process with no visible icon. The SteaMidra icon appears in the notification area (bottom right).
-- **Single instance** — launching the exe while SteaMidra is already running brings the existing window to the front. No duplicate processes.
+- **Minimize to tray** — closing the window now hides it to the system tray instead of leaving a background process with no visible icon. The NeoMidra icon appears in the notification area (bottom right).
+- **Single instance** — launching the exe while NeoMidra is already running brings the existing window to the front. No duplicate processes.
 - **Exit from tray** — clicking Exit in the tray context menu now terminates the process correctly.
 
 ### Cloud Saves — Auto Backup
 
-- **Background auto-backup** — SteaMidra checks your save files on a timer and backs up anything that changed. Configure it in Settings under the new Auto Backup section.
+- **Background auto-backup** — NeoMidra checks your save files on a timer and backs up anything that changed. Configure it in Settings under the new Auto Backup section.
 - **Interval** — set the check interval in minutes (0 disables it). Changes take effect immediately without restarting.
 - **Permanent provider** — pick Local Folder, rclone, or Google Drive. For rclone, enter your remote destination and click Load Remotes to autocomplete from your configured remotes. For Google Drive, it reuses the account you already connected in Cloud Saves. The chosen provider persists across restarts.
 - Backup runs in a background thread so the app stays responsive.
@@ -1948,7 +1953,7 @@
 
 ### Cloud Saves — Google Drive Support
 
-- **Google Drive cloud saves** — back up and restore saves directly to Google Drive. Select Google Drive in the Cloud Saves tab provider grid, click Connect, and sign in once. All backups go to a `SteaMidra Backups/` folder in your Drive.
+- **Google Drive cloud saves** — back up and restore saves directly to Google Drive. Select Google Drive in the Cloud Saves tab provider grid, click Connect, and sign in once. All backups go to a `NeoMidra Backups/` folder in your Drive.
 
 ### Cloud Saves — All Save Locations
 
@@ -1958,7 +1963,7 @@
 
 ### Cloud Saves — rclone Overhaul
 
-- **Dropbox API provider removed** — Dropbox now works through rclone. No app key or OAuth flow needed. Add a Dropbox remote once with `rclone config` and pick it in SteaMidra.
+- **Dropbox API provider removed** — Dropbox now works through rclone. No app key or OAuth flow needed. Add a Dropbox remote once with `rclone config` and pick it in NeoMidra.
 - **Ludusavi removed** — bundled executable and its 86 MB manifest removed from the package.
 - **Provider shortcut strip** — 17 clickable provider chips in the rclone config panel: Dropbox, OneDrive, MEGA, pCloud, Box, Proton Drive, Backblaze B2, Amazon S3, Wasabi, Yandex Disk, Jottacloud, Koofr, Storj, iCloud Drive, SFTP, FTP, WebDAV. Each chip pre-fills the Remote Destination field with the correct format for that backend.
 - **"Setup in Terminal" button** — opens `rclone config` in a new terminal window directly from the Cloud Saves tab. On Linux it tries `gnome-terminal`, `xterm`, `konsole`, and `xfce4-terminal` in order.
@@ -1982,13 +1987,13 @@
 
 ### Self-Updater — Windows Fix
 
-- **Cmd window no longer closes instantly** — PyInstaller EXEs run inside a Windows Job Object. The updater batch was launched with `DETACHED_PROCESS` only, so Windows killed it the moment SteaMidra exited. Added `CREATE_BREAKAWAY_FROM_JOB` flag so the batch runs independently of the parent job.
+- **Cmd window no longer closes instantly** — PyInstaller EXEs run inside a Windows Job Object. The updater batch was launched with `DETACHED_PROCESS` only, so Windows killed it the moment NeoMidra exited. Added `CREATE_BREAKAWAY_FROM_JOB` flag so the batch runs independently of the parent job.
 - **Files no longer locked during update** — `sys.exit(0)` from a Qt worker thread raised `SystemExit` in that thread only, leaving the Qt main loop and all file handles alive. Replaced with `os._exit(0)` to kill the full process cleanly before robocopy runs.
 - Both the script-mode path (`_do_auto_update`) and the frozen EXE path (`_do_windows_frozen_update`) are fixed.
 
 ### HyperVisor (HV Auto) — Buzzheavier Download Fix
 
-- **Automatic download now works** — buzzheavier.com uses a two-step download flow: a request to `/{id}/download` with HTMX headers returns an `Hx-Redirect` header containing a signed CDN URL; SteaMidra then streams the file from that URL. Previously a plain GET returned an HTML page, causing a fallback to manual download every time.
+- **Automatic download now works** — buzzheavier.com uses a two-step download flow: a request to `/{id}/download` with HTMX headers returns an `Hx-Redirect` header containing a signed CDN URL; NeoMidra then streams the file from that URL. Previously a plain GET returned an HTML page, causing a fallback to manual download every time.
 - **Correct filename from CDN** — filename is parsed from the `Content-Disposition` header of the CDN response, falling back to `{file_id}.7z` if absent.
 - **Archive password auto-filled** — password-protected HV archives (`.zip`, `.7z`, `.rar`) now automatically use `cs.rin.ru` during extraction.
 
@@ -2000,7 +2005,7 @@
 
 - **Fixed "NoneType is not iterable" crash** — `AdditionalApps: null` in the SLSsteam config now handled correctly. `YAMLParser.read()` also catches all parse/IO errors and returns a safe empty value so callers never receive `None`.
 - **Offline mode confirmation prompt** — toggling a Steam account to offline mode now shows a warning before writing the change, preventing accidental Steam lockout.
-- **Bundled SLSsteam binaries removed** — SteaMidra no longer ships outdated `.so` files. The installer always downloads the latest SLSsteam release from GitHub (`AceSLS/SLSsteam`).
+- **Bundled SLSsteam binaries removed** — NeoMidra no longer ships outdated `.so` files. The installer always downloads the latest SLSsteam release from GitHub (`AceSLS/SLSsteam`).
 - **Arch Linux package conflict fix** — installer now removes the `slssteam` or `slssteam-git` pacman package before installing, matching the reference install flow and preventing `.so` conflicts.
 
 ---
@@ -2072,12 +2077,12 @@
 ## 5.3.0
 
 ### Fixes
-- **Steam launch "Access Denied" fix** — SteaMidra now checks if it is already running as administrator. If it is, it launches Steam directly instead of requesting elevation again (which caused an "Access Denied" error on Windows 11).
+- **Steam launch "Access Denied" fix** — NeoMidra now checks if it is already running as administrator. If it is, it launches Steam directly instead of requesting elevation again (which caused an "Access Denied" error on Windows 11).
 - **Auto-updater fixed for Windows EXE builds** — now downloads the release ZIP, extracts it next to the EXE, replaces the `_internal/` folder via a batch script, and relaunches automatically. No more aria2c or manual steps.
 - **Auto-updater fixed for Linux AppImage builds** — downloads the release ZIP, extracts it, then runs `steamidra_install.sh` in your terminal automatically.
 
 ### Improvements
-- **Windows EXE is now distributed as a ZIP folder** (`SteaMidra-5.3.0-windows.zip`). Extract once anywhere, run `SteaMidra_GUI.exe` from the extracted folder. This replaces the single-file EXE.
+- **Windows EXE is now distributed as a ZIP folder** (`NeoMidra-5.3.0-windows.zip`). Extract once anywhere, run `NeoMidra_GUI.exe` from the extracted folder. This replaces the single-file EXE.
 - **No more temp folder extraction on startup** — files are pre-extracted into `_internal/` at install time. Startup is faster and antivirus false positives are greatly reduced.
 
 ---
@@ -2088,7 +2093,7 @@
 - **GUI now shows a warning dialog** when your AppList reaches 130 or more App IDs, reminding you to create a new AppList profile before adding more games. The popup appears once per session after any action completes. The CLI has always printed a warning at the same threshold — this extends it to the GUI.
 
 ### Linux fixes (12 bugs)
-- **`all_games.txt` crash fix** — `choices.py` and `cloud_saves.py` both read/wrote `all_games.txt` using `sys._MEIPASS` or the bare `root_folder()` path, which points to the read-only squashfs inside an AppImage. Fixed to use `root_folder(outside_internal=True)` (writable user data dir `~/.local/share/SteaMidra/`) for both read and write.
+- **`all_games.txt` crash fix** — `choices.py` and `cloud_saves.py` both read/wrote `all_games.txt` using `sys._MEIPASS` or the bare `root_folder()` path, which points to the read-only squashfs inside an AppImage. Fixed to use `root_folder(outside_internal=True)` (writable user data dir `~/.local/share/NeoMidra/`) for both read and write.
 - **Flatpak LD_AUDIT path fixed** — `slssteam.py` `patch_steam_sh()` constructed the Flatpak `LD_AUDIT` path with an erroneous `/data/Steam` segment (resulting in a non-existent path). Fixed: `flatpak_base` is now `~/.var/app/com.valvesoftware.Steam` with no extra segment.
 - **Flatpak default `.so` paths fixed** — `steam_process.py` default path lists for `SLSsteam.so` and `library-inject.so` contained the same `/data/Steam` error. Fixed to match the correct Flatpak layout.
 - **7z exit-code tolerance** — `install_from_github()` now tolerates non-zero 7z exit codes caused by symlink warnings (common with `SLSsteam-Any.7z`). If `setup.sh` is found in the extracted directory despite the non-zero code, extraction continues with a warning instead of aborting.
@@ -2106,7 +2111,7 @@
 - Removed broken `CREAMAPI_FIX.md` link from `MULTIPLAYER_FIX.md`.
 - Removed "Fast SteamDB manifest history" from `README.md` features list.
 - Clarified download methods in `README.md` and `FEATURE_USAGE_GUIDE.md`: Main tab "Download Game" = latest version via Steam-native download (fast, no .NET); Store tab = older/specific versions via DepotDownloaderMod (.NET 9 required, slower).
-- Fixed false claim in `README.md` that SteaMidra "reminds you" at 130 IDs — it now accurately says a popup dialog appears.
+- Fixed false claim in `README.md` that NeoMidra "reminds you" at 130 IDs — it now accurately says a popup dialog appears.
 
 ---
 
@@ -2177,7 +2182,7 @@
 - **XDG_DATA_HOME support** — GSE Saves root on Linux respects `$XDG_DATA_HOME` per the official gbe_fork README.
 - **Steamless via Wine** — `steamstub_unpacker.py` now runs `Steamless.CLI.exe` via Wine on Linux if Wine is available.
 - **Platform-aware launch scripts** — `launch.sh` for native Linux, `launch_wine.sh` + `LUTRIS_SETUP.txt` for Proton/Wine mode.
-- **Cache path XDG-compliant** — cache directory on Linux uses `~/.local/share/SteaMidra/fix_game_cache/`.
+- **Cache path XDG-compliant** — cache directory on Linux uses `~/.local/share/NeoMidra/fix_game_cache/`.
 
 ---
 
@@ -2241,10 +2246,10 @@
 
 ### New features
 
-- **Embedded Workshop browser:** Open Workshop from the GUI to browse Steam Workshop in an embedded web view. Login to Steam, browse workshop pages, copy links, and download items without leaving SteaMidra. Uses a persistent profile so your session is kept.
+- **Embedded Workshop browser:** Open Workshop from the GUI to browse Steam Workshop in an embedded web view. Login to Steam, browse workshop pages, copy links, and download items without leaving NeoMidra. Uses a persistent profile so your session is kept.
 - **Workshop item download:** Paste a workshop URL or item/collection ID to download manifests. Supports single items and full collections.
 - **Check mod updates:** Track workshop items and check for newer versions, then update outdated mods in one go.
-- **Check for updates – automatic install:** When a newer version is available, download and update automatically. SteaMidra fetches the release, extracts it, and replaces files in your install folder.
+- **Check for updates – automatic install:** When a newer version is available, download and update automatically. NeoMidra fetches the release, extracts it, and replaces files in your install folder.
 
 ---
 
@@ -2272,7 +2277,7 @@
 
 ### Check for updates – automatic install
 
-- **Automatic update:** When a newer version is available, you can choose "Download and update automatically?". SteaMidra downloads the release zip, extracts it, and replaces the files in your install folder. When running from **source** (Python), the app restarts with the new version. When running from the **EXE**, SteaMidra does not relaunch the EXE; it tells you to rebuild the EXE so the new updates take effect.
+- **Automatic update:** When a newer version is available, you can choose "Download and update automatically?". NeoMidra downloads the release zip, extracts it, and replaces the files in your install folder. When running from **source** (Python), the app restarts with the new version. When running from the **EXE**, NeoMidra does not relaunch the EXE; it tells you to rebuild the EXE so the new updates take effect.
 - Updates use the same folder as your current install, so no manual copying or extracting is needed.
 
 ---
@@ -2299,7 +2304,7 @@
 
 - **DLC check** no longer gets stuck when Steam is slow or times out.
 - Steam API requests (app info, DLC details) now retry up to 3 times with a short delay instead of looping forever.
-- If Steam still fails after retries, SteaMidra automatically falls back to the **Steam Store** (no login): it fetches the DLC list and names from the store website and still shows which DLCs are in your AppList/config and lets you add missing ones.
+- If Steam still fails after retries, NeoMidra automatically falls back to the **Steam Store** (no login): it fetches the DLC list and names from the store website and still shows which DLCs are in your AppList/config and lets you add missing ones.
 - So the DLC check works even when the Steam client connection is flaky.
 
 ### Other fixes
@@ -2315,19 +2320,19 @@
 
 **What was the problem?**
 
-Some people got a crash when starting SteaMidra. The error said something like:  
+Some people got a crash when starting NeoMidra. The error said something like:  
 `'SteamClient' object has no attribute '_listeners'. Did you mean: 'listeners'?`
 
-That happened because the wrong Python package named "eventemitter" was installed. SteaMidra needs a specific one called **gevent-eventemitter**. There is another package with a similar name that does not work with SteaMidra and caused the crash.
+That happened because the wrong Python package named "eventemitter" was installed. NeoMidra needs a specific one called **gevent-eventemitter**. There is another package with a similar name that does not work with NeoMidra and caused the crash.
 
 **What we changed**
 
 - We now tell the installer to use the correct **gevent-eventemitter** package so new installs should not hit this crash.
 - If you already had the crash, do this once:
-  1. Open a command line in the SteaMidra folder.
+  1. Open a command line in the NeoMidra folder.
   2. Run: `pip uninstall eventemitter`
   3. Run: `pip install "steam[client]"`
   4. Run: `pip install -r requirements.txt`
-  5. Start SteaMidra again.
+  5. Start NeoMidra again.
 
-After that, SteaMidra should start normally.
+After that, NeoMidra should start normally.

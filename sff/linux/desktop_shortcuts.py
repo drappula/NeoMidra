@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 """
 Linux desktop shortcut creator with Steam CDN fallback and optional SteamGridDB icons.
@@ -45,7 +45,7 @@ def _detect_exec_cmd(appid: str) -> str:
         return f"flatpak run com.valvesoftware.Steam steam://rungameid/{appid}"
     # The stock steam launcher carries no SLSsteam patch, so a shortcut that
     # just runs `steam` boots plain Steam when it wasn't already up. Set the
-    # audit env the same way SteaMidra's own start_steam does.
+    # audit env the same way NeoMidra's own start_steam does.
     sls = Path.home() / ".local" / "share" / "SLSsteam"
     if (sls / "SLSsteam.so").is_file() and (sls / "library-inject.so").is_file():
         audit = f"{sls / 'library-inject.so'}:{sls / 'SLSsteam.so'}"

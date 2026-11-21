@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 import functools
 import logging
@@ -1371,7 +1371,7 @@ class UI:
             with zipfile.ZipFile(update_zip) as zf:
                 from sff.zip import safe_extract_zip
                 safe_extract_zip(zf, tmp_update)
-            # If zip had a single top-level folder (e.g. SteaMidra-v4.5.3/), flatten so copy source is the contents
+            # If zip had a single top-level folder (e.g. NeoMidra-v4.5.3/), flatten so copy source is the contents
             entries = list(tmp_update.iterdir())
             if len(entries) == 1 and entries[0].is_dir():
                 inner = entries[0]
@@ -1465,7 +1465,7 @@ class UI:
                 "rmdir /s /q " + convert([internal_dir]) + " >nul 2>&1\n"
                 "robocopy " + convert([str(tmp_update), str(app_dir)]) + " /E /IS /IT >nul 2>&1\n"
                 "if %errorlevel% GEQ 8 (\n"
-                "  echo Robocopy error! Update may be incomplete. Check your SteaMidra folder.\n"
+                "  echo Robocopy error! Update may be incomplete. Check your NeoMidra folder.\n"
                 "  pause\n"
                 "  goto :end\n"
                 ")\n"
@@ -1482,7 +1482,7 @@ class UI:
                 creationflags=subprocess.DETACHED_PROCESS | _BREAKAWAY,
                 cwd=str(app_dir),
             )
-            print(Fore.GREEN + "Update started. SteaMidra will restart automatically." + Style.RESET_ALL, flush=True)
+            print(Fore.GREEN + "Update started. NeoMidra will restart automatically." + Style.RESET_ALL, flush=True)
             os._exit(0)
 
         def _do_linux_frozen_update():
@@ -1560,7 +1560,7 @@ class UI:
                     logger.warning("Linux update: headless bash fallback failed: %s", _be)
 
             if launched:
-                print(Fore.GREEN + "Install script launched. SteaMidra will close now." + Style.RESET_ALL)
+                print(Fore.GREEN + "Install script launched. NeoMidra will close now." + Style.RESET_ALL)
                 time.sleep(0.5)
                 sys.exit(0)
             else:

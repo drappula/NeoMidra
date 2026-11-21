@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 """Hubcap Manifest API client — library browsing, search, downloads."""
 
@@ -149,7 +149,7 @@ class StoreApiClient:
                 base_url=BASE_URL,
                 headers={
                     "Authorization": f"Bearer {self.api_key}",
-                    "User-Agent": "SteaMidra/1.0",
+                    "User-Agent": "NeoMidra/1.0",
                 },
                 timeout=self.timeout,
             )
@@ -380,8 +380,17 @@ class StoreApiClient:
 
     def get_workshop_manifest(self, workshop_id):
         try:
-            resp = self._get_client().get(f"/generate/workshopmanifest/{workshop_id}")
-            resp.raise_for_status()
+            from sff.core.storage.settings import get_setting
+            from sff.core.structs import Settings
+            from sff.network.manifest_transport import hubcap_get
+            root = get_setting(Settings.STEAM_PATH)
+            if not root:
+                logger.debug("Workshop generation skipped: Steam path unavailable")
+                return None
+            resp = hubcap_get(root, self.api_key, f"/generate/workshopmanifest/{workshop_id}", bucket="workshop")
+            if resp.status_code != 200:
+                logger.debug("Workshop generation returned HTTP %s", resp.status_code)
+                return None
             return resp.content
         except Exception as e:
             logger.error("Failed to get workshop manifest for %d: %r", workshop_id, e)

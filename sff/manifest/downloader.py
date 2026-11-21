@@ -1,23 +1,24 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 import logging
 import shutil
+import tempfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from urllib.parse import urljoin
@@ -30,6 +31,7 @@ from tqdm import tqdm  # type: ignore
 
 from sff.manifest.manifesthub_key import get_manifesthub_api_key
 from sff.manifest.crypto import decrypt_and_save_manifest, has_manifest_magic
+from sff.manifest.identity import read_valid, decode_exact, publish_manifest
 from sff.manifest.id_resolver import (
     IManifestStrategy,
     InnerDepotManifestStrategy,
@@ -123,7 +125,8 @@ class ManifestDownloader:
 
     def _find_exact_local_manifest(self, depot_id: str, manifest_id: str):
         name = f"{depot_id}_{manifest_id}.manifest"
-        return self._newest_existing([directory / name for directory in self._manifest_search_dirs()])
+        return self._newest_existing([directory / name for directory in self._manifest_search_dirs()
+                                      if read_valid(directory / name, depot_id, manifest_id) is not None])
 
     def _find_latest_local_manifest_id(self, depot_id: str):
         candidates = []
@@ -149,36 +152,16 @@ class ManifestDownloader:
         depotcache = self.steam_path / "depotcache"
         depotcache.mkdir(parents=True, exist_ok=True)
         dest = depotcache / f"{depot_id}_{manifest_id}.manifest"
-        if source.resolve() != dest.resolve():
-            shutil.copy2(source, dest)
+        raw = read_valid(source, depot_id, manifest_id)
+        if raw is None:
+            return None
+        dest = publish_manifest(depotcache, raw, depot_id, manifest_id)
         sync_manifest_to_config_depotcache(self.steam_path, dest)
         return dest
 
     def _cleanup_live_stale_manifests(self, manifest_ids):
-        removed = 0
-        live_dirs = (self.steam_path / "depotcache", self.steam_path / "config" / "depotcache")
-        for depot_id, correct_manifest_id in manifest_ids.items():
-            if not depot_id or not correct_manifest_id:
-                continue
-            for directory in live_dirs:
-                if not directory.exists():
-                    continue
-                for mf in directory.glob(f"{depot_id}_*.manifest"):
-                    parts = mf.stem.split("_", 1)
-                    if len(parts) != 2 or parts[1] == str(correct_manifest_id):
-                        continue
-                    try:
-                        mf.unlink()
-                        removed += 1
-                        logger.debug("Removed stale live manifest: %s", mf)
-                    except OSError:
-                        pass
-        if removed:
-            print(
-                Fore.YELLOW
-                + f"Cleaned up {removed} stale same-depot manifest(s) from Steam depotcache."
-                + Style.RESET_ALL
-            )
+        # Other GIDs may still describe installed files or an active target.
+        logger.debug("Retaining other depot manifests during acquisition")
 
     def _preseed_depotcache(self, manifest_ids=None):
         if not manifest_ids:
@@ -208,27 +191,19 @@ class ManifestDownloader:
         depotcache = self.steam_path / "depotcache"
         depotcache.mkdir(exist_ok=True)
         dest = depotcache / f"{depot_id}_{manifest_id}.manifest"
-        if decrypt and dec_key:
-            decrypt_and_save_manifest(raw, dest, dec_key)
-        else:
-            extracted = read_nth_file_from_zip_bytes(0, raw)
-            if extracted:
-                # CDN response is ZIP-wrapped
-                dest.write_bytes(extracted.read())
-            else:
-                # ManifestHub / GitHub already return raw manifest bytes
-                dest.write_bytes(raw)
-        # Steam manifests start with magic 0x71F617D0. CDN error pages
-        # (Akamai HTML) saved as manifests poison depotcache and make
-        # every later download of that GID crash.
-        if dest.exists() and not has_manifest_magic(dest):
-            logger.debug("Rejected non-manifest bytes for depot %s (%s)", depot_id, manifest_id)
-            dest.unlink(missing_ok=True)
-            return None
-        if dest.exists():
+        try:
+            data = decode_exact(raw, depot_id, manifest_id)
+            if decrypt and dec_key:
+                with tempfile.TemporaryDirectory(prefix="manifest-decrypt-", dir=depotcache) as temporary:
+                    path = Path(temporary) / dest.name
+                    decrypt_and_save_manifest(data, path, dec_key)
+                    data = path.read_bytes()
+            dest = publish_manifest(depotcache, data, depot_id, manifest_id)
             sync_manifest_to_config_depotcache(self.steam_path, dest)
             return dest
-        return None
+        except Exception as error:
+            logger.debug("Manifest rejected for depot %s, reason %s", depot_id, type(error).__name__)
+            return None
 
     def get_dlc_manifest_status(self, depot_ids):
         manifest_ids = {}
@@ -339,8 +314,6 @@ class ManifestDownloader:
     def _try_hubcap_generate(
         self, depot_id: str, manifest_id: str
     ):
-        # Hubcap Manifest on-demand API: generates per-manifest, cached after first hit.
-        # Limit: 1500/day. Returns raw manifest bytes (NOT zip-wrapped).
         api_key = get_setting(Settings.HUBCAP_KEY)
         if not api_key:
             return None
@@ -349,33 +322,28 @@ class ManifestDownloader:
             f"?depot_id={depot_id}&manifest_id={manifest_id}"
         )
         try:
-            resp = httpx.get(
-                url,
-                headers={"Authorization": f"Bearer {api_key}"},
-                timeout=60,
-                follow_redirects=True,
-            )
+            from sff.network.manifest_transport import hubcap_get
+            resp = hubcap_get(self.steam_path, api_key, "/generate/manifest",
+                              params={"depot_id": depot_id, "manifest_id": manifest_id})
             if resp.status_code == 200 and resp.content:
                 print(
                     Fore.GREEN
                     + f"[OK] Hubcap on-demand: got manifest for depot {depot_id}"
                     + Style.RESET_ALL
                 )
-                return resp.content
+                return decode_exact(resp.content, depot_id, manifest_id)
             if resp.status_code == 401:
                 logger.debug("Hubcap on-demand: invalid or missing API key")
             elif resp.status_code == 429:
-                print(Fore.YELLOW + "Hubcap: daily limit reached (1500/day)." + Style.RESET_ALL)
+                print(Fore.YELLOW + "Hubcap: rate or generation limit reached." + Style.RESET_ALL)
             elif resp.status_code == 404:
                 logger.debug(
                     f"Hubcap: depot {depot_id} manifest {manifest_id} not found"
                 )
             else:
-                logger.debug(
-                    f"Hubcap returned HTTP {resp.status_code}: {resp.text[:200]}"
-                )
+                logger.debug("Hubcap returned HTTP %s", resp.status_code)
         except Exception as e:
-            logger.debug(f"Hubcap request failed: {e}")
+            logger.debug("Hubcap request failed: %s", type(e).__name__)
         return None
 
     def _try_github_manifest_direct(
@@ -387,9 +355,10 @@ class ManifestDownloader:
                 f"/main/{depot_id}_{manifest_id}.manifest"
             )
             try:
-                resp = httpx.get(url, timeout=30, follow_redirects=True)
+                from sff.network.manifest_transport import bounded_get
+                resp = bounded_get(url, timeout=30)
                 if resp.status_code == 200 and resp.content:
-                    target.write_bytes(resp.content)
+                    publish_manifest(target.parent, resp.content, depot_id, manifest_id)
                     print(
                         Fore.GREEN
                         + f"\u2705 GitHub mirror ({label}): got manifest for depot {depot_id}"
@@ -412,14 +381,15 @@ class ManifestDownloader:
                 f"/main/{depot_id}_{manifest_id}.manifest"
             )
             try:
-                resp = httpx.get(url, timeout=30, follow_redirects=True)
+                from sff.network.manifest_transport import bounded_get
+                resp = bounded_get(url, timeout=30)
                 if resp.status_code == 200 and resp.content:
                     print(
                         Fore.GREEN
                         + f"\u2705 GitHub mirror ({label}): got manifest for depot {depot_id}"
                         + Style.RESET_ALL
                     )
-                    return resp.content
+                    return decode_exact(resp.content, depot_id, manifest_id)
                 if resp.status_code == 404:
                     continue
                 logger.debug(f"GitHub mirror ({label}) returned HTTP {resp.status_code} for depot {depot_id}")
@@ -430,14 +400,15 @@ class ManifestDownloader:
     def _try_luastools(self, depot_id, manifest_id):
         url = _LUASTOOLS_MANIFEST_URL.format(depot_id=depot_id, manifest_id=manifest_id)
         try:
-            resp = httpx.get(url, timeout=30, follow_redirects=True)
+            from sff.network.manifest_transport import bounded_get
+            resp = bounded_get(url, timeout=30)
             if resp.status_code == 200 and resp.content:
                 print(
                     Fore.GREEN
                     + f"[OK] LuasTools: got manifest for depot {depot_id}"
                     + Style.RESET_ALL
                 )
-                return resp.content
+                return decode_exact(resp.content, depot_id, manifest_id)
             if resp.status_code == 404:
                 logger.debug(f"LuasTools: depot {depot_id} manifest {manifest_id} not found")
             else:
@@ -456,14 +427,15 @@ class ManifestDownloader:
             f"?apikey={api_key}&depotid={depot_id}&manifestid={manifest_id}"
         )
         try:
-            resp = httpx.get(url, timeout=30, follow_redirects=True)
+            from sff.network.manifest_transport import bounded_get
+            resp = bounded_get(url, timeout=30, redirects=False)
             if resp.status_code == 200 and resp.content:
                 print(
                     Fore.GREEN
                     + f"[OK] ManifestHub: got manifest for depot {depot_id}"
                     + Style.RESET_ALL
                 )
-                return resp.content
+                return decode_exact(resp.content, depot_id, manifest_id)
             if resp.status_code == 403:
                 print(
                     Fore.YELLOW
@@ -476,7 +448,7 @@ class ManifestDownloader:
             else:
                 logger.debug(f"ManifestHub returned HTTP {resp.status_code}: {resp.text[:200]}")
         except Exception as e:
-            logger.debug(f"ManifestHub request failed: {e}")
+            logger.debug("ManifestHub request failed: %s", type(e).__name__)
         return None
 
     def download_single_manifest(
@@ -535,18 +507,7 @@ class ManifestDownloader:
     def download_workshop_item(self, app_id, ugc_id):
         manifest = self.download_single_manifest(app_id, ugc_id)
         if manifest:
-            extracted = read_nth_file_from_zip_bytes(0, manifest)
-            depotcache = self.steam_path / "depotcache"
-            depotcache.mkdir(exist_ok=True)
-            final_manifest_loc = (
-                depotcache / f"{app_id}_{ugc_id}.manifest"
-            )
-            if extracted:
-                with final_manifest_loc.open("wb") as f:
-                    f.write(extracted.read())
-            else:
-                # LuasTools / ManifestHub / GitHub return raw manifest bytes, not ZIP-wrapped
-                final_manifest_loc.write_bytes(manifest)
+            self._write_manifest_to_depotcache(manifest, str(app_id), str(ugc_id))
 
     def download_manifests(
         self, lua: LuaParsedInfo, decrypt: bool = False, auto_manifest: bool = False,
@@ -683,26 +644,14 @@ class ManifestDownloader:
                     if local_manifest == final_manifest_loc:
                         return (True, depot_id, manifest_id, written, "Already exists")
                     return (True, depot_id, manifest_id, written, "Refreshed from local")
-                if final_manifest_loc.exists():
-                    sync_manifest_to_config_depotcache(self.steam_path, final_manifest_loc)
-                    return (True, depot_id, manifest_id, final_manifest_loc, "Already exists")
                 # Steps 1-4 for the free chain (silent), or full Morrenus chain
                 manifest = self.download_single_manifest(
                     depot_id, manifest_id, app_id=app_id
                 )
                 if manifest:
-                    if decrypt_flag:
-                        decrypt_and_save_manifest(manifest, final_manifest_loc, dec_key)
-                    else:
-                        extracted = read_nth_file_from_zip_bytes(0, manifest)
-                        if extracted:
-                            with final_manifest_loc.open("wb") as f:
-                                f.write(extracted.read())
-                        else:
-                            # ManifestHub (API or GitHub) returns raw bytes, not ZIP-wrapped
-                            final_manifest_loc.write_bytes(manifest)
-                    sync_manifest_to_config_depotcache(self.steam_path, final_manifest_loc)
-                    return (True, depot_id, manifest_id, final_manifest_loc, "Downloaded")
+                    written = self._write_manifest_to_depotcache(manifest, depot_id, manifest_id, decrypt_flag, dec_key)
+                    if written:
+                        return (True, depot_id, manifest_id, written, "Downloaded")
                 # Step 5 (interactive CDN) cannot run in parallel mode; report failure
                 return (False, depot_id, manifest_id, None, "Download failed")
             except Exception as e:

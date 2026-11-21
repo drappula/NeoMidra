@@ -1,7 +1,35 @@
-/* SteaMidra — All 11 themes as CSS custom properties */
+/* NeoMidra — All 11 themes as CSS custom properties */
 /* Source: sff/gui/themes.py */
 
-:root, [data-theme="dark"] {
+:root {
+    --bg: #14110a;
+    --fg: #f5ead0;
+    --card-bg: #1e1a12;
+    --accent: #e3b341;
+    --accent-fg: #17120a;
+    --border: #3d3423;
+    --btn-bg: #251f14;
+    --btn-hover: #322a1a;
+    --input-bg: #1a160e;
+    --sidebar-bg: #0f0d08;
+    --sidebar-active: #e3b341;
+}
+
+[data-theme="gold"] {
+    --bg: #14110a;
+    --fg: #f5ead0;
+    --card-bg: #1e1a12;
+    --accent: #e3b341;
+    --accent-fg: #17120a;
+    --border: #3d3423;
+    --btn-bg: #251f14;
+    --btn-hover: #322a1a;
+    --input-bg: #1a160e;
+    --sidebar-bg: #0f0d08;
+    --sidebar-active: #e3b341;
+}
+
+[data-theme="dark"] {
     --bg: #2d2d2d;
     --fg: #e8e8e8;
     --card-bg: #3c3c3c;
@@ -132,16 +160,17 @@
 }
 
 [data-theme="pastel"] {
-    --bg: #faf0e6;
-    --fg: #333333;
-    --card-bg: #fff8f0;
-    --accent: #e6a07c;
-    --border: #d4b8a0;
-    --btn-bg: #f0e0d0;
-    --btn-hover: #e8d0bc;
-    --input-bg: #fff8f0;
-    --sidebar-bg: #f0e6d8;
-    --sidebar-active: #e6a07c;
+    --bg: #f7e0cd;
+    --fg: #2f2419;
+    --card-bg: #fff4e8;
+    --accent: #c2673f;
+    --accent-fg: #fff6ee;
+    --border: #d8b096;
+    --btn-bg: #f0d8c2;
+    --btn-hover: #e6c8ad;
+    --input-bg: #fff4e8;
+    --sidebar-bg: #edd8c4;
+    --sidebar-active: #c2673f;
 }
 
 /* ── GLD Pure-Color Themes (19) ─────────────────────── */

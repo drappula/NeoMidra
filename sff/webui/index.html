@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SteaMidra</title>
+    <title>NeoMidra</title>
     <link rel="stylesheet" href="css/main.css?v=668d">
     <link rel="stylesheet" href="css/tutorial.css?v=668d">
     <link rel="stylesheet" href="css/themes.css?v=668d">
@@ -16,8 +16,8 @@
     <!-- Sidebar Navigation -->
     <nav id="sidebar" class="sidebar" role="navigation" aria-label="Main navigation">
         <div class="sidebar-logo">
-            <img src="assets/SFF.png" alt="SteaMidra" class="sidebar-icon" onerror="this.style.display='none'">
-            <span class="sidebar-title">SteaMidra</span>
+            <img src="assets/NeoMidra.png" alt="NeoMidra" class="sidebar-icon" onerror="this.style.display='none'">
+            <span class="sidebar-title">NeoMidra</span>
         </div>
         <div class="sidebar-nav" role="tablist">
             <button class="nav-item active" data-page="home" data-tooltip="Overview dashboard with quick actions">
@@ -77,28 +77,28 @@
             <div class="home-layout">
             <div class="home-actions">
             <div class="page-header">
-                <h1>Welcome to SteaMidra</h1>
+                <h1>Welcome to NeoMidra</h1>
                 <p class="page-subtitle">Steam game setup and manifest tool</p>
-                <a href="#" class="discord-corner-link" data-openurl="https://discord.gg/steamidra" data-tooltip="Join the SteaMidra Discord" title="SteaMidra Discord">
+                <a href="#" class="discord-corner-link" data-openurl="https://discord.gg/steamidra" data-tooltip="Join the NeoMidra Discord" title="NeoMidra Discord">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.79 19.79 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.01c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.3 12.3 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.84 19.84 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
                     Discord
                 </a>
             </div>
 
-            <div id="home-lumacore-alert" class="hint-banner platform-win hidden" style="border-left-color:#5fa8ff;" data-tooltip="SteaMidra checks your Steam folder and only shows this when LumaCore is missing or outdated.">
+            <div id="home-lumacore-alert" class="hint-banner platform-win hidden" style="border-left-color:#5fa8ff;" data-tooltip="NeoMidra checks your Steam folder and only shows this when LumaCore is missing or outdated.">
                 <svg class="hint-icon" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
                 <div class="hint-text">
                     <strong id="home-lumacore-alert-title">LumaCore Installation Required</strong>
-                    <span id="home-lumacore-alert-body">Install LumaCore so Steam can see games added through SteaMidra.</span>
+                    <span id="home-lumacore-alert-body">Install LumaCore so Steam can see games added through NeoMidra.</span>
                     <button id="home-lumacore-alert-action" class="hint-inline-btn" type="button">Auto LC Setup</button>
                 </div>
             </div>
 
-            <div class="hint-banner platform-linux" style="border-left-color:#ffb84d;display:none;" data-tooltip="LumaCore is a Steam-client DLL hijack and is Windows-only. SteaMidra on Linux uses SLSsteam plus SLScheevo for ownership and achievements; SteaMidra still writes manifests, registers depot keys, and installs ACFs, but family bypass and on-launch ownership injection run via SLSsteam, not LumaCore.">
+            <div class="hint-banner platform-linux" style="border-left-color:#ffb84d;display:none;" data-tooltip="LumaCore is a Steam-client DLL hijack and is Windows-only. NeoMidra on Linux uses SLSsteam plus SLScheevo for ownership and achievements; NeoMidra still writes manifests, registers depot keys, and installs ACFs, but family bypass and on-launch ownership injection run via SLSsteam, not LumaCore.">
                 <svg class="hint-icon" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
                 <div class="hint-text">
                     <strong>LumaCore is not available on Linux.</strong>
-                    LumaCore is a Steam-client DLL hijack and only runs on Windows. On Linux, SteaMidra uses <em>SLSsteam</em> + <em>SLScheevo</em> for ownership and achievements. See <em>docs/LINUX_SETUP.md</em> for the full setup. Manifests, depot keys, and ACFs work the same as Windows.
+                    LumaCore is a Steam-client DLL hijack and only runs on Windows. On Linux, NeoMidra uses <em>SLSsteam</em> + <em>SLScheevo</em> for ownership and achievements. See <em>docs/LINUX_SETUP.md</em> for the full setup. Manifests, depot keys, and ACFs work the same as Windows.
                 </div>
             </div>
 
@@ -187,7 +187,7 @@
                         <button class="modal-close" data-tooltip="Close">&times;</button>
                     </div>
                     <div class="modal-body">
-                        <p style="margin-top:0;">SteaMidra's tools (Goldberg, Remove SteamStub DRM, SteamAutoCrack) do <strong>not</strong> fix EAC. EAC is a separate kernel-level service the game itself loads. Use one of the methods below. Methods are ranked easiest first. Try them in order.</p>
+                        <p style="margin-top:0;">NeoMidra's tools (Goldberg, Remove SteamStub DRM, SteamAutoCrack) do <strong>not</strong> fix EAC. EAC is a separate kernel-level service the game itself loads. Use one of the methods below. Methods are ranked easiest first. Try them in order.</p>
                         <p style="opacity:0.75;font-size:13px;">For competitive online games (Apex, Rust, Fortnite, Dead by Daylight) bypassing EAC will get you banned. Only use these for offline / single-player / modding.</p>
 
                         <div class="eac-page-tabs" style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0;">
@@ -282,7 +282,7 @@ start YourGame-Shipping.exe</pre>
                         <div class="eac-page hidden" data-page="7">
                             <h3 style="margin-top:0;">7. Crack / fix files</h3>
                             <p>If none of the above work, the game's EAC integration is too deep and you'll need pre-made crack files for that specific title. Check the game's NexusMods page or its modding subreddit and look for "EAC bypass" or "offline launcher". Drop the files in per the README they ship with.</p>
-                            <p>SteaMidra's <em>Crack Files</em> button on the home page also pulls community-maintained fix files from the CrakFiles repo for some games. Try that first before hunting on Nexus.</p>
+                            <p>NeoMidra's <em>Crack Files</em> button on the home page also pulls community-maintained fix files from the CrakFiles repo for some games. Try that first before hunting on Nexus.</p>
                             <p style="opacity:0.75;font-size:13px;">Don't ever launch a cracked online game on official servers. Permanent ban risk.</p>
                         </div>
                     </div>
@@ -335,7 +335,7 @@ start YourGame-Shipping.exe</pre>
             <div class="section-group" id="bulk-import-section">
                 <h2 class="section-title" data-i18n="Bulk Import">Bulk Import</h2>
                 <div class="action-grid">
-                    <button class="action-card" id="bulk-import-folder" data-action="folder_scan" data-tooltip="Pick a folder; SteaMidra walks it recursively and imports every valid .lua / .manifest file in one batch.">
+                    <button class="action-card" id="bulk-import-folder" data-action="folder_scan" data-tooltip="Pick a folder; NeoMidra walks it recursively and imports every valid .lua / .manifest file in one batch.">
                         <svg class="action-icon" viewBox="0 0 24 24"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
                         <span class="action-title" data-i18n="Choose Folder">Choose Folder</span>
                         <span class="action-desc">Folder scan + bulk import</span>
@@ -457,7 +457,7 @@ start YourGame-Shipping.exe</pre>
                         <svg class="action-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
                         <span class="action-title">Start Menu Entry</span>
                     </button>
-                    <button class="action-card compact platform-win" data-action="context_menu" data-tooltip="Install or remove the SteaMidra context menu in Windows Explorer">
+                    <button class="action-card compact platform-win" data-action="context_menu" data-tooltip="Install or remove the NeoMidra context menu in Windows Explorer">
                         <svg class="action-icon" viewBox="0 0 24 24"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
                         <span class="action-title">Context Menu</span>
                     </button>
@@ -593,7 +593,7 @@ start YourGame-Shipping.exe</pre>
             </div>
             <div class="library-controls">
                 <button id="library-refresh" class="btn" data-tooltip="Scan Steam libraries for installed games">Refresh</button>
-                <button id="library-filter-managed" class="btn btn-sm" data-tooltip="Show only games with SteaMidra Lua files">SteaMidra Only</button>
+                <button id="library-filter-managed" class="btn btn-sm" data-tooltip="Show only games with NeoMidra Lua files">NeoMidra Only</button>
                 <input type="text" id="library-search" class="library-search" placeholder="Search library..." autocomplete="off">
                 <span class="disk-info-wrap">
                     <svg class="disk-info-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -918,29 +918,29 @@ start YourGame-Shipping.exe</pre>
                     <div class="input-group">
                         <label>Cloud Provider <small style="opacity:0.6;">(click to pre-fill destination format)</small></label>
                         <div class="rclone-provider-chips" id="rclone-provider-chips">
-                            <button class="btn rclone-chip" data-prefix="dropbox:SteaMidra/Saves" data-tooltip="Dropbox — free 2 GB, paid plans available">Dropbox</button>
-                            <button class="btn rclone-chip" data-prefix="onedrive:SteaMidra/Saves" data-tooltip="Microsoft OneDrive — 5 GB free with Microsoft account">OneDrive</button>
-                            <button class="btn rclone-chip" data-prefix="mega:SteaMidra/Saves" data-tooltip="MEGA — 20 GB free storage">MEGA</button>
-                            <button class="btn rclone-chip" data-prefix="pcloud:SteaMidra/Saves" data-tooltip="pCloud — 10 GB free, lifetime plans available">pCloud</button>
-                            <button class="btn rclone-chip" data-prefix="box:SteaMidra/Saves" data-tooltip="Box — 10 GB free">Box</button>
-                            <button class="btn rclone-chip" data-prefix="protondrive:SteaMidra/Saves" data-tooltip="Proton Drive — 1 GB free, privacy-focused">Proton Drive</button>
-                            <button class="btn rclone-chip" data-prefix="b2:your-bucket/SteaMidra/Saves" data-tooltip="Backblaze B2 — very cheap object storage ($0.006/GB/month)">Backblaze B2</button>
-                            <button class="btn rclone-chip" data-prefix="s3:your-bucket/SteaMidra/Saves" data-tooltip="Amazon S3 — industry-standard object storage">Amazon S3</button>
-                            <button class="btn rclone-chip" data-prefix="s3:your-bucket/SteaMidra/Saves" data-tooltip="Wasabi — S3-compatible, no egress fees ($7/TB/month)">Wasabi</button>
-                            <button class="btn rclone-chip" data-prefix="yandex:SteaMidra/Saves" data-tooltip="Yandex Disk — 10 GB free">Yandex Disk</button>
-                            <button class="btn rclone-chip" data-prefix="jottacloud:SteaMidra/Saves" data-tooltip="Jottacloud — unlimited storage plans, Norwegian provider">Jottacloud</button>
-                            <button class="btn rclone-chip" data-prefix="koofr:SteaMidra/Saves" data-tooltip="Koofr — 10 GB free, European provider, privacy-focused">Koofr</button>
-                            <button class="btn rclone-chip" data-prefix="storj:your-bucket/SteaMidra/Saves" data-tooltip="Storj — decentralized cloud storage">Storj</button>
-                            <button class="btn rclone-chip" data-prefix="iclouddrive:SteaMidra/Saves" data-tooltip="iCloud Drive — requires macOS/Windows iCloud app signed in">iCloud Drive</button>
-                            <button class="btn rclone-chip" data-prefix="sftp:hostname/SteaMidra/Saves" data-tooltip="SFTP — any SSH server (your NAS, VPS, home server)">SFTP</button>
-                            <button class="btn rclone-chip" data-prefix="ftp:hostname/SteaMidra/Saves" data-tooltip="FTP — legacy FTP servers">FTP</button>
-                            <button class="btn rclone-chip" data-prefix="webdav:SteaMidra/Saves" data-tooltip="WebDAV — Nextcloud, ownCloud, Seafile, and others">WebDAV</button>
+                            <button class="btn rclone-chip" data-prefix="dropbox:NeoMidra/Saves" data-tooltip="Dropbox — free 2 GB, paid plans available">Dropbox</button>
+                            <button class="btn rclone-chip" data-prefix="onedrive:NeoMidra/Saves" data-tooltip="Microsoft OneDrive — 5 GB free with Microsoft account">OneDrive</button>
+                            <button class="btn rclone-chip" data-prefix="mega:NeoMidra/Saves" data-tooltip="MEGA — 20 GB free storage">MEGA</button>
+                            <button class="btn rclone-chip" data-prefix="pcloud:NeoMidra/Saves" data-tooltip="pCloud — 10 GB free, lifetime plans available">pCloud</button>
+                            <button class="btn rclone-chip" data-prefix="box:NeoMidra/Saves" data-tooltip="Box — 10 GB free">Box</button>
+                            <button class="btn rclone-chip" data-prefix="protondrive:NeoMidra/Saves" data-tooltip="Proton Drive — 1 GB free, privacy-focused">Proton Drive</button>
+                            <button class="btn rclone-chip" data-prefix="b2:your-bucket/NeoMidra/Saves" data-tooltip="Backblaze B2 — very cheap object storage ($0.006/GB/month)">Backblaze B2</button>
+                            <button class="btn rclone-chip" data-prefix="s3:your-bucket/NeoMidra/Saves" data-tooltip="Amazon S3 — industry-standard object storage">Amazon S3</button>
+                            <button class="btn rclone-chip" data-prefix="s3:your-bucket/NeoMidra/Saves" data-tooltip="Wasabi — S3-compatible, no egress fees ($7/TB/month)">Wasabi</button>
+                            <button class="btn rclone-chip" data-prefix="yandex:NeoMidra/Saves" data-tooltip="Yandex Disk — 10 GB free">Yandex Disk</button>
+                            <button class="btn rclone-chip" data-prefix="jottacloud:NeoMidra/Saves" data-tooltip="Jottacloud — unlimited storage plans, Norwegian provider">Jottacloud</button>
+                            <button class="btn rclone-chip" data-prefix="koofr:NeoMidra/Saves" data-tooltip="Koofr — 10 GB free, European provider, privacy-focused">Koofr</button>
+                            <button class="btn rclone-chip" data-prefix="storj:your-bucket/NeoMidra/Saves" data-tooltip="Storj — decentralized cloud storage">Storj</button>
+                            <button class="btn rclone-chip" data-prefix="iclouddrive:NeoMidra/Saves" data-tooltip="iCloud Drive — requires macOS/Windows iCloud app signed in">iCloud Drive</button>
+                            <button class="btn rclone-chip" data-prefix="sftp:hostname/NeoMidra/Saves" data-tooltip="SFTP — any SSH server (your NAS, VPS, home server)">SFTP</button>
+                            <button class="btn rclone-chip" data-prefix="ftp:hostname/NeoMidra/Saves" data-tooltip="FTP — legacy FTP servers">FTP</button>
+                            <button class="btn rclone-chip" data-prefix="webdav:NeoMidra/Saves" data-tooltip="WebDAV — Nextcloud, ownCloud, Seafile, and others">WebDAV</button>
                         </div>
                     </div>
                     <div class="input-group">
                         <label>Remote Destination <small style="opacity:0.6;">(replace the remote name with yours from rclone config)</small></label>
                         <div class="input-with-btn">
-                            <input type="text" id="provider-rclone-remote" list="rclone-remotes-list" placeholder="e.g. dropbox:SteaMidra/Saves  or  onedrive:SteaMidra/Saves">
+                            <input type="text" id="provider-rclone-remote" list="rclone-remotes-list" placeholder="e.g. dropbox:NeoMidra/Saves  or  onedrive:NeoMidra/Saves">
                             <datalist id="rclone-remotes-list"></datalist>
                             <button id="provider-rclone-test" class="btn" data-tooltip="Test that the remote destination is reachable">Test</button>
                         </div>
@@ -957,7 +957,7 @@ start YourGame-Shipping.exe</pre>
                         <input type="text" id="cloud-backup-dest" placeholder="Browse to a folder on your PC..." data-tooltip="The folder Local-provider backups will be saved to. Each game gets its own subfolder named like 'Game Name [AppID]\remote'.">
                         <button id="cloud-backup-browse" class="btn">Browse</button>
                     </div>
-                    <small style="opacity:0.55;">Defaults to <code>&lt;SteaMidra folder&gt;\save_backups\</code> if you leave this blank, but the per-game backup goes wherever you point this.</small>
+                    <small style="opacity:0.55;">Defaults to <code>&lt;NeoMidra folder&gt;\save_backups\</code> if you leave this blank, but the per-game backup goes wherever you point this.</small>
                 </div>
             </div>
 
@@ -1070,7 +1070,7 @@ start YourGame-Shipping.exe</pre>
                     <div id="restore-source-row" class="input-group">
                         <label id="restore-source-label">Backup Root Folder:</label>
                         <div class="input-with-btn" id="restore-folder-input-row">
-                            <input type="text" id="restore-backup-root" placeholder="Browse to SteaMidraAllSaves folder...">
+                            <input type="text" id="restore-backup-root" placeholder="Browse to NeoMidraAllSaves folder...">
                             <button id="restore-backup-browse" class="btn">Browse</button>
                         </div>
                     </div>
@@ -1135,8 +1135,8 @@ start YourGame-Shipping.exe</pre>
         <section id="page-settings" class="page">
             <div class="page-header">
                 <h1>Settings</h1>
-                <p class="page-subtitle">Configure SteaMidra preferences</p>
-                <a href="#" class="discord-corner-link" data-openurl="https://discord.gg/steamidra" data-tooltip="Join the SteaMidra Discord" title="SteaMidra Discord">
+                <p class="page-subtitle">Configure NeoMidra preferences</p>
+                <a href="#" class="discord-corner-link" data-openurl="https://discord.gg/steamidra" data-tooltip="Join the NeoMidra Discord" title="NeoMidra Discord">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.79 19.79 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.01c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.3 12.3 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.84 19.84 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
                     Discord
                 </a>
@@ -1166,7 +1166,7 @@ start YourGame-Shipping.exe</pre>
                 <div class="input-group">
                     <label>Custom Background:</label>
                     <div class="input-with-btn">
-                        <input type="text" id="setting-custom-background" placeholder="No custom background" readonly data-tooltip="Local PNG, JPG, JPEG, or WebP copied into SteaMidra data">
+                        <input type="text" id="setting-custom-background" placeholder="No custom background" readonly data-tooltip="Local PNG, JPG, JPEG, or WebP copied into NeoMidra data">
                         <button id="setting-custom-background-browse" class="btn">Browse</button>
                         <button id="setting-custom-background-clear" class="btn">Clear</button>
                     </div>
@@ -1392,7 +1392,7 @@ start YourGame-Shipping.exe</pre>
                         <input type="checkbox" id="setting-notifications" checked>
                         <span>Desktop Notifications</span>
                     </label>
-                    <label class="checkbox-option" data-tooltip="Play background music while SteaMidra is open">
+                    <label class="checkbox-option" data-tooltip="Play background music while NeoMidra is open">
                         <input type="checkbox" id="setting-music">
                         <span>Play Music</span>
                     </label>
@@ -1404,15 +1404,15 @@ start YourGame-Shipping.exe</pre>
                         <input type="checkbox" id="setting-hide-store-images">
                         <span>Hide Store Images</span>
                     </label>
-                    <label class="checkbox-option" data-tooltip="Check GitHub for a newer SteaMidra release on startup and show a popup if one is available">
+                    <label class="checkbox-option" data-tooltip="Check GitHub for a newer NeoMidra release on startup and show a popup if one is available">
                         <input type="checkbox" id="setting-auto-update-check" checked>
                         <span>Check for updates on startup</span>
                     </label>
-                    <label class="checkbox-option" data-tooltip="When ON, the X button hides the window to the system tray. When OFF (default), the X button fully quits SteaMidra.">
+                    <label class="checkbox-option" data-tooltip="When ON, the X button hides the window to the system tray. When OFF (default), the X button fully quits NeoMidra.">
                         <input type="checkbox" id="setting-close-to-tray">
                         <span data-i18n="Close button hides to tray (off = quit)">Close button hides to tray (off = quit)</span>
                     </label>
-                    <label class="checkbox-option" data-tooltip="When ON (default), SteaMidra backs up manifests it registers and restores them if Steam deletes them on uninstall.">
+                    <label class="checkbox-option" data-tooltip="When ON (default), NeoMidra backs up manifests it registers and restores them if Steam deletes them on uninstall.">
                         <input type="checkbox" id="setting-manifest-preserve" checked>
                         <span data-i18n="Preserve manifests when Steam uninstalls a game (recommended)">Preserve manifests when Steam uninstalls a game (recommended)</span>
                     </label>
@@ -1424,7 +1424,7 @@ start YourGame-Shipping.exe</pre>
                         <input type="checkbox" id="setting-block-nsfw" checked>
                         <span data-i18n="Block NSFW content in Store">Block NSFW content in Store</span>
                     </label>
-                    <label class="checkbox-option" data-tooltip="Newly added SteaMidra games will allow Steam update prompts automatically. Risky for Denuvo/protected or cracked builds because updates may break the crack.">
+                    <label class="checkbox-option" data-tooltip="Newly added NeoMidra games will allow Steam update prompts automatically. Risky for Denuvo/protected or cracked builds because updates may break the crack.">
                         <input type="checkbox" id="setting-auto-enable-new-game-updates">
                         <span>Auto-enable updates for newly added games</span>
                     </label>
@@ -1433,7 +1433,7 @@ start YourGame-Shipping.exe</pre>
 
             <div class="settings-section">
                 <h2 class="section-title">Auto Backup</h2>
-                <p class="setting-hint" style="margin-bottom:12px;">SteaMidra checks your save files in the background and backs them up automatically. Choose the provider and interval below.</p>
+                <p class="setting-hint" style="margin-bottom:12px;">NeoMidra checks your save files in the background and backs them up automatically. Choose the provider and interval below.</p>
                 <div class="input-group">
                     <label>Check interval (minutes, 0 = off):</label>
                     <input type="number" id="setting-autobackup-interval" value="10" min="0" max="1440" data-tooltip="How often to check for changed saves. Set to 0 to disable.">
@@ -1449,14 +1449,14 @@ start YourGame-Shipping.exe</pre>
                 <div id="autobackup-local-panel" class="input-group">
                     <label>Destination folder:</label>
                     <div style="display:flex;gap:6px;align-items:center;">
-                        <input type="text" id="setting-autobackup-local-dest" placeholder="C:\Backups\SteaMidra" style="flex:1;" data-tooltip="Local folder to store save backups">
+                        <input type="text" id="setting-autobackup-local-dest" placeholder="C:\Backups\NeoMidra" style="flex:1;" data-tooltip="Local folder to store save backups">
                         <button id="setting-autobackup-local-browse" class="btn btn-secondary" style="white-space:nowrap;">Browse</button>
                     </div>
                 </div>
                 <div id="autobackup-rclone-panel" class="input-group hidden">
-                    <label>Remote destination (e.g. mydrive:SteaMidraBackups):</label>
+                    <label>Remote destination (e.g. mydrive:NeoMidraBackups):</label>
                     <div style="display:flex;gap:6px;align-items:center;">
-                        <input type="text" id="setting-autobackup-rclone-dest" placeholder="mydrive:SteaMidraBackups" style="flex:1;" list="autobackup-rclone-datalist" data-tooltip="rclone remote and path, e.g. gdrive:SteaMidraBackups">
+                        <input type="text" id="setting-autobackup-rclone-dest" placeholder="mydrive:NeoMidraBackups" style="flex:1;" list="autobackup-rclone-datalist" data-tooltip="rclone remote and path, e.g. gdrive:NeoMidraBackups">
                         <datalist id="autobackup-rclone-datalist"></datalist>
                         <button id="setting-autobackup-rclone-loadremotes" class="btn btn-secondary" style="white-space:nowrap;">Load Remotes</button>
                     </div>
@@ -1471,7 +1471,7 @@ start YourGame-Shipping.exe</pre>
 
             <div class="settings-section">
                 <h2 class="section-title">About</h2>
-                <p id="about-info">SteaMidra — Steam game setup and manifest tool<br>
+                <p id="about-info">NeoMidra — Steam game setup and manifest tool<br>
                     <a href="#" id="about-github">GitHub</a>
                 </p>
                 <p style="font-size:12px;opacity:0.85;margin-top:6px;line-height:1.6;">
@@ -1494,7 +1494,7 @@ start YourGame-Shipping.exe</pre>
             <div class="section-group">
                 <h2 class="section-title">SLSsteam Overview</h2>
                 <div style="background:var(--card-bg);border:1px solid var(--border);border-radius:10px;padding:16px 20px;line-height:1.6;font-size:13px;">
-                    <p style="margin-top:0;">SteaMidra on Linux uses <strong>SLSsteam</strong> to handle ownership injection, DLC unlocking, and achievement support. Click <strong>Set Up Linux Tools</strong> below or on the Home page to automatically download and configure SLSsteam via <a href="https://github.com/Deadboy666/h3adcr-b" target="_blank">h3adcr-b</a>.</p>
+                    <p style="margin-top:0;">NeoMidra on Linux uses <strong>SLSsteam</strong> to handle ownership injection, DLC unlocking, and achievement support. Click <strong>Set Up Linux Tools</strong> below or on the Home page to automatically download and configure SLSsteam via <a href="https://github.com/Deadboy666/h3adcr-b" target="_blank">h3adcr-b</a>.</p>
                     <p><strong>LumaCore is Windows-only</strong> — it does not work on Linux. SLSsteam is the Linux equivalent.</p>
                 </div>
             </div>
@@ -1503,7 +1503,7 @@ start YourGame-Shipping.exe</pre>
                 <h2 class="section-title">Prerequisites</h2>
                 <div style="background:var(--card-bg);border:1px solid var(--border);border-radius:10px;padding:16px 20px;line-height:1.6;font-size:13px;">
                     <ol style="padding-left:18px;">
-                        <li style="margin-bottom:8px;"><strong>.NET 9 Runtime</strong> — needed for DepotDownloaderMod. SteaMidra installs it automatically, or download from <a href="https://dotnet.microsoft.com/en-us/download/dotnet/9.0" target="_blank">Microsoft</a> (recommended).</li>
+                        <li style="margin-bottom:8px;"><strong>.NET 9 Runtime</strong> — needed for DepotDownloaderMod. NeoMidra installs it automatically, or download from <a href="https://dotnet.microsoft.com/en-us/download/dotnet/9.0" target="_blank">Microsoft</a> (recommended).</li>
                         <li style="margin-bottom:8px;"><strong>Steam (native Linux client)</strong> — installed and logged in.</li>
                         <li style="margin-bottom:8px;"><strong>Proton</strong> (if running Windows games) — enabled in Steam Play settings.</li>
                     </ol>
@@ -1520,7 +1520,7 @@ start YourGame-Shipping.exe</pre>
 fi</pre>Save the file, then reopen Konsole.</li>
                         <li style="margin-bottom:8px;">Set your account password (used by sudo): <code style="background:#4caf50;color:#fff;padding:2px 6px;border-radius:3px;">passwd</code></li>
                         <li style="margin-bottom:8px;">Disable the read-only filesystem: <code style="background:#4caf50;color:#fff;padding:2px 6px;border-radius:3px;">sudo steamos-readonly disable</code></li>
-                        <li style="margin-bottom:8px;">Run SteaMidra's <strong>Linux Setup</strong> to install SLSsteam</li>
+                        <li style="margin-bottom:8px;">Run NeoMidra's <strong>Linux Setup</strong> to install SLSsteam</li>
                     </ol>
                 </div>
             </div>
@@ -1528,7 +1528,7 @@ fi</pre>Save the file, then reopen Konsole.</li>
             <div class="section-group">
                 <h2 class="section-title">Gaming Mode Setup</h2>
                 <div style="background:var(--card-bg);border:1px solid var(--border);border-radius:10px;padding:16px 20px;line-height:1.6;font-size:13px;">
-                    <p style="margin-top:0;">For SteaMidra/SLSsteam to work in Gaming Mode, you must edit the Steam launch script. <strong style="color:#ffb84d;">Steam updates will reset this file — repeat these steps after every update.</strong></p>
+                    <p style="margin-top:0;">For NeoMidra/SLSsteam to work in Gaming Mode, you must edit the Steam launch script. <strong style="color:#ffb84d;">Steam updates will reset this file — repeat these steps after every update.</strong></p>
                     <ol style="padding-left:18px;">
                         <li style="margin-bottom:8px;"><strong>Backup the file:</strong> <code>sudo cp /usr/bin/steam-jupiter /usr/bin/steam-jupiter.bak</code></li>
                         <li style="margin-bottom:8px;"><strong>Open as root:</strong> <code>sudo kate /usr/bin/steam-jupiter</code></li>
@@ -1678,7 +1678,7 @@ fi</pre>Save the file, then reopen Konsole.</li>
                     </div>
                     <div id="dl-ddmod-dest-warning" class="hidden" style="font-size:11px; color:#e0a030; margin-top:4px;">This is outside your Steam libraries — Steam won't see this install unless the folder is added as one.</div>
                 </div>
-                <button id="dl-fastest" class="download-option" data-tooltip="Adds the game to Steam's library. Open Steam to download. No depot pull is performed by SteaMidra.">
+                <button id="dl-fastest" class="download-option" data-tooltip="Adds the game to Steam's library. Open Steam to download. No depot pull is performed by NeoMidra.">
                     <svg class="dl-icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                     <div class="dl-info">
                         <span class="dl-title" id="dl-fastest-title" data-i18n="Add to Library">Add to Library</span>
@@ -2163,7 +2163,7 @@ fi</pre>Save the file, then reopen Konsole.</li>
             </div>
             <div class="modal-body">
                 <p style="margin-bottom:10px;opacity:0.85;">
-                    Select games that should update through Steam. SteaMidra writes the global
+                    Select games that should update through Steam. NeoMidra writes the global
                     <code>00_LetUpdate_override.lua</code> so new games update by default, and keeps unchecked games pinned.
                     It also comments <code>setManifestid</code> lines for checked game Lua files.
                 </p>
@@ -2292,6 +2292,28 @@ fi</pre>Save the file, then reopen Konsole.</li>
                         </label>
                     </div>
                 </div>
+                <details id="lc-manifest-settings" class="lc-manifest-settings">
+                    <summary>Runtime manifest acquisition</summary>
+                    <p>Fetch exact manifests while Steam runs, even when NeoMidra is closed. Per-game update choices stay in Let Games Update.</p>
+                    <label class="dl-source-option"><input id="lc-manifest-enabled" type="checkbox"> Enable runtime acquisition</label>
+                    <fieldset id="lc-manifest-order">
+                        <legend>Sources, tried in order</legend>
+                        <label>First <select id="lc-manifest-source-1"><option value="luatools">LuaTools</option><option value="hubcap">Hubcap</option><option value="ryuu">Ryuu</option><option value="">None</option></select></label>
+                        <label>Second <select id="lc-manifest-source-2"><option value="">None</option><option value="luatools">LuaTools</option><option value="hubcap">Hubcap</option><option value="ryuu">Ryuu</option></select></label>
+                        <label>Third <select id="lc-manifest-source-3"><option value="">None</option><option value="luatools">LuaTools</option><option value="hubcap">Hubcap</option><option value="ryuu">Ryuu</option></select></label>
+                    </fieldset>
+                    <label class="lc-manifest-key-type" for="lc-manifest-ryuu-type">Ryuu key type
+                        <select id="lc-manifest-ryuu-type"><option value="premium">Premium</option><option value="reseller">Reseller</option></select>
+                    </label>
+                    <p id="lc-manifest-keys">Checking saved keys...</p>
+                    <p>Manage keys in Settings. DepotBox supports setup metadata only; its manifest-download endpoint is unverified.</p>
+                    <div class="lc-manifest-actions">
+                        <button id="lc-manifest-save" type="button" class="btn btn-primary">Save manifest settings</button>
+                        <button id="lc-manifest-refresh" type="button" class="btn">Refresh status</button>
+                        <button id="lc-manifest-retry" type="button" class="btn" disabled>Retry last manifest</button>
+                    </div>
+                    <p id="lc-manifest-status" role="status" aria-live="polite">Runtime status not loaded.</p>
+                </details>
                 <div id="lc-setup-status" style="font-size:12px;opacity:0.75;min-height:18px;"></div>
             </div>
             <div class="modal-footer">

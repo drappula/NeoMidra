@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 """SteamTools-Team games.json fallback data source.
 
@@ -296,7 +296,7 @@ def _load_games_json(force=False):
         if not _games_cache_time:
             logger.debug("Fetching games.json from GitHub...")
         try:
-            request = _req.Request(_GAMES_JSON_URL, headers={"User-Agent": "SteaMidra/6.0.0"})
+            request = _req.Request(_GAMES_JSON_URL, headers={"User-Agent": "NeoMidra/6.0.0"})
             with _req.urlopen(request, timeout=30, context=_get_ssl_ctx()) as resp:
                 data = json.load(resp)
             fetched = _normalize_games_data(data)
@@ -356,7 +356,7 @@ def _load_name_source(fname: str, urls: list[str], *, force: bool, cache_dir: Pa
     last_exc = None
     for url in urls:
         try:
-            request = _req.Request(url, headers={"User-Agent": "SteaMidra/6.3.2"})
+            request = _req.Request(url, headers={"User-Agent": "NeoMidra/6.3.2"})
             with _req.urlopen(request, timeout=20, context=_get_ssl_ctx()) as resp:
                 data = json.load(resp)
             normalized = _normalize_name_data(data)

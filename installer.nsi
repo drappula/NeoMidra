@@ -1,16 +1,16 @@
-; SteaMidra Windows Installer
+; NeoMidra Windows Installer
 ; NSIS MUI2 script — 64-bit, user-level, LZMA compression
 
-!define APPNAME    "SteaMidra"
+!define APPNAME    "NeoMidra"
 !define COMPANY    "Midrags"
 !ifndef VERSION
   !define VERSION  "6.6.7"
 !endif
-!define EXENAME    "SteaMidra_GUI.exe"
+!define EXENAME    "NeoMidra_GUI.exe"
 !define PUBLISHER  "Midrags"
 
 Name "${APPNAME}"
-OutFile "SteaMidra-${VERSION}-Setup.exe"
+OutFile "NeoMidra-${VERSION}-Setup.exe"
 
 InstallDir "$LOCALAPPDATA\${APPNAME}"
 InstallDirRegKey HKCU "Software\${COMPANY}\${APPNAME}" "InstallDir"
@@ -29,8 +29,8 @@ BrandingText "${APPNAME} ${VERSION}"
 !include "FileFunc.nsh"
 
 !define MUI_ABORTWARNING
-!define MUI_ICON    "SFF.ico"
-!define MUI_UNICON  "SFF.ico"
+!define MUI_ICON    "NeoMidra.ico"
+!define MUI_UNICON  "NeoMidra.ico"
 
 !define MUI_WELCOMEPAGE_TITLE     "Install ${APPNAME} ${VERSION}"
 !define MUI_WELCOMEPAGE_TEXT      "This will install ${APPNAME} ${VERSION} on your computer.$\r$\n$\r$\nClick Next to continue."
@@ -67,7 +67,7 @@ FunctionEnd
 ; ============================================================
 ; DirectoryLeave — runs when the user clicks Next on the install
 ; directory page. If the chosen folder isn't already a dedicated
-; SteaMidra dir, offer to append \SteaMidra instead of installing
+; NeoMidra dir, offer to append \NeoMidra instead of installing
 ; into the shared folder. No takes them back to the picker.
 ; ============================================================
 Function DirectoryLeave
@@ -78,7 +78,7 @@ Function DirectoryLeave
     StrCmp $1 "\" 0 dir_leave_no_slash
     StrCpy $INSTDIR "$INSTDIR" -1
 dir_leave_no_slash:
-    MessageBox MB_YESNO|MB_ICONQUESTION "SteaMidra must be installed into a dedicated folder named ${APPNAME}.$\r$\n$\r$\nInstall into this folder instead?$\r$\n$INSTDIR\${APPNAME}$\r$\n$\r$\nYes = use that folder$\r$\nNo = go back and change the location" IDYES dir_leave_append
+    MessageBox MB_YESNO|MB_ICONQUESTION "NeoMidra must be installed into a dedicated folder named ${APPNAME}.$\r$\n$\r$\nInstall into this folder instead?$\r$\n$INSTDIR\${APPNAME}$\r$\n$\r$\nYes = use that folder$\r$\nNo = go back and change the location" IDYES dir_leave_append
     Abort
 dir_leave_append:
     StrCpy $INSTDIR "$INSTDIR\${APPNAME}"
@@ -88,16 +88,16 @@ FunctionEnd
 ; ============================================================
 ; Main install section
 ; ============================================================
-; Refuse to install into a folder that isn't named SteaMidra.
+; Refuse to install into a folder that isn't named NeoMidra.
 ; The uninstaller wipes its install dir recursively, so it must
 ; always be a dedicated folder — never a shared one whose other
 ; contents would be taken down with it on uninstall.
-Section "SteaMidra (required)" SEC_MAIN
+Section "NeoMidra (required)" SEC_MAIN
     SectionIn RO
 
     ${GetFileName} "$INSTDIR" $0
     StrCmp $0 "${APPNAME}" install_dir_ok
-    MessageBox MB_OK|MB_ICONSTOP "SteaMidra must be installed into a dedicated folder named ${APPNAME}.$\r$\n$\r$\nChosen: $INSTDIR$\r$\n$\r$\nInstall aborted — nothing was written."
+    MessageBox MB_OK|MB_ICONSTOP "NeoMidra must be installed into a dedicated folder named ${APPNAME}.$\r$\n$\r$\nChosen: $INSTDIR$\r$\n$\r$\nInstall aborted — nothing was written."
     Abort
 install_dir_ok:
 
@@ -107,10 +107,10 @@ install_dir_ok:
     Sleep 2000
 
     SetOutPath "$INSTDIR"
-    File /r "dist\SteaMidra_GUI\*"
+    File /r "dist\NeoMidra_GUI\*"
 
     ; Bundle the icon at root so shortcuts and ARP show it
-    File /oname=SteaMidra.ico "SFF.ico"
+    File /oname=NeoMidra.ico "NeoMidra.ico"
 
     WriteUninstaller "$INSTDIR\Uninstall.exe"
 
@@ -119,7 +119,7 @@ install_dir_ok:
     WriteRegStr  HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPNAME}" "DisplayName"      "${APPNAME}"
     WriteRegStr  HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPNAME}" "DisplayVersion"   "${VERSION}"
     WriteRegStr  HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPNAME}" "Publisher"        "${PUBLISHER}"
-    WriteRegStr  HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPNAME}" "DisplayIcon"      "$INSTDIR\SteaMidra.ico"
+    WriteRegStr  HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPNAME}" "DisplayIcon"      "$INSTDIR\NeoMidra.ico"
     WriteRegStr  HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPNAME}" "UninstallString"  '"$INSTDIR\Uninstall.exe"'
     WriteRegStr  HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPNAME}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'
     WriteRegStr  HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPNAME}" "InstallLocation" "$INSTDIR"
@@ -137,7 +137,7 @@ Section ".NET 9 Runtime (required for downloads)" SEC_DOTNET
     StrCmp $1 "" check_user_dotnet dotnet_ok
 
     check_user_dotnet:
-        ; Per-user install at %LOCALAPPDATA%\Microsoft\dotnet — SteaMidra
+        ; Per-user install at %LOCALAPPDATA%\Microsoft\dotnet — NeoMidra
         ; itself drops .NET 9 here on first launch when the system-wide
         ; install is missing. If we already see it there, skip the
         ; re-download so the installer doesn't waste 30 MB.
@@ -161,12 +161,12 @@ Section ".NET 9 Runtime (required for downloads)" SEC_DOTNET
 
     dotnet_dl_failed:
         DetailPrint "Could not download .NET 9 Runtime (no internet, AV block, or firewall)."
-        DetailPrint "Skipping. SteaMidra will offer to install it again on first launch."
+        DetailPrint "Skipping. NeoMidra will offer to install it again on first launch."
         Goto dotnet_end
 
     dotnet_install_failed:
         DetailPrint ".NET 9 Runtime installer returned exit code $0 (skipping)."
-        DetailPrint "SteaMidra will offer to install it again on first launch."
+        DetailPrint "NeoMidra will offer to install it again on first launch."
 
     dotnet_end:
 SectionEnd
@@ -226,7 +226,7 @@ SectionEnd
 ; Optional: Desktop shortcut
 ; ============================================================
 Section "Desktop Shortcut" SEC_DESKTOP
-    CreateShortcut "$DESKTOP\${APPNAME}.lnk" "$INSTDIR\${EXENAME}" "" "$INSTDIR\SteaMidra.ico"
+    CreateShortcut "$DESKTOP\${APPNAME}.lnk" "$INSTDIR\${EXENAME}" "" "$INSTDIR\NeoMidra.ico"
 SectionEnd
 
 ; ============================================================
@@ -234,7 +234,7 @@ SectionEnd
 ; ============================================================
 Section "Start Menu Shortcut" SEC_STARTMENU
     CreateDirectory "$SMPROGRAMS\${APPNAME}"
-    CreateShortcut  "$SMPROGRAMS\${APPNAME}\${APPNAME}.lnk"  "$INSTDIR\${EXENAME}" "" "$INSTDIR\SteaMidra.ico"
+    CreateShortcut  "$SMPROGRAMS\${APPNAME}\${APPNAME}.lnk"  "$INSTDIR\${EXENAME}" "" "$INSTDIR\NeoMidra.ico"
     CreateShortcut  "$SMPROGRAMS\${APPNAME}\Uninstall.lnk"   "$INSTDIR\Uninstall.exe"
 SectionEnd
 
@@ -244,7 +244,7 @@ SectionEnd
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
     !insertmacro MUI_DESCRIPTION_TEXT ${SEC_MAIN}      "Core application files. Required."
     !insertmacro MUI_DESCRIPTION_TEXT ${SEC_DOTNET}    "Required for the DepotDownloaderMod download tool. Skipped automatically if .NET 9 is already installed."
-    !insertmacro MUI_DESCRIPTION_TEXT ${SEC_VCREDIST}  "Visual C++ runtime libraries used by SteaMidra and bundled tools. Skipped automatically if already present."
+    !insertmacro MUI_DESCRIPTION_TEXT ${SEC_VCREDIST}  "Visual C++ runtime libraries used by NeoMidra and bundled tools. Skipped automatically if already present."
     !insertmacro MUI_DESCRIPTION_TEXT ${SEC_DESKTOP}   "Add a shortcut on your Desktop."
     !insertmacro MUI_DESCRIPTION_TEXT ${SEC_STARTMENU} "Add a shortcut in the Start Menu."
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
@@ -253,11 +253,11 @@ SectionEnd
 ; Uninstaller
 ; ============================================================
 ; un.onInit — never let the uninstaller delete a folder that isn't
-; a real, dedicated SteaMidra install. Two guards:
+; a real, dedicated NeoMidra install. Two guards:
 ;   1. Target = InstallDir written at install time. $EXEDIR is useless
 ;      here: NSIS copies the uninstaller to %TEMP%\~nsuN.tmp and runs
 ;      it there, so $EXEDIR is the temp dir, not the install dir.
-;   2. The folder must be named "SteaMidra" AND contain the app exe.
+;   2. The folder must be named "NeoMidra" AND contain the app exe.
 ;      Presence of the exe alone is not enough: picking a folder that
 ;      merely contains the exe next to other data still passes an exe
 ;      check, then RMDir /r removes everything inside it. The name
@@ -273,7 +273,7 @@ un_have_dir:
     StrCmp $0 "${APPNAME}" 0 un_bad
     IfFileExists "$INSTDIR\${EXENAME}" un_ok
 un_bad:
-    MessageBox MB_OK|MB_ICONSTOP "SteaMidra install folder not found:$\r$\n$INSTDIR$\r$\n$\r$\nUninstall aborted — nothing was deleted."
+    MessageBox MB_OK|MB_ICONSTOP "NeoMidra install folder not found:$\r$\n$INSTDIR$\r$\n$\r$\nUninstall aborted — nothing was deleted."
     Abort
 un_ok:
 FunctionEnd

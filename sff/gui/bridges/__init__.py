@@ -1,4 +1,4 @@
-# SteaMidra — WebBridge domain modules
+# NeoMidra — WebBridge domain modules
 # Each sub-module contains implementation functions for a specific
 # feature domain. The WebBridge class in web_bridge.py delegates
 # its @pyqtSlot methods to these implementations.

@@ -1,23 +1,23 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 """
-System tray icon for SteaMidra.
+System tray icon for NeoMidra.
 
 Provides minimize-to-tray, notification popups, and a quick-access
 context menu (show/hide, recent, exit). Hardened against the common
@@ -135,7 +135,7 @@ class TrayIcon(QObject):
         elif self._icon_path:
             self._tray.setIcon(QIcon(self._icon_path))
 
-        self._tray.setToolTip("SteaMidra")
+        self._tray.setToolTip("NeoMidra")
         self._build_menu()
         self._tray.activated.connect(self._on_activated)
         self._tray.show()
@@ -145,12 +145,12 @@ class TrayIcon(QObject):
         # immediately get a visual confirmation that it IS up. Windows
         # 11 hides new tray icons in the overflow menu by default; the
         # balloon cuts down on "tray icon missing" reports because users
-        # see SteaMidra is alive there even when the icon is overflowed.
+        # see NeoMidra is alive there even when the icon is overflowed.
         # Wording matters: this runs at startup while the window is
         # visible, so it must not claim the app is hidden in the tray.
         try:
             self._tray.showMessage(
-                "SteaMidra",
+                "NeoMidra",
                 "Icon added to the system tray. Right-click it for the menu.",
                 QSystemTrayIcon.MessageIcon.Information,
                 2500,
@@ -182,7 +182,7 @@ class TrayIcon(QObject):
     def _build_menu(self):
         self._menu = QMenu()
 
-        show_action = QAction("Show SteaMidra", self._menu)
+        show_action = QAction("Show NeoMidra", self._menu)
         show_action.triggered.connect(self.show_requested.emit)
         self._menu.addAction(show_action)
 
@@ -194,7 +194,7 @@ class TrayIcon(QObject):
 
         self._menu.addSeparator()
 
-        # "Quit SteaMidra" is appended by Main_gui.py right after this menu
+        # "Quit NeoMidra" is appended by Main_gui.py right after this menu
         # is built; the old duplicate "Exit" entry was removed.
 
         self._tray.setContextMenu(self._menu)

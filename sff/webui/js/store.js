@@ -1,5 +1,5 @@
 /**
- * SteaMidra — Store Page
+ * NeoMidra — Store Page
  * Search, grid/list rendering, pagination
  */
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SteaMidra AppImage build script
+# NeoMidra AppImage build script
 # Usage: bash build_linux_appimage.sh [--fresh]
 #
 #   (no flag)  — reuse existing .venv if PyQt6 is already installed (fast)
@@ -15,7 +15,7 @@ for arg in "$@"; do
     [ "$arg" = "--fresh" ] && FORCE_FRESH=1
 done
 
-APP_NAME="SteaMidra"
+APP_NAME="NeoMidra"
 APP_VERSION=$(grep '^VERSION = ' sff/core/strings.py | cut -d'"' -f2)
 ARCH="x86_64"
 APPIMAGE_OUT="${APP_NAME}-${APP_VERSION}-${ARCH}.AppImage"
@@ -122,19 +122,19 @@ echo "==> [3/7] Running PyInstaller (2-5 min)..."
 rm -rf build dist
 pyinstaller build_sff_linux.spec \
     || die "PyInstaller failed. Check the output above for the specific error."
-echo "    Build output: dist/SteaMidra_GUI/"
+echo "    Build output: dist/NeoMidra_GUI/"
 
 # ── Step 4: AppDir ────────────────────────────────────────────────────────────
 echo ""
 echo "==> [4/7] Creating AppDir structure..."
 rm -rf "$APPDIR" "$APPIMAGE_OUT"
 mkdir -p "${APPDIR}/usr/bin"
-cp -r dist/SteaMidra_GUI/* "${APPDIR}/usr/bin/"
+cp -r dist/NeoMidra_GUI/* "${APPDIR}/usr/bin/"
 
-if [ -f "SFF.png" ]; then
-    cp SFF.png "${APPDIR}/${APP_NAME}.png"
+if [ -f "NeoMidra.png" ]; then
+    cp NeoMidra.png "${APPDIR}/${APP_NAME}.png"
 else
-    echo "    WARNING: SFF.png not found — AppImage will launch without an icon."
+    echo "    WARNING: NeoMidra.png not found — AppImage will launch without an icon."
 fi
 
 # ── Step 5: AppRun ────────────────────────────────────────────────────────────
@@ -149,7 +149,7 @@ export LD_LIBRARY_PATH="$HERE/usr/bin:$HERE/usr/lib:${LD_LIBRARY_PATH:-}"
 export QT_PLUGIN_PATH="$HERE/usr/bin/PyQt6/Qt6/plugins"
 export QT_QPA_PLATFORM_PLUGIN_PATH="$HERE/usr/bin/PyQt6/Qt6/plugins/platforms"
 export QTWEBENGINE_DISABLE_SANDBOX=1
-exec "$HERE/usr/bin/SteaMidra_GUI" "$@"
+exec "$HERE/usr/bin/NeoMidra_GUI" "$@"
 APPRUN_EOF
 chmod +x "${APPDIR}/AppRun"
 echo "    AppRun written (QTWEBENGINE_DISABLE_SANDBOX=1 set)."
@@ -160,12 +160,12 @@ echo "==> [6/7] Writing .desktop file..."
 DESKTOP_FILE="${APPDIR}/${APP_NAME}.desktop"
 printf '[Desktop Entry]\n'        >  "$DESKTOP_FILE"
 printf 'Name=%s\n' "$APP_NAME"   >> "$DESKTOP_FILE"
-printf 'Exec=SteaMidra_GUI\n'    >> "$DESKTOP_FILE"
+printf 'Exec=NeoMidra_GUI\n'    >> "$DESKTOP_FILE"
 printf 'Icon=%s\n' "$APP_NAME"   >> "$DESKTOP_FILE"
 printf 'Terminal=false\n'        >> "$DESKTOP_FILE"
 printf 'Type=Application\n'      >> "$DESKTOP_FILE"
 printf 'Categories=Utility;\n'   >> "$DESKTOP_FILE"
-printf 'StartupWMClass=steamidra\n' >> "$DESKTOP_FILE"
+printf 'StartupWMClass=neomidra\n' >> "$DESKTOP_FILE"
 printf 'StartupNotify=false\n'   >> "$DESKTOP_FILE"
 echo "    .desktop file written."
 

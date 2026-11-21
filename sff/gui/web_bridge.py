@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 """
 QWebChannel bridge — exposes Python backend functions to the web UI.
@@ -1432,7 +1432,7 @@ class WebBridge(QObject):
         self.download_progress.emit(json.dumps({
             "app_id": app_id,
             "status": (
-                "ACF and library entry written. Content downloads through SteaMidra — "
+                "ACF and library entry written. Content downloads through NeoMidra — "
                 "do not press Update in Steam; its updater deletes these game files."
             ),
             "progress": -1,
@@ -1465,7 +1465,7 @@ class WebBridge(QObject):
 
         Falls back to a synthetic ACFInfo (steam_path / "common") for actions
         that only need the app_id (DLC check, Workshop browse, achievement
-        data download). Without this fallback, a SteaMidra-registered game
+        data download). Without this fallback, a NeoMidra-registered game
         whose depot fetch hasn't happened yet would surface "No game found
         for App ID" even though the Store API call doesn't need a game
         folder.
@@ -2764,7 +2764,7 @@ def _fetch_steam_platforms(app_ids):
                 "https://api.steampowered.com/IStoreBrowseService/GetItems/v1?input_json="
                 + _urlparse.quote(_json.dumps(payload, separators=(",", ":")))
             )
-            request = _req.Request(url, headers={"User-Agent": "Mozilla/5.0 SteaMidra"})
+            request = _req.Request(url, headers={"User-Agent": "Mozilla/5.0 NeoMidra"})
             with _req.urlopen(request, timeout=8, context=_get_ssl_ctx()) as resp:
                 data = _json.loads(resp.read())
             seen: set[int] = set()
@@ -2888,7 +2888,7 @@ def _fetch_steam_image_urls(app_ids):
             "https://api.steampowered.com/IStoreBrowseService/GetItems/v1?input_json="
             + _urlparse.quote(_json.dumps(payload, separators=(",", ":")))
         )
-        request = _req.Request(url, headers={"User-Agent": "SteaMidra/5.4.0"})
+        request = _req.Request(url, headers={"User-Agent": "NeoMidra/5.4.0"})
         with _req.urlopen(request, timeout=5, context=_get_ssl_ctx()) as resp:
             data = _json.loads(resp.read())
         _NSFW_CD_IDS = frozenset({1, 2, 3, 4})
@@ -3277,7 +3277,7 @@ def _load_steam_applist():
         for _ in range(3):
             try:
                 _qs = "&".join(f"{k}={v}" for k, v in _params.items())
-                _req2 = _req.Request(f"{_base}?{_qs}", headers={"User-Agent": "SteaMidra/6.1.0"})
+                _req2 = _req.Request(f"{_base}?{_qs}", headers={"User-Agent": "NeoMidra/6.1.0"})
                 with _req.urlopen(_req2, timeout=5, context=_get_ssl_ctx()) as _resp:
                     _data = _json.loads(_resp.read())
                 _apps_batch = _data.get("response", {}).get("apps", [])

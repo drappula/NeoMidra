@@ -1,22 +1,22 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
-"""Local Analytics Tracking for SteaMidra"""
+"""Local Analytics Tracking for NeoMidra"""
 
 import threading
 
@@ -198,7 +198,7 @@ class AnalyticsTracker:
     def generate_dashboard_text(self):
         lines = []
         lines.append("=" * 80)
-        lines.append("SteaMidra Analytics Dashboard")
+        lines.append("NeoMidra Analytics Dashboard")
         lines.append("=" * 80)
         lines.append(f"\nTotal Operations: {len(self.data.operations)}")
         lines.append(f"Total Downloads: {self.data.total_downloads}")

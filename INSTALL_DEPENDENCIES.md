@@ -51,7 +51,7 @@ The **Apply multiplayer fix** option uses Selenium + Chrome. Chrome browser must
 
 ## Tor Expert Bundle (optional)
 
-SteaMidra uses Tor as an automatic fallback when the primary GMRC endpoint is unreachable. Without it, it falls back to ManifestHub API or manual code entry — the tool still works fine without Tor.
+NeoMidra uses Tor as an automatic fallback when the primary GMRC endpoint is unreachable. Without it, it falls back to ManifestHub API or manual code entry — the tool still works fine without Tor.
 
 To enable automatic Tor fallback:
 1. Run `install_online_fix_requirements.bat` and answer **Y** when asked

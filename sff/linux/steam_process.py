@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 """
 Steam process management for Linux.
@@ -173,7 +173,7 @@ def start_steam(print_fn=print, steam_path: str | Path | None = None) -> str:
                 Fore.YELLOW
                 + f"App {_entry['appid']} would be wiped by a Steam Update "
                 + f"({'; '.join(_entry['problems'])}). "
-                + "Re-download it through SteaMidra and do not press Update in Steam."
+                + "Re-download it through NeoMidra and do not press Update in Steam."
                 + Style.RESET_ALL
             )
         if _broken:

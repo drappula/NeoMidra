@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 from __future__ import annotations
 
@@ -254,9 +254,8 @@ def _rewrite_pin_lines(text: str, allow_update: bool) -> tuple[str, int]:
 
 
 def _atomic_write(path: Path, text: str) -> None:
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(text, encoding="utf-8", newline="\n")
-    tmp.replace(path)
+    from sff.network.provider_credentials import atomic_write
+    atomic_write(path, text.encode("utf-8"))
 
 
 def apply_selection(
@@ -295,6 +294,8 @@ def apply_selection(
                     if str(x).isdigit() and int(x) not in _REDIST_DEPOTS
                 )
         global_ok = install_with_exclusions(steam_path, auto_update_depots)
+        if not global_ok:
+            errors.append({"app_id": "", "path": "00_LetUpdate_override.lua", "error": "Could not write update policy"})
     except Exception as exc:
         errors.append({"app_id": "", "path": "00_LetUpdate_override.lua", "error": str(exc)})
 

@@ -1,5 +1,5 @@
 /**
- * SteaMidra — Library Page
+ * NeoMidra — Library Page
  * Shows installed/downloaded games from AppList + Steam libraries.
  */
 
@@ -324,7 +324,7 @@ window.Library = (function() {
             var badge = document.createElement('div');
             badge.className = 'steamidra-managed-badge';
             badge.textContent = 'SM';
-            badge.title = 'Added with SteaMidra';
+            badge.title = 'Added with NeoMidra';
             card.appendChild(badge);
         }
         _attachUpdateBadge(card, game.app_id);

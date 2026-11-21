@@ -53,5 +53,5 @@ if %errorlevel% neq 0 (
     exit /b 1
 )
 
-echo Done. Installer written to SteaMidra-%APP_VERSION%-Setup.exe
+echo Done. Installer written to NeoMidra-%APP_VERSION%-Setup.exe
 pause

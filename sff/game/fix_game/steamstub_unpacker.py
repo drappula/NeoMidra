@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 """
 SteamStub DRM unpacker.
@@ -52,7 +52,7 @@ SKIP_PATTERNS = [
 ]
 
 # Directory names we never want to recurse into when scanning for
-# executables to unpack. These are SteaMidra's own backup / staging
+# executables to unpack. These are NeoMidra's own backup / staging
 # folders — touching them produces noise like "File not Packed/Other
 # Protector" warnings against backup copies of already-processed exes.
 SKIP_DIR_NAMES = {
@@ -115,7 +115,7 @@ class SteamStubUnpacker:
         if sys.platform == "win32":
             appdata = os.environ.get("APPDATA", "")
             if appdata:
-                candidates.append(Path(appdata) / "SteaMidra" / "tools" / STEAMLESS_EXE)
+                candidates.append(Path(appdata) / "NeoMidra" / "tools" / STEAMLESS_EXE)
         for p in candidates:
             if p.exists():
                 return str(p)
@@ -154,7 +154,7 @@ class SteamStubUnpacker:
         return True
 
     def _should_skip(self, exe_path):
-        """Skip installers, redistributables, and SteaMidra backup folders."""
+        """Skip installers, redistributables, and NeoMidra backup folders."""
         # Walk up the parent chain and bail if any segment is a known
         # backup/staging folder. Cheaper than rebuilding the rglob iterator.
         for part in exe_path.parts:
@@ -352,7 +352,7 @@ class SteamStubUnpacker:
     def restore_directory(self, directory, log_func=None):
         """Restore all .steamstub.bak files in a directory.
 
-        Returns the count of files restored. Skips SteaMidra's own
+        Returns the count of files restored. Skips NeoMidra's own
         backup folders (`.steamidra_exe_backups/`, `.steamlocked.bak/`,
         `saved_lua/`, `manifests/`) so revert doesn't process stale
         backups that were never paired with a live exe.

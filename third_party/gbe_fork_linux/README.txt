@@ -1,7 +1,7 @@
 Goldberg Emulator Fork — Linux native files (offline fallback)
 ==============================================================
 
-SteaMidra downloads these files automatically at runtime from:
+NeoMidra downloads these files automatically at runtime from:
   https://github.com/Detanup01/gbe_fork/releases/latest
   Asset: emu-linux-release.tar.bz2
 

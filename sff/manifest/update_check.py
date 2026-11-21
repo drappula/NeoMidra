@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 """
 Game update tracker — saves depot manifest IDs after download,
@@ -34,8 +34,8 @@ def _get_tracking_dir() -> Path:
     if sys.platform == "win32":
         base = os.environ.get("APPDATA", "")
         if base:
-            return Path(base) / "SteaMidra" / "depots"
-    return Path.home() / ".local" / "share" / "SteaMidra" / "depots"
+            return Path(base) / "NeoMidra" / "depots"
+    return Path.home() / ".local" / "share" / "NeoMidra" / "depots"
 
 
 def save_depot_tracking(appid: str, manifests: dict, token: str = "") -> bool:

@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 """API endpoints are in here"""
 
@@ -398,7 +398,8 @@ def _ryuu_download_old(app_id, ryuu_key, dest, depotcache, file_type):
     if file_type == "lua":
         url = "https://generator.ryuu.lol/resellerlua"
     try:
-        resp = httpx.get(url, params=params, timeout=60, follow_redirects=True)
+        from sff.network.manifest_transport import bounded_get
+        resp = bounded_get(url, params=params, max_bytes=128 * 1024 * 1024, redirects=False)
     except Exception:
         return None
     if resp.status_code == 404:
@@ -421,9 +422,10 @@ def _ryuu_download_new(app_id, ryuu_key, branch="public", file_type="zip", depot
     if file_type != "zip":
         params["file_type"] = file_type
     try:
-        resp = httpx.get(
+        from sff.network.manifest_transport import bounded_get
+        resp = bounded_get(
             "https://generator.ryuu.lol/api/download/" + str(app_id),
-            params=params, headers=headers, timeout=60, follow_redirects=True,
+            params=params, headers=headers, max_bytes=128 * 1024 * 1024,
         )
     except Exception:
         return None
@@ -554,11 +556,14 @@ def _seed_free_manifest(depot_id, gid, app_id, depotcache):
 
     def _fetch(url):
         try:
-            resp = httpx.get(url, timeout=20, follow_redirects=True)
-        except Exception:
+            from sff.network.manifest_transport import bounded_get
+            from sff.manifest.identity import decode_exact
+            resp = bounded_get(url, timeout=20)
+            if resp.status_code == 200 and resp.content:
+                return decode_exact(resp.content, depot_id, gid)
+        except Exception as error:
+            logger.debug("Manifest seed rejected: %s", type(error).__name__)
             return None
-        if resp.status_code == 200 and resp.content:
-            return resp.content
         return None
 
     from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -575,7 +580,8 @@ def _seed_free_manifest(depot_id, gid, app_id, depotcache):
             for t in targets:
                 try:
                     t.parent.mkdir(parents=True, exist_ok=True)
-                    t.write_bytes(content)
+                    from sff.manifest.identity import publish_manifest
+                    publish_manifest(t.parent, content, depot_id, gid)
                 except Exception:
                     logger.debug("manifest seed write failed for %s", t, exc_info=True)
             return

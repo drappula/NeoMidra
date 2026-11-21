@@ -1,26 +1,26 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 """
 Cloud saves. Local backup + restore for game save files.
 
 Scans the usual save spots (Documents, AppData, Steam userdata, etc),
-copies them to %APPDATA%/SteaMidra/save_backups/, and tags each backup
+copies them to %APPDATA%/NeoMidra/save_backups/, and tags each backup
 with a timestamp so users can roll back to a specific point.
 """
 
@@ -168,7 +168,7 @@ def _get_backup_dir():
 
     Honours the user-selected `cloud_local_backup_dest` setting from the
     Cloud Saves UI when it points at an existing or creatable folder.
-    Falls back to <SteaMidra install>/save_backups/ otherwise. The user
+    Falls back to <NeoMidra install>/save_backups/ otherwise. The user
     sets this through the Local-provider folder picker on the Cloud Saves
     tab, and the setting persists across sessions.
     """
@@ -198,7 +198,7 @@ class CloudSaves:
     """
     Local save backup + restore.
 
-    Snapshots land under %APPDATA%/SteaMidra/save_backups/{appid}/,
+    Snapshots land under %APPDATA%/NeoMidra/save_backups/{appid}/,
     each timestamped so the user can pick which one to restore.
 
     save_backups/
@@ -423,7 +423,7 @@ class CloudSaves:
         Returns a list of (app_id, game_name) sorted by game name.
         Name resolution — three layers, in order:
           1. appmanifest_*.acf across all Steam library folders (installed games)
-          2. SteaMidra fix_game_cache CachedAppInfo (previously fixed games)
+          2. NeoMidra fix_game_cache CachedAppInfo (previously fixed games)
           3. Batch Steam Store API call for anything still unresolved (uninstalled games)
         """
         userdata_dir = Path(steam_path) / "userdata" / str(steam32_id)
@@ -475,7 +475,7 @@ class CloudSaves:
                     continue
         except Exception:
             pass
-        # --- Layer 2: SteaMidra fix_game_cache (previously fixed games) ---
+        # --- Layer 2: NeoMidra fix_game_cache (previously fixed games) ---
         unresolved = [a for a in app_ids if a not in name_map]
         if unresolved:
             try:
@@ -1072,7 +1072,7 @@ def _copy_source_to_dest(src, dest, log):
 
 def backup_save_location_local(entry, dest_root, log_func=None):
     """
-    Backup save paths to dest_root/SteaMidraAllSaves/{label}/.
+    Backup save paths to dest_root/NeoMidraAllSaves/{label}/.
     Each source lands in its own storage folder under the game folder.
     Returns dest folder path on success, None on failure.
     """
@@ -1082,7 +1082,7 @@ def backup_save_location_local(entry, dest_root, log_func=None):
     if not dest_root_norm:
         log(f"[!] Invalid destination root: {dest_root}")
         return None
-    dest = dest_root_norm / "SteaMidraAllSaves" / label
+    dest = dest_root_norm / "NeoMidraAllSaves" / label
     sources = entry.get("sources")
     try:
         dest.mkdir(parents=True, exist_ok=True)
@@ -1123,12 +1123,12 @@ def backup_save_location_local(entry, dest_root, log_func=None):
 
 
 def backup_save_location_rclone(entry, rclone_exe, remote_dest, log_func=None):
-    """Upload save entry via rclone to remote_dest:SteaMidraAllSaves/{label}/."""
+    """Upload save entry via rclone to remote_dest:NeoMidraAllSaves/{label}/."""
     import subprocess
     import tempfile
     log = log_func or (lambda m: None)
     label = entry["label"]
-    remote_path = remote_dest.rstrip("/") + f"/SteaMidraAllSaves/{label}"
+    remote_path = remote_dest.rstrip("/") + f"/NeoMidraAllSaves/{label}"
 
     meta_sources = []
     for source in _entry_sources(entry):
@@ -1174,7 +1174,7 @@ def backup_save_location_rclone(entry, rclone_exe, remote_dest, log_func=None):
 
 
 def backup_save_location_gdrive(entry, service, backup_root_id, log_func=None, folder_cache=None):
-    """Upload save entry via Google Drive API. Uses flat structure: SteaMidra Backups/{label}/."""
+    """Upload save entry via Google Drive API. Uses flat structure: NeoMidra Backups/{label}/."""
     import tempfile
     from sff.cloud.google_drive import get_or_create_folder, upload_file_replace, upload_folder, write_backup_meta
     log = log_func or (lambda m: None)
@@ -1263,14 +1263,14 @@ def _parse_game_dir(game_dir, remote_root, prefix_in_remote=""):
 
 
 def scan_backup_root_rclone(rclone_exe, remote_dest):
-    """Scan an rclone remote for SteaMidraAllSaves structure.
+    """Scan an rclone remote for NeoMidraAllSaves structure.
     Downloads all steamidra_meta.json files at once, then parses them locally.
     Scans both new flat layout and legacy Games/ layout.
     Returns same structure as scan_backup_root_local.
     """
     import subprocess
     import tempfile
-    remote_root = remote_dest.rstrip("/") + "/SteaMidraAllSaves"
+    remote_root = remote_dest.rstrip("/") + "/NeoMidraAllSaves"
     tmp = Path(tempfile.mkdtemp(prefix="steamidra_scan_"))
     try:
         subprocess.run(
@@ -1288,7 +1288,7 @@ def scan_backup_root_rclone(rclone_exe, remote_dest):
 
         all_games = []
 
-        # New flat layout: SteaMidraAllSaves/<label>/
+        # New flat layout: NeoMidraAllSaves/<label>/
         for game_dir in sorted(tmp.iterdir()):
             if not game_dir.is_dir() or _is_internal_folder(game_dir.name) or game_dir.name == "Games":
                 continue
@@ -1296,7 +1296,7 @@ def scan_backup_root_rclone(rclone_exe, remote_dest):
             if parsed:
                 all_games.append(parsed)
 
-        # Legacy layout: SteaMidraAllSaves/Games/<label>/
+        # Legacy layout: NeoMidraAllSaves/Games/<label>/
         legacy_dir = tmp / "Games"
         if legacy_dir.is_dir():
             for game_dir in sorted(legacy_dir.iterdir()):
@@ -1347,17 +1347,17 @@ def _parse_game_dir_local(game_dir):
 
 def scan_backup_root_local(backup_root):
     """
-    Scan a local SteaMidraAllSaves root folder.
+    Scan a local NeoMidraAllSaves root folder.
     Scans both new flat layout and legacy Games/ layout.
     Returns same structure as google_drive.list_backup_locations.
     """
-    root = Path(backup_root) / "SteaMidraAllSaves"
+    root = Path(backup_root) / "NeoMidraAllSaves"
     if not root.exists():
         return {}
     result = {}
     all_games = []
 
-    # New flat layout: SteaMidraAllSaves/<label>/
+    # New flat layout: NeoMidraAllSaves/<label>/
     for item in sorted(root.iterdir()):
         if not item.is_dir() or _is_internal_folder(item.name) or item.name == "Games":
             continue
@@ -1365,7 +1365,7 @@ def scan_backup_root_local(backup_root):
         if parsed:
             all_games.append(parsed)
 
-    # Legacy layout: SteaMidraAllSaves/Games/<label>/
+    # Legacy layout: NeoMidraAllSaves/Games/<label>/
     legacy_dir = root / "Games"
     if legacy_dir.is_dir():
         for item in sorted(legacy_dir.iterdir()):
@@ -1398,11 +1398,11 @@ def _safety_root_for_entry(game_entry):
         try:
             p = Path(folder_path).resolve()
             for candidate in (p, *p.parents):
-                if candidate.name == "SteaMidraAllSaves":
+                if candidate.name == "NeoMidraAllSaves":
                     return candidate / "_restore_safety"
         except Exception:
             pass
-    return _BACKUP_ROOT / "SteaMidraAllSaves" / "_restore_safety"
+    return _BACKUP_ROOT / "NeoMidraAllSaves" / "_restore_safety"
 
 
 def _target_can_be_created(dest):

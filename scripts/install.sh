@@ -1,37 +1,37 @@
 #!/usr/bin/env bash
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
-# Download the latest SteaMidra release from GitHub and install it.
+# Download the latest NeoMidra release from GitHub and install it.
 # Usage: bash install.sh [--pre]
 #   --pre   install the newest beta/prerelease instead of the latest stable
 set -euo pipefail
 
-REPO="drappula/SFF"
+REPO="drappula/NeoMidra"
 API="https://api.github.com/repos/$REPO/releases/latest"
 
 C_RED='\033[0;31m'; C_GREEN='\033[0;32m'; C_YELLOW='\033[1;33m'
 C_CYAN='\033[0;36m'; C_BOLD='\033[1m'; C_OFF='\033[0m'
 [ -t 1 ] || { C_RED=''; C_GREEN=''; C_YELLOW=''; C_CYAN=''; C_BOLD=''; C_OFF=''; }
 
-info() { echo -e "${C_GREEN}[SteaMidra]${C_OFF} $1"; }
-warn() { echo -e "${C_YELLOW}[SteaMidra]${C_OFF} $1"; }
-fail() { echo -e "${C_RED}[SteaMidra]${C_OFF} $1" >&2; exit 1; }
+info() { echo -e "${C_GREEN}[NeoMidra]${C_OFF} $1"; }
+warn() { echo -e "${C_YELLOW}[NeoMidra]${C_OFF} $1"; }
+fail() { echo -e "${C_RED}[NeoMidra]${C_OFF} $1" >&2; exit 1; }
 step() { echo -e "${C_CYAN}${C_BOLD}==>${C_OFF} ${C_BOLD}$1${C_OFF}"; }
 
 echo -e "${C_CYAN}${C_BOLD}"
@@ -160,4 +160,4 @@ printf '#!/bin/sh\nexit 0\n' > "$NOBIN/notify-send"
 chmod +x "$NOBIN/notify-send"
 PATH="$NOBIN:$PATH" bash "$WORK/pkg/steamidra_install.sh" install
 
-echo -e "${C_GREEN}${C_BOLD}Done.${C_OFF} Launch with ${C_BOLD}steamidra${C_OFF} or from your app menu."
+echo -e "${C_GREEN}${C_BOLD}Done.${C_OFF} Launch with ${C_BOLD}neomidra${C_OFF} or from your app menu."

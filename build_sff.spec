@@ -1,23 +1,23 @@
 # -*- mode: python ; coding: utf-8 -*-
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 #
-# SteaMidra Build Configuration
+# NeoMidra Build Configuration
 #
 # Expected warnings you can ignore:
 # - "pkg_resources is deprecated" from win10toast / PyInstaller: from dependencies; build is fine.
@@ -61,9 +61,9 @@ def _validate_rich_packaging(hidden_imports, data_entries):
         )
 
 
-# Get the directory where this spec file is located (where Main.py, sff.ico, etc. live)
+# Get the directory where this spec file is located (where Main.py, neomidra.ico, etc. live)
 spec_root = os.path.abspath(SPECPATH)
-icon_path = os.path.join(spec_root, 'SFF.ico')
+icon_path = os.path.join(spec_root, 'NeoMidra.ico')
 
 # Find win10toast data directory
 def get_win10toast_data():
@@ -103,10 +103,10 @@ if os.path.exists(c_dir):
     datas.append((c_dir, 'c'))
 
 # Add icon assets if they exist
-if os.path.exists(os.path.join(spec_root, 'SFF.png')):
-    datas.append(('SFF.png', '.'))
-if os.path.exists(os.path.join(spec_root, 'SFF.ico')):
-    datas.append(('SFF.ico', '.'))
+if os.path.exists(os.path.join(spec_root, 'NeoMidra.png')):
+    datas.append(('NeoMidra.png', '.'))
+if os.path.exists(os.path.join(spec_root, 'NeoMidra.ico')):
+    datas.append(('NeoMidra.ico', '.'))
 
 # Include all_games.txt for offline game name resolution in Cloud Saves
 all_games_txt = os.path.join(spec_root, 'all_games.txt')
@@ -212,7 +212,7 @@ exe = EXE(
     pyz,
     a.scripts,
     exclude_binaries=True,
-    name='SteaMidra',
+    name='NeoMidra',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -234,5 +234,5 @@ coll = COLLECT(
     strip=False,
     upx=False,
     upx_exclude=[],
-    name='SteaMidra',
+    name='NeoMidra',
 )

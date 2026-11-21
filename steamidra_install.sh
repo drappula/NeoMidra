@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# SteaMidra Linux Install Script
+# NeoMidra Linux Install Script
 # Usage: bash steamidra_install.sh [install|uninstall]
 #
 # Supports three install types (auto-detected):
-#   appimage  — SteaMidra*.AppImage next to this script
-#   binary    — SteaMidra binary (PyInstaller onefile) next to this script
+#   appimage  — NeoMidra*.AppImage next to this script
+#   binary    — NeoMidra binary (PyInstaller onefile) next to this script
 #   source    — Main.py + requirements.txt next to this script
 #
 # Environment variables:
@@ -12,8 +12,8 @@
 
 set -euo pipefail
 
-APP_NAME="SteaMidra"
-INSTALL_DIR="$HOME/.local/share/SteaMidra"
+APP_NAME="NeoMidra"
+INSTALL_DIR="$HOME/.local/share/NeoMidra"
 BIN_DIR="$HOME/.local/bin"
 DESKTOP_DIR="$HOME/.local/share/applications"
 ICON_THEME_DIR="$HOME/.local/share/icons/hicolor/256x256/apps"
@@ -31,40 +31,40 @@ command -v notify-send &>/dev/null && NOTIFY_SEND_AVAILABLE=0
 
 # ── Logging ───────────────────────────────────────────────────────────────────
 log_info() {
-    echo -e "${GREEN}[SteaMidra]${NC} $1"
+    echo -e "${GREEN}[NeoMidra]${NC} $1"
     set +eu
     if [ "$NOTIFY_SEND_AVAILABLE" -eq 0 ]; then
-        notify-send -t 5000 "SteaMidra" "$1" 2>/dev/null
+        notify-send -t 5000 "NeoMidra" "$1" 2>/dev/null
     fi
     set -eu
 }
 
 log_warn() {
-    echo -e "${YELLOW}[SteaMidra]${NC} $1"
+    echo -e "${YELLOW}[NeoMidra]${NC} $1"
     set +eu
     if [ "$NOTIFY_SEND_AVAILABLE" -eq 0 ]; then
-        notify-send -t 5000 -u normal "SteaMidra" "$1" 2>/dev/null
+        notify-send -t 5000 -u normal "NeoMidra" "$1" 2>/dev/null
     fi
     set -eu
 }
 
 log_error() {
-    echo -e "${RED}[SteaMidra]${NC} $1" >&2
+    echo -e "${RED}[NeoMidra]${NC} $1" >&2
     set +eu
     if [ "$NOTIFY_SEND_AVAILABLE" -eq 0 ]; then
-        notify-send -t 10000 -u critical "SteaMidra Error" "$1" 2>/dev/null
+        notify-send -t 10000 -u critical "NeoMidra Error" "$1" 2>/dev/null
     fi
     set -eu
 }
 
 # ── Install type detection ────────────────────────────────────────────────────
 detect_install_type() {
-    # AppImage: any SteaMidra*.AppImage or steamidra*.AppImage next to the script
-    for f in "$SCRIPT_DIR"/SteaMidra*.AppImage "$SCRIPT_DIR"/steamidra*.AppImage; do
+    # AppImage: any NeoMidra*.AppImage or steamidra*.AppImage next to the script
+    for f in "$SCRIPT_DIR"/NeoMidra*.AppImage "$SCRIPT_DIR"/steamidra*.AppImage; do
         [ -f "$f" ] && echo "appimage" && return 0
     done
-    # Binary: SteaMidra or SteaMidra.bin onefile next to the script
-    if [ -f "$SCRIPT_DIR/SteaMidra" ] || [ -f "$SCRIPT_DIR/SteaMidra.bin" ]; then
+    # Binary: NeoMidra or NeoMidra.bin onefile next to the script
+    if [ -f "$SCRIPT_DIR/NeoMidra" ] || [ -f "$SCRIPT_DIR/NeoMidra.bin" ]; then
         echo "binary" && return 0
     fi
     # Source: Main.py next to the script
@@ -77,9 +77,9 @@ detect_install_type() {
 # ── Cleanup old install ───────────────────────────────────────────────────────
 cleanup_existing() {
     log_info "Cleaning up existing installation..."
-    rm -f "$INSTALL_DIR/SteaMidra.AppImage" 2>/dev/null || true
-    rm -f "$INSTALL_DIR/SteaMidra"          2>/dev/null || true
-    rm -f "$INSTALL_DIR/SteaMidra.bin"      2>/dev/null || true
+    rm -f "$INSTALL_DIR/NeoMidra.AppImage" 2>/dev/null || true
+    rm -f "$INSTALL_DIR/NeoMidra"          2>/dev/null || true
+    rm -f "$INSTALL_DIR/NeoMidra.bin"      2>/dev/null || true
     rm -f "$INSTALL_DIR/run.sh"             2>/dev/null || true
     # Remove old source tree but keep .venv and settings
     rm -rf "$INSTALL_DIR/sff"               2>/dev/null || true
@@ -93,15 +93,13 @@ install_desktop_entry() {
     local exec_path="$1"
     local terminal="${2:-false}"
 
-    # Copy icon to hicolor theme dir so Icon=SteaMidra resolves everywhere
+    # Copy icon to hicolor theme dir so Icon=NeoMidra resolves everywhere
     mkdir -p "$ICON_THEME_DIR"
     local icon_src=""
     # Try to find the icon: shipped alongside the script, or extract from AppImage
     for candidate in \
-        "$SCRIPT_DIR/SteaMidra.png" \
-        "$SCRIPT_DIR/SFF.png" \
-        "$INSTALL_DIR/SFF.png" \
-        "$INSTALL_DIR/SteaMidra.png"; do
+        "$SCRIPT_DIR/NeoMidra.png" \
+        "$INSTALL_DIR/NeoMidra.png"; do
         if [ -f "$candidate" ]; then
             icon_src="$candidate"
             break
@@ -109,7 +107,7 @@ install_desktop_entry() {
     done
 
     if [ -n "$icon_src" ]; then
-        cp -f "$icon_src" "$ICON_THEME_DIR/SteaMidra.png"
+        cp -f "$icon_src" "$ICON_THEME_DIR/NeoMidra.png"
         # Refresh icon cache — skip on KDE (gtk-update-icon-cache hangs there)
         if [ -z "${XDG_CURRENT_DESKTOP:-}" ] || [[ "${XDG_CURRENT_DESKTOP:-}" != *"KDE"* ]]; then
             command -v gtk-update-icon-cache  &>/dev/null && gtk-update-icon-cache  "$HOME/.local/share/icons/hicolor" 2>/dev/null || true
@@ -121,13 +119,13 @@ install_desktop_entry() {
 
     # Create desktop entry
     mkdir -p "$DESKTOP_DIR"
-    cat > "$DESKTOP_DIR/steamidra.desktop" <<EOF
+    cat > "$DESKTOP_DIR/neomidra.desktop" <<EOF
 [Desktop Entry]
 Version=1.0
-Name=SteaMidra
+Name=NeoMidra
 Comment=Steam game setup and manifest tool
 Exec=$exec_path
-Icon=SteaMidra
+Icon=NeoMidra
 Terminal=$terminal
 Type=Application
 Categories=Utility;
@@ -145,13 +143,13 @@ EOF
 create_launcher_script() {
     local target="$1"
     mkdir -p "$BIN_DIR"
-    cat > "$BIN_DIR/steamidra" <<EOF
+    cat > "$BIN_DIR/neomidra" <<EOF
 #!/usr/bin/env bash
 export QTWEBENGINE_DISABLE_SANDBOX=1
 exec "$target" "\$@"
 EOF
-    chmod +x "$BIN_DIR/steamidra"
-    log_info "Launcher created at $BIN_DIR/steamidra"
+    chmod +x "$BIN_DIR/neomidra"
+    log_info "Launcher created at $BIN_DIR/neomidra"
 }
 
 # ── .NET 9 runtime (needed for DepotDownloaderMod) ───────────────────────────
@@ -205,46 +203,46 @@ setup_venv() {
 # ── Install: AppImage ─────────────────────────────────────────────────────────
 install_appimage() {
     local src=""
-    for f in "$SCRIPT_DIR"/SteaMidra*.AppImage "$SCRIPT_DIR"/steamidra*.AppImage; do
+    for f in "$SCRIPT_DIR"/NeoMidra*.AppImage "$SCRIPT_DIR"/steamidra*.AppImage; do
         [ -f "$f" ] && src="$f" && break
     done
     [ -z "$src" ] && log_error "No AppImage found in $SCRIPT_DIR" && exit 1
 
     log_info "Installing AppImage: $(basename "$src")"
     mkdir -p "$INSTALL_DIR"
-    local dest="$INSTALL_DIR/SteaMidra.AppImage"
+    local dest="$INSTALL_DIR/NeoMidra.AppImage"
     [ "$src" != "$dest" ] && cp -f "$src" "$dest"
     chmod +x "$dest"
 
     # Extract icon from AppImage if not shipped separately
-    if [ ! -f "$SCRIPT_DIR/SteaMidra.png" ] && [ ! -f "$SCRIPT_DIR/SFF.png" ]; then
+    if [ ! -f "$SCRIPT_DIR/NeoMidra.png" ]; then
         set +e
-        APPIMAGE_EXTRACT_AND_RUN=1 "$dest" --appimage-extract squashfs-root/SteaMidra.png 2>/dev/null && \
-            cp -f squashfs-root/SteaMidra.png "$SCRIPT_DIR/SteaMidra.png" 2>/dev/null && \
+        APPIMAGE_EXTRACT_AND_RUN=1 "$dest" --appimage-extract squashfs-root/NeoMidra.png 2>/dev/null && \
+            cp -f squashfs-root/NeoMidra.png "$SCRIPT_DIR/NeoMidra.png" 2>/dev/null && \
             rm -rf squashfs-root
         set -e
     fi
 
     create_launcher_script "$dest"
     install_desktop_entry  "$dest" "false"
-    log_info "SteaMidra AppImage installed to $INSTALL_DIR"
+    log_info "NeoMidra AppImage installed to $INSTALL_DIR"
 }
 
 # ── Install: binary ───────────────────────────────────────────────────────────
 install_binary() {
     local src=""
-    [ -f "$SCRIPT_DIR/SteaMidra"     ] && src="$SCRIPT_DIR/SteaMidra"
-    [ -f "$SCRIPT_DIR/SteaMidra.bin" ] && src="$SCRIPT_DIR/SteaMidra.bin"
-    [ -z "$src" ] && log_error "No SteaMidra binary found in $SCRIPT_DIR" && exit 1
+    [ -f "$SCRIPT_DIR/NeoMidra"     ] && src="$SCRIPT_DIR/NeoMidra"
+    [ -f "$SCRIPT_DIR/NeoMidra.bin" ] && src="$SCRIPT_DIR/NeoMidra.bin"
+    [ -z "$src" ] && log_error "No NeoMidra binary found in $SCRIPT_DIR" && exit 1
 
     log_info "Installing binary: $(basename "$src")"
     mkdir -p "$INSTALL_DIR"
-    cp -f "$src" "$INSTALL_DIR/SteaMidra"
-    chmod +x "$INSTALL_DIR/SteaMidra"
+    cp -f "$src" "$INSTALL_DIR/NeoMidra"
+    chmod +x "$INSTALL_DIR/NeoMidra"
 
-    create_launcher_script "$INSTALL_DIR/SteaMidra"
-    install_desktop_entry  "$INSTALL_DIR/SteaMidra" "true"
-    log_info "SteaMidra binary installed to $INSTALL_DIR"
+    create_launcher_script "$INSTALL_DIR/NeoMidra"
+    install_desktop_entry  "$INSTALL_DIR/NeoMidra" "true"
+    log_info "NeoMidra binary installed to $INSTALL_DIR"
 }
 
 # ── Install: source ───────────────────────────────────────────────────────────
@@ -269,15 +267,15 @@ RUNEOF
 
     create_launcher_script "$INSTALL_DIR/run.sh"
     install_desktop_entry  "$INSTALL_DIR/run.sh" "true"
-    log_info "SteaMidra source install complete."
+    log_info "NeoMidra source install complete."
 }
 
 # ── Post-install message ──────────────────────────────────────────────────────
 installed_message() {
-    log_info "SteaMidra installed to $INSTALL_DIR"
-    log_info "Run: steamidra   or launch from your application menu."
+    log_info "NeoMidra installed to $INSTALL_DIR"
+    log_info "Run: neomidra   or launch from your application menu."
     if ! echo "$PATH" | grep -q "$BIN_DIR"; then
-        log_warn "Add $BIN_DIR to your PATH to use 'steamidra' from any terminal."
+        log_warn "Add $BIN_DIR to your PATH to use 'neomidra' from any terminal."
         log_warn "  echo 'export PATH=\"\$PATH:$BIN_DIR\"' >> ~/.bashrc && source ~/.bashrc"
     fi
     # Deferred desktop notification (after shell returns)
@@ -285,7 +283,7 @@ installed_message() {
         sleep 3
         set +eu
         if [ "$NOTIFY_SEND_AVAILABLE" -eq 0 ]; then
-            notify-send -t 8000 "SteaMidra installed" \
+            notify-send -t 8000 "NeoMidra installed" \
                 "Installed to $INSTALL_DIR — launch from your application menu." 2>/dev/null
         fi
     ) &
@@ -294,14 +292,14 @@ installed_message() {
 
 # ── Uninstall ─────────────────────────────────────────────────────────────────
 do_uninstall() {
-    log_info "Uninstalling SteaMidra..."
+    log_info "Uninstalling NeoMidra..."
     rm -rf "$INSTALL_DIR"
-    rm -f  "$BIN_DIR/steamidra"
-    rm -f  "$DESKTOP_DIR/steamidra.desktop"
-    rm -f  "$ICON_THEME_DIR/SteaMidra.png"
+    rm -f  "$BIN_DIR/neomidra"
+    rm -f  "$DESKTOP_DIR/neomidra.desktop"
+    rm -f  "$ICON_THEME_DIR/NeoMidra.png"
     command -v update-desktop-database &>/dev/null && \
         update-desktop-database "$DESKTOP_DIR" 2>/dev/null || true
-    log_info "SteaMidra uninstalled."
+    log_info "NeoMidra uninstalled."
 }
 
 # ── Main ──────────────────────────────────────────────────────────────────────
@@ -315,8 +313,8 @@ case "${1:-install}" in
             binary)   install_binary   ;;
             source)   install_source   ;;
             unknown)
-                log_error "No SteaMidra AppImage, binary, or Main.py found in $SCRIPT_DIR"
-                log_error "Place steamidra_install.sh alongside SteaMidra.AppImage (or Main.py for source)."
+                log_error "No NeoMidra AppImage, binary, or Main.py found in $SCRIPT_DIR"
+                log_error "Place steamidra_install.sh alongside NeoMidra.AppImage (or Main.py for source)."
                 exit 1
                 ;;
         esac

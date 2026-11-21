@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 """Run SteamAutoCrack CLI for a game folder + appid.
 
@@ -65,7 +65,7 @@ def get_steamauto_cli_path():
 
     # 2. Dev mode or one-folder distribution: check next to the EXE / project root.
     #    For the one-file EXE this covers files the user placed manually beside
-    #    SteaMidra_GUI.exe (e.g. .\third_party\SteamAutoCrack\cli\SteamAutoCrack.CLI.exe).
+    #    NeoMidra_GUI.exe (e.g. .\third_party\SteamAutoCrack\cli\SteamAutoCrack.CLI.exe).
     root = root_folder()
     for subpath in _EXE_PATHS:
         p = root / subpath
@@ -105,13 +105,13 @@ def _verify_and_restore(
             if backup.exists():
                 shutil.copy2(backup, original)
                 print_func(
-                    f"[SteaMidra] RESTORED {original.name} — SteamAutoCrack "
+                    f"[NeoMidra] RESTORED {original.name} — SteamAutoCrack "
                     "removed it without producing a patched version."
                 )
                 restored += 1
             else:
                 print_func(
-                    f"[SteaMidra] WARNING: {original.name} was removed and "
+                    f"[NeoMidra] WARNING: {original.name} was removed and "
                     "backup is also missing. Manual intervention needed."
                 )
 
@@ -294,18 +294,18 @@ def run_steamauto(
         if temp_cfg is not None:
             config_arg = ["--config", str(temp_cfg)]
         if mode == "steamless_only":
-            print_func("[SteaMidra] SteamAutoCrack: STEAMLESS-ONLY mode (no Goldberg / no EMU).")
+            print_func("[NeoMidra] SteamAutoCrack: STEAMLESS-ONLY mode (no Goldberg / no EMU).")
     except Exception as exc:
-        print_func(f"[SteaMidra] Could not write SteamAutoCrack config: {exc}")
+        print_func(f"[NeoMidra] Could not write SteamAutoCrack config: {exc}")
         return 96
 
     # Safety: snapshot all game executables before the CLI touches them
-    print_func("[SteaMidra] Backing up game executables before cracking...")
+    print_func("[NeoMidra] Backing up game executables before cracking...")
     backups = _snapshot_executables(game_path)
     if backups:
-        print_func(f"[SteaMidra] Backed up {len(backups)} executable(s).")
+        print_func(f"[NeoMidra] Backed up {len(backups)} executable(s).")
     else:
-        print_func("[SteaMidra] No executables found in game directory.")
+        print_func("[NeoMidra] No executables found in game directory.")
 
     # On Linux AppImage, the SAC CLI lives inside the read-only squashfs
     # mount. Wine/subprocess can't execute it from there. Copy to writable
@@ -352,7 +352,7 @@ def run_steamauto(
     restored = _verify_and_restore(backups, print_func)
     if restored > 0:
         print_func(
-            f"\n[SteaMidra] WARNING: {restored} executable(s) were restored "
+            f"\n[NeoMidra] WARNING: {restored} executable(s) were restored "
             "because SteamAutoCrack removed them without creating patched "
             "versions. The game files are back to their original state. "
             "The cracking process may not have completed successfully — "
@@ -368,7 +368,7 @@ def run_steamauto(
             pass
     if crash_detected:
         print_func(
-            "\n[SteaMidra] SteamAutoCrack CLI crashed because its bundled "
+            "\n[NeoMidra] SteamAutoCrack CLI crashed because its bundled "
             "System.CommandLine setup contains an invalid alias. Update the "
             "bundled SteamAutoCrack CLI; this run was not applied successfully."
         )

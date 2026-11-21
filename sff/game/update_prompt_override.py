@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 import json
 import logging
@@ -33,7 +33,7 @@ def _render_override_body(excluded_depots=()) -> str:
     depot_json = json.dumps(depot_ids, separators=(",", ":"))
     depot_lines = "\n".join(f"    [{depot}] = true," for depot in depot_ids)
     if not depot_lines:
-        depot_lines = "    -- empty means every setManifestid call is skipped"
+        depot_lines = "    -- No depots selected for auto-update."
     return f"""\
 -- 00_LetUpdate_override.lua
 -- Tells LumaCore which depots auto-update. Depots IN this list
@@ -43,13 +43,17 @@ def _render_override_body(excluded_depots=()) -> str:
 --
 -- STEAMIDRA_EXCLUDED_DEPOTS: {depot_json}
 --
--- Managed by SteaMidra. Toggle in Settings to remove.
+-- Managed by NeoMidra. Toggle in Settings to remove.
 
 local original_setManifestid = _originals and (_originals.setManifestid or _originals.setmanifestid) or setManifestid
 
 local auto_update_depots = {{
 {depot_lines}
 }}
+
+for depot_id in pairs(auto_update_depots) do
+    if skipmanifestpin then skipmanifestpin(depot_id) end
+end
 
 local function should_auto_update(depot_id)
     local numeric_id = tonumber(depot_id)
@@ -106,7 +110,8 @@ def install_with_exclusions(steam_path: Path, excluded_depots=()) -> bool:
     target = _override_path(Path(steam_path))
     try:
         target_dir.mkdir(parents=True, exist_ok=True)
-        target.write_text(_render_override_body(excluded_depots), encoding="utf-8")
+        from sff.network.provider_credentials import atomic_write
+        atomic_write(target, _render_override_body(excluded_depots).encode("utf-8"))
         logger.info("update_prompt_override: installed %s", target)
         return True
     except OSError as e:

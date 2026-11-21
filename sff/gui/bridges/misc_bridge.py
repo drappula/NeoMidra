@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 """
 Miscellaneous bridge functions extracted from web_bridge.py.
@@ -578,7 +578,7 @@ def _bridge_check_game_update(bridge, app_id):
                     "up_to_date": False,
                     "installed_buildid": installed_buildid,
                     "cm_buildid": cm_buildid,
-                    "error": f"No saved .lua for App ID {app_id}. Steam CM did not expose public manifest IDs either, so SteaMidra cannot patch this one automatically.",
+                    "error": f"No saved .lua for App ID {app_id}. Steam CM did not expose public manifest IDs either, so NeoMidra cannot patch this one automatically.",
                 })
 
             parsed_lua = lua_manager.fetch_lua(LuaChoice.ADD_LUA, saved_lua_path)
@@ -1183,34 +1183,58 @@ def _bridge_steam_updates_set_state(bridge, action):
         return f"write failed: {exc}"
 
 def _bridge_lumacore_check_update(bridge, _arg=""):
-    """Return JSON {installed, latest, update_available, source} for the
-    Settings / Home update banner. Honours the 6-hour cooldown so the
-    first call after launch hits GitHub and subsequent calls reuse the
-    cached answer.
+    """Probe GitHub for the LumaCore release and publish the answer on
+    lc_version_checked, so the web UI and the Qt window share one check.
 
-    Accepts an unused string argument because the JS bridge calls this
-    through callWithCallback, which always sends the leading argument
-    before the callback. Slots without a parameter slot were silently
-    dropped, so the modal never repopulated.
-
-    When the argument is the literal string "force", the cooldown is
-    bypassed and a fresh probe hits GitHub. Used by the Check for
-    updates button so users get an answer they can trust.
+    The HTTP probe runs off the GUI thread. Calls that arrive while a check is
+    already running are folded into it; a "force" request upgrades the queued
+    follow-up, which is how an explicit user check bypasses the 6-hour cache
+    without starting a second concurrent probe.
     """
-    try:
+    empty_result = {
+        "installed": "",
+        "latest": "",
+        "update_available": False,
+        "source": "skipped",
+    }
+    if sys.platform != "win32" or not bridge._steam_path:
+        logger.debug("LumaCore version check skipped: platform=%s path=%s", sys.platform, bridge._steam_path)
+        bridge.lc_version_checked.emit(json.dumps(empty_result))
+        return
+
+    force = str(_arg).strip().lower() == "force"
+    if bridge._lc_version_check_running:
+        bridge._lc_version_force_pending |= force
+        logger.debug("LumaCore version check already running (force pending=%s)", bridge._lc_version_force_pending)
+        return
+    bridge._lc_version_check_running = True
+    steam_path = bridge._steam_path
+    logger.debug("Scheduling LumaCore version check (force=%s)", force)
+
+    def _do():
         from sff.lumacore.lumacore_setup import check_for_lumacore_update
-        force = (str(_arg).strip().lower() == "force")
-        data = check_for_lumacore_update(bridge._steam_path, force=force)
-        return json.dumps(data)
+        return check_for_lumacore_update(steam_path, force=force)
+
+    def _on_done(data):
+        bridge._lc_version_check_running = False
+        if bridge._lc_version_force_pending:
+            bridge._lc_version_force_pending = False
+            _bridge_lumacore_check_update(bridge, "force")
+            return
+        bridge.lc_version_checked.emit(json.dumps(data))
+
+    def _on_error(message):
+        logger.warning("lumacore_check_update failed: %s", message)
+        _on_done({**empty_result, "source": "error", "error": str(message)})
+
+    try:
+        bridge._run_async(_do, on_done=_on_done, on_error=_on_error)
     except Exception as exc:
-        logger.warning("lumacore_check_update failed: %s", exc)
-        return json.dumps({
-            "installed": "",
-            "latest": "",
-            "update_available": False,
-            "source": "error",
-            "error": str(exc),
-        })
+        # Without this the running flag stays set and every later check for
+        # the rest of the session is folded into a work item that never ran.
+        bridge._lc_version_check_running = False
+        logger.exception("could not start LumaCore version check")
+        _on_error(exc)
 
 def _bridge_lumacore_deactivate(bridge):
     """Close Steam, remove LumaCore + xinput1_4 + lcoverlay DLLs (plus legacy dwmapi), clear the
@@ -1297,7 +1321,7 @@ def _bridge_get_platform(bridge):
     return sys.platform
 
 def _bridge_get_app_version(bridge):
-    """Returns the current SteaMidra version string."""
+    """Returns the current NeoMidra version string."""
     from sff.core.strings import VERSION
     return VERSION
 
@@ -1579,7 +1603,7 @@ def _bridge_set_setting(bridge, key, value):
             try:
                 _set(s, value)
             except Exception as e:
-                logger.warning("Failed to save setting %s=%s: %s", key, value, e)
+                logger.warning("Failed to save setting %s=%s: %s", key, "<redacted>" if s.hidden else value, type(e).__name__)
             # A17: flipping store_show_software invalidates the Steam
             # applist cache so the next Store browse rebuilds the
             # list with the new filter. Drop the in-memory cache and
@@ -2371,7 +2395,7 @@ def _bridge_update_games_file(bridge):
                 print(f"Downloading game list page {page} ({len(games)} games so far)...")
                 query_str = "&".join(f"{k}={v}" for k, v in params.items())
                 url = f"{base_url}?{query_str}"
-                req = _req.Request(url, headers={"User-Agent": "SteaMidra/6.1.0"})
+                req = _req.Request(url, headers={"User-Agent": "NeoMidra/6.1.0"})
                 with _req.urlopen(req, timeout=30, context=_get_ssl_ctx()) as resp:
                     data = _json.loads(resp.read())
                 apps = data.get("response", {}).get("apps", [])

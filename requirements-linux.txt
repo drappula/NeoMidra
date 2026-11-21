@@ -1,4 +1,4 @@
-# SteaMidra Linux requirements
+# NeoMidra Linux requirements
 # Use this file on Linux Mint, Ubuntu, Debian, and other Linux distros.
 # Mirrors requirements.txt exactly — omits only Windows-only packages (win10toast, pywin32-ctypes).
 # Exact version pins are required so pip can resolve seleniumbase correctly.

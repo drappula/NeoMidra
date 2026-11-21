@@ -1,12 +1,12 @@
-# SteaMidra Documentation
+# NeoMidra Documentation
 
-SteaMidra helps you set up games to work with Steam using Lua scripts, manifests, and LumaCore. It writes the right files into your Steam folder so games can run. It does not replace or crack Steam itself.
+NeoMidra helps you set up games to work with Steam using Lua scripts, manifests, and LumaCore. It writes the right files into your Steam folder so games can run. It does not replace or crack Steam itself.
 
-**What you need before using SteaMidra**
+**What you need before using NeoMidra**
 
 - Steam installed.  
-- LumaCore — SteaMidra copies `xinput1_4.dll` + `LumaCore.dll` + `LumaCorePayload.dll` into your Steam folder via **Auto LC Setup** (Home tab). See the [Setup Guide](SETUP_GUIDE.md) for details.  
-- A Lua file for the game (or use SteaMidra to download one).  
+- LumaCore — NeoMidra copies `xinput1_4.dll` + `LumaCore.dll` + `LumaCorePayload.dll` into your Steam folder via **Auto LC Setup** (Home tab). See the [Setup Guide](SETUP_GUIDE.md) for details.  
+- A Lua file for the game (or use NeoMidra to download one).  
 
 **Quick start**
 
@@ -20,7 +20,7 @@ SteaMidra helps you set up games to work with Steam using Lua scripts, manifests
 What to install (LumaCore) and how to get started with the EXE.
 
 [Python Setup](PYTHON_SETUP.md)  
-Running or building SteaMidra from source. Dependencies, virtual environment, and EXE build steps.
+Running or building NeoMidra from source. Dependencies, virtual environment, and EXE build steps.
 
 [User Guide](USER_GUIDE.md)  
 What each menu option does and how to add games step by step. Covers both CLI and GUI.
@@ -32,16 +32,16 @@ Command line options, keyboard shortcuts, and where important files are stored.
 Parallel downloads, download tracking, settings backup, library scanner, store browser, and other features.
 
 [Multiplayer Fix](MULTIPLAYER_FIX.md)  
-How SteaMidra searches online-fix.me and opens the selected result in your browser.
+How NeoMidra searches online-fix.me and opens the selected result in your browser.
 
 [Fixes & Bypasses](CRACK_FIX.md)  
 Using the community fix list as an alternative or supplement to online-fix.me. No account required.
 
 [CrakFiles — Fix list source](CRACK_FILES.md)  
-What the CrakFiles repository is, how SteaMidra fetches crackfiles.json, and a breakdown of every field including source_crack and original_download.
+What the CrakFiles repository is, how NeoMidra fetches crackfiles.json, and a breakdown of every field including source_crack and original_download.
 
 [DLC Unlockers](dlc_unlockers/README.md)  
-Using SteaMidra to install DLC unlockers (CreamInstaller-style). Credits for CreamInstaller are on that page.
+Using NeoMidra to install DLC unlockers (CreamInstaller-style). Credits for CreamInstaller are on that page.
 
 [Troubleshooting](TROUBLESHOOTING.md)  
 Common problems and what to try. Steam errors, Chrome issues, login failures, and more.
@@ -51,4 +51,4 @@ What changed in each release.
 
 **Credits**
 
-Made by Midrag and his brother. See the main [README](../README.md) for full credits including LumaCore, Hubcap Manifest, gbe_fork, and all other third-party tools. Use SteaMidra at your own risk.
+Made by Midrag and his brother. See the main [README](../README.md) for full credits including LumaCore, Hubcap Manifest, gbe_fork, and all other third-party tools. Use NeoMidra at your own risk.

@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
-# Fully remove SteaMidra and revert what it changed:
+# Fully remove NeoMidra and revert what it changed:
 #   [1/3] optionally delete games it added (common folders + ACFs + entries)
 #   [2/3] optionally remove SLSsteam injection
 #   [3/3] remove the app, shortcuts, Steam-side entries (luas, ACFs left
@@ -30,8 +30,8 @@ C_RED='\033[0;31m'; C_GREEN='\033[0;32m'; C_YELLOW='\033[1;33m'
 C_CYAN='\033[0;36m'; C_BOLD='\033[1m'; C_OFF='\033[0m'
 [ -t 1 ] || { C_RED=''; C_GREEN=''; C_YELLOW=''; C_CYAN=''; C_BOLD=''; C_OFF=''; }
 
-info() { echo -e "${C_GREEN}[SteaMidra]${C_OFF} $1"; }
-warn() { echo -e "${C_YELLOW}[SteaMidra]${C_OFF} $1"; }
+info() { echo -e "${C_GREEN}[NeoMidra]${C_OFF} $1"; }
+warn() { echo -e "${C_YELLOW}[NeoMidra]${C_OFF} $1"; }
 step() { echo -e "${C_CYAN}${C_BOLD}==>${C_OFF} ${C_BOLD}$1${C_OFF}"; }
 ask() { # ask <prompt> -> 0 on yes, 1 on no (default No)
     local ans
@@ -48,10 +48,10 @@ echo " |____/ \__\___|\__,_|_|  |_|_|\__,_|_|  \__,_|";
 echo -e "${C_OFF}"
 echo -e "${C_RED}${C_BOLD}  uninstall${C_OFF}"
 
-INSTALL_DIR="$HOME/.local/share/SteaMidra"
-BIN_LINK="$HOME/.local/bin/steamidra"
-DESKTOP_FILE="$HOME/.local/share/applications/steamidra.desktop"
-ICON_FILE="$HOME/.local/share/icons/hicolor/256x256/apps/SteaMidra.png"
+INSTALL_DIR="$HOME/.local/share/NeoMidra"
+BIN_LINK="$HOME/.local/bin/neomidra"
+DESKTOP_FILE="$HOME/.local/share/applications/neomidra.desktop"
+ICON_FILE="$HOME/.local/share/icons/hicolor/256x256/apps/NeoMidra.png"
 SLS_SHARE="$HOME/.local/share/SLSsteam"
 SLS_CONF="$HOME/.config/SLSsteam"
 SLS_SHARE_FLAT="$HOME/.var/app/com.valvesoftware.Steam/.local/share/SLSsteam"
@@ -65,7 +65,7 @@ done
 [ -n "$STEAM_ROOT" ] && info "Steam found at $STEAM_ROOT" \
                     || warn "No Steam install found — Steam-side cleanup skipped."
 
-saved_lua_ids() { # echo ids SteaMidra itself fetched (its own record), one per line
+saved_lua_ids() { # echo ids NeoMidra itself fetched (its own record), one per line
     local d f id
     for d in "$INSTALL_DIR/saved_lua" "./saved_lua"; do
         [ -d "$d" ] || continue
@@ -134,8 +134,8 @@ safe_delete_dir() { # safe_delete_dir <dir> <steamapps-base>
 }
 
 # ── [1/3] games ──────────────────────────────────────────────────────────
-step "[1/3] Games added through SteaMidra"
-# Only entries SteaMidra itself fetched (saved_lua record) count as its games.
+step "[1/3] Games added through NeoMidra"
+# Only entries NeoMidra itself fetched (saved_lua record) count as its games.
 # SLSsteam AdditionalApps also holds the user's whole library via the
 # migrate-existing-install import, so injected-only would nuke legit games.
 INJECTED="$(collect_ids | sort -u || true)"
@@ -144,10 +144,10 @@ IDS=""
 if [ -n "$KNOWN" ] && [ -n "$INJECTED" ]; then
     IDS="$(comm -12 <(echo "$INJECTED") <(echo "$KNOWN") || true)"
     n_other="$(comm -23 <(echo "$INJECTED") <(echo "$KNOWN") | wc -l)"
-    [ "$n_other" -gt 0 ] && info "$n_other other librar$([ "$n_other" -eq 1 ] && echo "y entry" || echo "ies") left alone (not added through SteaMidra)."
+    [ "$n_other" -gt 0 ] && info "$n_other other librar$([ "$n_other" -eq 1 ] && echo "y entry" || echo "ies") left alone (not added through NeoMidra)."
 fi
 if [ -z "$IDS" ]; then
-    info "No SteaMidra-added games found — nothing to delete here."
+    info "No NeoMidra-added games found — nothing to delete here."
 else
     echo "$IDS" | while read -r id; do
         acf="$(find_acf "$id" || true)"
@@ -221,8 +221,8 @@ else
 fi
 
 # ── [3/3] app + residue ──────────────────────────────────────────────────
-step "[3/3] SteaMidra app and leftovers"
-pkill -f "SteaMidra|Main_gui.py" 2>/dev/null || true
+step "[3/3] NeoMidra app and leftovers"
+pkill -f "NeoMidra|Main_gui.py" 2>/dev/null || true
 rm -rf "$INSTALL_DIR"
 rm -f "$BIN_LINK" "$DESKTOP_FILE" "$ICON_FILE"
 command -v update-desktop-database &>/dev/null && \
@@ -234,8 +234,8 @@ for rc in "$HOME/.bashrc" "$HOME/.zshrc"; do
     [ -f "$rc" ] || continue
     sed -i '/DOTNET_ROOT="$HOME\/.dotnet"/d; /PATH="$PATH:$HOME\/.dotnet"/d' "$rc" 2>/dev/null || true
 done
-if ask "Also delete SteaMidra user data (save backups, icon/fix caches)"; then
-    rm -rf "$HOME/.local/share/SteaMidra"
+if ask "Also delete NeoMidra user data (save backups, icon/fix caches)"; then
+    rm -rf "$HOME/.local/share/NeoMidra"
     info "User data deleted."
 else
     info "User data kept."

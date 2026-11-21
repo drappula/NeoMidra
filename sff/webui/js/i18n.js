@@ -1,5 +1,5 @@
 /**
- * SteaMidra -- Web UI i18n
+ * NeoMidra -- Web UI i18n
  * Loads translations from the backend and applies them to static and dynamic UI text.
  * Supports RTL layout for Arabic and other right-to-left languages.
  */

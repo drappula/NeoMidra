@@ -1,5 +1,5 @@
 /**
- * SteaMidra — A12 Bulk Import (Folder Scan + Drag-and-Drop)
+ * NeoMidra — A12 Bulk Import (Folder Scan + Drag-and-Drop)
  *
  * Wires three surfaces (Folder Scan button, dedicated Drop Zone, Quick
  * Start drop) into the singleton BulkImportQueue exposed by web_bridge.py.

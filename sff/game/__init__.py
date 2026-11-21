@@ -1,1 +1,1 @@
-# SteaMidra game package
+# NeoMidra game package

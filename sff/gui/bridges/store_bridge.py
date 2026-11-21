@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 """
 Store domain bridge functions extracted from web_bridge.py.
@@ -477,7 +477,7 @@ def _load_steam_applist():
             try:
                 from sff.gui.web_bridge import _get_ssl_ctx
                 _qs = "&".join(f"{k}={v}" for k, v in _params.items())
-                _req2 = _req.Request(f"{_base}?{_qs}", headers={"User-Agent": "SteaMidra/6.1.0"})
+                _req2 = _req.Request(f"{_base}?{_qs}", headers={"User-Agent": "NeoMidra/6.1.0"})
                 with _req.urlopen(_req2, timeout=5, context=_get_ssl_ctx()) as _resp:
                     _data = json.loads(_resp.read())
                 _apps_batch = _data.get("response", {}).get("apps", [])
@@ -748,7 +748,7 @@ def _resolve_store_appid(appid):
             "https://api.steampowered.com/IStoreBrowseService/GetItems/v1?input_json="
             + _urlparse.quote(json.dumps(payload, separators=(",", ":")))
         )
-        request = _req.Request(url, headers={"User-Agent": "SteaMidra/6.10.0"})
+        request = _req.Request(url, headers={"User-Agent": "NeoMidra/6.10.0"})
         with _req.urlopen(request, timeout=8, context=_get_ssl_ctx()) as resp:
             data = json.loads(resp.read())
     except Exception as e:
@@ -807,7 +807,7 @@ def _storesearch_rows(query, limit=12):
         )
         request = _req.Request(
             _STORESEARCH_URL + "?" + query_str,
-            headers={"User-Agent": "SteaMidra/6.10.0"},
+            headers={"User-Agent": "NeoMidra/6.10.0"},
         )
         with _req.urlopen(request, timeout=6) as resp:
             data = json.loads(resp.read())
@@ -942,7 +942,7 @@ def _fetch_steam_platforms(app_ids):
                 "https://api.steampowered.com/IStoreBrowseService/GetItems/v1?input_json="
                 + _urlparse.quote(json.dumps(payload, separators=(",", ":")))
             )
-            request = _req.Request(url, headers={"User-Agent": "Mozilla/5.0 SteaMidra"})
+            request = _req.Request(url, headers={"User-Agent": "Mozilla/5.0 NeoMidra"})
             with _req.urlopen(request, timeout=8, context=_get_ssl_ctx()) as resp:
                 data = json.loads(resp.read())
             seen: set[int] = set()
@@ -1171,7 +1171,7 @@ def _fetch_steam_image_urls(app_ids):
             + _urlparse.quote(json.dumps(payload, separators=(",", ":")))
         )
         from sff.gui.web_bridge import _get_ssl_ctx
-        request = _req.Request(url, headers={"User-Agent": "SteaMidra/5.4.0"})
+        request = _req.Request(url, headers={"User-Agent": "NeoMidra/5.4.0"})
         with _req.urlopen(request, timeout=5, context=_get_ssl_ctx()) as resp:
             data = json.loads(resp.read())
         _NSFW_CD_IDS = frozenset({1, 2, 3, 4})
@@ -1915,7 +1915,7 @@ def _bridge_update_store_lists(bridge):
             while True:
                 query_str = "&".join(f"{k}={v}" for k, v in params.items())
                 url = f"{base_url}?{query_str}"
-                req2 = _req.Request(url, headers={"User-Agent": "SteaMidra/6.1.0"})
+                req2 = _req.Request(url, headers={"User-Agent": "NeoMidra/6.1.0"})
                 with _req.urlopen(req2, timeout=30, context=_get_ssl_ctx()) as resp:
                     data = json.loads(resp.read())
                 apps = data.get("response", {}).get("apps", [])

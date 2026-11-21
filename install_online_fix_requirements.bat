@@ -1,6 +1,6 @@
 @echo off
 echo ========================================
-echo  Installing SteaMidra Requirements
+echo  Installing NeoMidra Requirements
 echo ========================================
 echo.
 echo  Installs all dependencies: CLI, GUI (PyQt6), online-fix
@@ -41,10 +41,10 @@ echo ========================================
 echo  OPTIONAL: Tor Expert Bundle
 echo ========================================
 echo.
-echo  Tor Expert Bundle lets SteaMidra automatically fall back to
+echo  Tor Expert Bundle lets NeoMidra automatically fall back to
 echo  the Tor network when the primary GMRC endpoint is down.
 echo  Without it, the tool falls back to ManifestHub API / manual
-echo  code entry instead. It is NOT required to use SteaMidra.
+echo  code entry instead. It is NOT required to use NeoMidra.
 echo.
 echo  If installed: unzip anywhere and run tor.exe before using
 echo  the tool. It listens on port 9050 automatically.
@@ -56,7 +56,7 @@ if /i "%TOR_CHOICE%"=="Y" (
     echo.
     echo  Download "Expert Bundle" ^(Windows, no browser needed^).
     echo  Unzip anywhere, then run tor.exe once to start the daemon.
-    echo  Leave it running while using SteaMidra.
+    echo  Leave it running while using NeoMidra.
 )
 
 echo.
@@ -64,7 +64,7 @@ echo ========================================
 echo  Installation Complete!
 echo ========================================
 echo.
-echo  Run SteaMidra:
+echo  Run NeoMidra:
 echo    CLI:  python Main.py
 echo    GUI:  python Main_gui.py
 echo.

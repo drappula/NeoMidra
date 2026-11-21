@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 """Aliases, Enums, NamedTuples, etc go here"""
 
@@ -193,6 +193,9 @@ class Settings(Enum):
     DEPOTBOX_KEY = SettingItem("depotbox_key", "DepotBox API Key", True, str)
     DEPOTBOX_RATE_LIMIT = SettingItem("depotbox_rate_limit", "DepotBox Rate Limit (requests per minute)", False, str)
     DEPOTBOX_KEY_DEAD = SettingItem("depotbox_key_dead", "DepotBox Key Rejected", False, bool)
+    MANIFEST_UPDATE_ENABLED = SettingItem("manifest_update_enabled", "LumaCore Runtime Manifest Acquisition", False, bool)
+    MANIFEST_UPDATE_SOURCES = SettingItem("manifest_update_sources", "Manifest Sources in Order (comma-separated)", False, str)
+    MANIFEST_RYUU_CREDENTIAL_TYPE = SettingItem("manifest_ryuu_credential_type", "Runtime Ryuu Key Type (premium or reseller)", False, str)
     LUA_FOLDER_MIGRATION_KNOWN = SettingItem(
         "lua_folder_migration_known",
         "Lua folder migration — handled file names (JSON list)",
@@ -249,7 +252,7 @@ class Settings(Enum):
     CLOUD_RCLONE_REMOTE = SettingItem("cloud_rclone_remote", "Cloud Save rclone Remote", False, str)
     # 6.2.9: Local-provider destination folder. Set via the Browse button on
     # the Cloud Saves tab next to "Local Backup Folder". Empty falls back to
-    # %APPDATA%\SteaMidra\save_backups\.
+    # %APPDATA%\NeoMidra\save_backups\.
     CLOUD_LOCAL_BACKUP_DEST = SettingItem(
         "cloud_local_backup_dest",
         "Local Cloud-Save Backup Folder",
@@ -287,7 +290,7 @@ class Settings(Enum):
     # this setting.
     BULK_IMPORT_MODE = SettingItem("bulk_import_mode", "Bulk Import Mode", False, str)
     # A15: back up depotcache manifests so a Steam uninstall does not nuke
-    # the work SteaMidra registered. Default ON; the off-switch disables
+    # the work NeoMidra registered. Default ON; the off-switch disables
     # backup, watcher, and restore in lockstep.
     MANIFEST_PRESERVE = SettingItem("manifest_preserve", "Preserve manifests when Steam uninstalls a game (recommended)", False, bool)
     # A17: widen the Store list filter to {game, application} so software
@@ -316,7 +319,7 @@ class Settings(Enum):
         False,
         str,
     )
-    # DarkH2o pattern. When ON, SteaMidra drops a tiny override .lua into
+    # DarkH2o pattern. When ON, NeoMidra drops a tiny override .lua into
     # <Steam>\config\stplug-in\ that wraps setManifestid so games render
     # the "Update available" prompt instead of silently swallowing the
     # newer manifest id Steam pushes. The .lua file does not move on its
@@ -333,7 +336,7 @@ class Settings(Enum):
     # does. Defaults are applied at read time (False / 60 / "{}")
     # so users have to opt in to background CM polling instead of
     # getting hit with a periodic appdetails / Login Anonymous burst
-    # the moment SteaMidra launches.
+    # the moment NeoMidra launches.
     GLOBAL_UPDATE_CHECK = SettingItem(
         "global_update_check",
         "Check for game updates (global default)",
@@ -352,7 +355,7 @@ class Settings(Enum):
         False,
         str,
     )
-    # JSON object {appid: bool}. True means SteaMidra has dropped
+    # JSON object {appid: bool}. True means NeoMidra has dropped
     # 00_LetUpdate_override.lua into that game's stplug-in directory and
     # the per-game "Show update available for this game" toggle is on.
     # Managed by the per-game context menu in main_window.py.

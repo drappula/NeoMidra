@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 """Download the latest LumaCore release from GitHub and install DLLs into the Steam folder."""
 
@@ -709,7 +709,7 @@ def _fetch_latest_release_tag(timeout: float = 10.0) -> Optional[str]:
 
 def get_installed_lumacore_version(steam_path: Path) -> str:
     """Return the LumaCore version currently on disk. Uses the version label
-    SteaMidra last installed, falling back to the version LumaCore itself
+    NeoMidra last installed, falling back to the version LumaCore itself
     reports in status.json (covers manual installs). Empty when LumaCore
     isn't installed at all.
     """
@@ -740,7 +740,7 @@ def get_installed_lumacore_version(steam_path: Path) -> str:
 
 
 def remember_installed_lumacore_version(version: str) -> None:
-    """Persist the version label SteaMidra just installed."""
+    """Persist the version label NeoMidra just installed."""
     from sff.core.storage.settings import set_setting
     from sff.core.structs import Settings
 
@@ -827,7 +827,7 @@ def check_for_lumacore_update(steam_path: Path, force: bool = False) -> dict:
 # Deactivate / remove LumaCore
 # ─────────────────────────────────────────────────────────────────────────
 #
-# Removes every file SteaMidra installs as part of LumaCore. Steam MUST be
+# Removes every file NeoMidra installs as part of LumaCore. Steam MUST be
 # fully closed before this runs because the DLLs are loaded into steam.exe
 # while it's running and the unlink will fail with "file in use" otherwise.
 # The web/CLI surface kills Steam first, then calls this; the function

@@ -1,14 +1,14 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 
 #
 
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 
 #
 
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 
 # it under the terms of the GNU General Public License as published by
 
@@ -18,7 +18,7 @@
 
 #
 
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 
@@ -30,7 +30,7 @@
 
 # You should have received a copy of the GNU General Public License
 
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 
 
@@ -47,7 +47,7 @@ import time
 import traceback
 
 
-def _set_proc_title(title="SteaMidra"):
+def _set_proc_title(title="NeoMidra"):
     try:
         try:
             import setproctitle  # type: ignore
@@ -67,7 +67,7 @@ def _set_proc_title(title="SteaMidra"):
 
 
 try:
-    _set_proc_title("SteaMidra")
+    _set_proc_title("NeoMidra")
 except Exception:
     pass
 
@@ -393,11 +393,11 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(
 
-                        prog='SteaMidra',
+                        prog='NeoMidra',
 
-                        description='SteaMidra - set up games for Steam with Lua scripts, manifests, and LumaCore',
+                        description='NeoMidra - set up games for Steam with Lua scripts, manifests, and LumaCore',
 
-                        epilog='https://github.com/drappula/SFF/releases')
+                        epilog='https://github.com/drappula/NeoMidra/releases')
 
     parser.add_argument(
 
@@ -447,7 +447,7 @@ if __name__ == "__main__":
 
     if args.version:
 
-        print(f"SteaMidra version {VERSION}")
+        print(f"NeoMidra version {VERSION}")
 
         sys.exit(0)
 
@@ -485,7 +485,7 @@ if __name__ == "__main__":
 
 
 
-  SteaMidra
+  NeoMidra
 
   {version_txt}"""
 

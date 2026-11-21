@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 """
 Fix Game orchestrator — the main pipeline that makes games playable.
@@ -531,7 +531,7 @@ Default Goldberg port: 47584 — make sure it is open in your firewall.
         1. sys._MEIPASS (frozen single-file EXE — bundled data lives here,
            NOT in Path(sys.executable).parent which is the EXE's own folder)
         2. Next to the EXE / project root (dev mode or one-folder distribution)
-        3. %APPDATA%/SteaMidra/gse_tool/ (previously staged persistent copy)
+        3. %APPDATA%/NeoMidra/gse_tool/ (previously staged persistent copy)
         Returns None on Linux (binary is Windows-only).
         """
         if sys.platform != "win32":
@@ -554,7 +554,7 @@ Default Goldberg port: 47584 — make sure it is open in your firewall.
             pass
         # 3. Persistent APPDATA staged copy (written on first successful run)
         appdata = Path(os.environ.get("APPDATA") or str(Path.home() / "AppData" / "Roaming"))
-        p = appdata / "SteaMidra" / "gse_tool" / "generate_emu_config.exe"
+        p = appdata / "NeoMidra" / "gse_tool" / "generate_emu_config.exe"
         if p.exists():
             return p
         return None
@@ -572,7 +572,7 @@ Default Goldberg port: 47584 — make sure it is open in your firewall.
         Run generate_emu_config.exe (GSE Fork) to build steam_settings.
         Locates the tool via _find_gse_exe() (checks sys._MEIPASS first so the
         bundled version inside the frozen EXE is found correctly).
-        Copies the tool to %APPDATA%/SteaMidra/gse_tool/ before running so it
+        Copies the tool to %APPDATA%/NeoMidra/gse_tool/ before running so it
         has a writable persistent directory for output and its own state files.
         auth_mode: "anonymous" or "login" (username + password via env vars).
         Runs with CREATE_NO_WINDOW + stdin=DEVNULL so no console ever appears.
@@ -581,14 +581,14 @@ Default Goldberg port: 47584 — make sure it is open in your firewall.
         config_exe = self._find_gse_exe()
         if not config_exe:
             log("generate_emu_config.exe not found in any search location")
-            log("  Searched: sys._MEIPASS, project root, %APPDATA%/SteaMidra/gse_tool/")
+            log("  Searched: sys._MEIPASS, project root, %APPDATA%/NeoMidra/gse_tool/")
             return False
         log(f"GSE tool found: {config_exe}")
         # Copy the entire tool folder to a persistent writable APPDATA location.
         # This ensures the tool can write output/ and keep its own state files,
         # and avoids issues with sys._MEIPASS being a read-constrained temp dir.
         appdata = Path(os.environ.get("APPDATA") or str(Path.home() / "AppData" / "Roaming"))
-        run_dir = appdata / "SteaMidra" / "gse_tool"
+        run_dir = appdata / "NeoMidra" / "gse_tool"
         run_exe = run_dir / "generate_emu_config.exe"
         try:
             src_dir = config_exe.parent

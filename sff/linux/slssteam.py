@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 import hashlib
 import logging
@@ -33,7 +33,7 @@ _IS_LINUX = sys.platform == "linux"
 logger = logging.getLogger(__name__)
 
 
-VERSION_FILE = Path.home() / ".local" / "share" / "SteaMidra" / "SLSsteam" / "VERSION"
+VERSION_FILE = Path.home() / ".local" / "share" / "NeoMidra" / "SLSsteam" / "VERSION"
 
 SLSSTEAM_INSTALL_DIR = Path.home() / ".local" / "share" / "SLSsteam"
 SLSSTEAM_CONFIG_DIR = Path.home() / ".config" / "SLSsteam"
@@ -278,7 +278,7 @@ def patch_slssteam_config(steam_type: str, print_fn=print) -> bool:
         patched = _patch_missing_slssteam_fields(config_path, text)
         if patched is not None:
             text = patched
-        marker.write_text("patched by SteaMidra\n", encoding="utf-8")
+        marker.write_text("patched by NeoMidra\n", encoding="utf-8")
         print_fn(Fore.GREEN + "SLSsteam config.yaml patched (SafeMode, WarnHashMissmatch, Notifications, DisableUpdates, DisableCloud, DisableFamilyShareLock, missing fields filled)." + Style.RESET_ALL)
         return True
     except Exception as e:
@@ -354,19 +354,19 @@ def _cr_filter(lines: list[str]) -> list[str]:
             if "cloudredirectdir" in lower or "flatpakcloudredirectdir" in lower:
                 out.append(line)  # keep path variable, strip the value later
                 continue
-            out.append("# [SteaMidra] CloudRedirect line removed\n")
+            out.append("# [NeoMidra] CloudRedirect line removed\n")
             continue
         # Strip wget/curl downloads of CR files
         if ("wget" in lower or "curl" in lower) and ("cloud_redirect" in lower or "cloudredirect" in lower):
-            out.append("# [SteaMidra] CloudRedirect download blocked\n")
+            out.append("# [NeoMidra] CloudRedirect download blocked\n")
             continue
         # Strip flatpak CR install commands (but NOT directory checks)
         if "flatpak" in lower and ("cloudredirect" in lower or "cloud_redirect" in lower) and "install" in lower:
-            out.append("# [SteaMidra] CloudRedirect flatpak blocked\n")
+            out.append("# [NeoMidra] CloudRedirect flatpak blocked\n")
             continue
         # Strip lines calling CR functions directly
         if lower.strip() in ("crinstall", "crinstall;", "wherecr_install", "crconfigcheck"):
-            out.append("# [SteaMidra] CloudRedirect call blocked\n")
+            out.append("# [NeoMidra] CloudRedirect call blocked\n")
             continue
         # Strip crconfigcheck and crinstall function calls with ;
         out.append(line)
@@ -574,7 +574,7 @@ def fix_hash_mismatch(steam_path: Path, print_fn=print) -> bool:
 def migrate_existing_games(print_fn=print) -> int:
     """Scan existing Lua files and ACFs for game IDs, add them to SLSsteam config.
     Runs once per install via marker file. Returns number of games migrated.
-    Preserves config from tools like ACCELA when users switch to SteaMidra."""
+    Preserves config from tools like ACCELA when users switch to NeoMidra."""
     if not _IS_LINUX:
         return 0
     from pathlib import Path as _Path

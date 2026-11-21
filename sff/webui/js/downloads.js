@@ -1,5 +1,5 @@
 /**
- * SteaMidra — Downloads Page
+ * NeoMidra — Downloads Page
  * One entry per app, keyed by app_id. Each entry's status decides which
  * section renders it:
  *   downloading                          -> Active Downloads

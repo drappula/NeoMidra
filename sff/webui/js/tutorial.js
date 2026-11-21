@@ -1,24 +1,24 @@
-/* SteaMidra - Steam game setup and manifest tool (SFF)
+/* NeoMidra - Steam game setup and manifest tool
  * Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
  *
- * This file is part of SteaMidra.
+ * This file is part of NeoMidra.
  *
- * SteaMidra is free software: you can redistribute it and/or modify
+ * NeoMidra is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
- * SteaMidra is distributed in the hope that it will be useful,
+ * NeoMidra is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+ * along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 /**
- * SteaMidra — First-run interactive guide.
+ * NeoMidra — First-run interactive guide.
  * Pure frontend. Dialog box + spotlight arrow. The dim overlay is
  * built from four panes that leave a hole over the focused element,
  * so the target is never blackened. All downloads are simulated with
@@ -177,7 +177,7 @@ window.Tutorial = (function() {
         steps.push({
             page: 'home', sel: null,
             title: 'Join the Discord',
-            body: 'Stuck on something? Ask on the SteaMidra server: <a href="#" data-openurl="https://discord.gg/XMFUbxUbRY">discord.gg/XMFUbxUbRY</a>. Replay this guide from Settings any time.'
+            body: 'Stuck on something? Ask on the NeoMidra server: <a href="#" data-openurl="https://discord.gg/XMFUbxUbRY">discord.gg/XMFUbxUbRY</a>. Replay this guide from Settings any time.'
         });
         return steps;
     }

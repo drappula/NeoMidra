@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 """
 Cloud saves domain bridge functions extracted from web_bridge.py.
@@ -333,7 +333,7 @@ def _bridge_gdrive_authorize(bridge):
                 False,
                 "Google Drive needs an OAuth client: set SFF_GDRIVE_CLIENT_ID and "
                 "SFF_GDRIVE_CLIENT_SECRET, or place gdrive_client.json "
-                '(with "client_id" and "client_secret") in the SteaMidra data folder.',
+                '(with "client_id" and "client_secret") in the NeoMidra data folder.',
             )
         log_lines = []
         ok = authorize(log_func=log_lines.append)
@@ -563,7 +563,7 @@ def _bridge_backup_all_save_locations(bridge, config_json):
 
             subprocess.run(
                 [_rclone_exe, "dedupe", "--dedupe-mode", "newest",
-                 _remote_dest.rstrip("/") + "/SteaMidraAllSaves"],
+                 _remote_dest.rstrip("/") + "/NeoMidraAllSaves"],
                 capture_output=True, stdin=subprocess.DEVNULL, timeout=180, **_no_window,
             )
 

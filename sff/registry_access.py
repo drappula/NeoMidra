@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 import sys
 import winreg
@@ -83,7 +83,7 @@ def install_context_menu():
 
     if not frozen:
         root_dir = root_folder()
-        icon_path = str((root_dir / "sff.ico").resolve())
+        icon_path = str((root_dir / "neomidra.ico").resolve())
         cmd = f'"{interpreter}" "{root_dir / "main.py"}" -f "%V"'
         how = "Venv"
     else:
@@ -91,25 +91,25 @@ def install_context_menu():
         cmd = f'"{interpreter}" -f "%V"'
         how = "Executable"
 
-    shell_root = r"SOFTWARE\Classes\*\shell\SteaMidra"
+    shell_root = r"SOFTWARE\Classes\*\shell\NeoMidra"
     shell_cmd = shell_root + r"\command"
     hkcu = winreg.HKEY_CURRENT_USER
 
     try:
         with winreg.CreateKey(hkcu, shell_root) as k:
-            winreg.SetValueEx(k, "", 0, winreg.REG_SZ, "Add to SteaMidra")
+            winreg.SetValueEx(k, "", 0, winreg.REG_SZ, "Add to NeoMidra")
             winreg.SetValueEx(k, "Icon", 0, winreg.REG_SZ, icon_path)
         with winreg.CreateKey(hkcu, shell_cmd) as k:
             winreg.SetValueEx(k, "", 0, winreg.REG_SZ, cmd)
-        print(Fore.GREEN + f"Success! Context menu added via {how}.\nYou can now right click .lua/.zip files and click \"Add to SteaMidra\"" + Style.RESET_ALL)
+        print(Fore.GREEN + f"Success! Context menu added via {how}.\nYou can now right click .lua/.zip files and click \"Add to NeoMidra\"" + Style.RESET_ALL)
     except Exception as e:
         print(f"Failed to update registry: {e}")
 
 
 def uninstall_context_menu():
     keys_to_delete = [
-        r"SOFTWARE\Classes\*\shell\SteaMidra\command",
-        r"SOFTWARE\Classes\*\shell\SteaMidra",
+        r"SOFTWARE\Classes\*\shell\NeoMidra\command",
+        r"SOFTWARE\Classes\*\shell\NeoMidra",
         r"SOFTWARE\Classes\*\shell\SFF\command",
         r"SOFTWARE\Classes\*\shell\SFF",
     ]

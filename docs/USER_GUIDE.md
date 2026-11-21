@@ -1,8 +1,8 @@
-# SteaMidra User Guide
+# NeoMidra User Guide
 
 ## Modern UI
 
-SteaMidra 5.5.0 introduced a new browser-based interface built with QWebEngine. It launches by default alongside the classic interface. Navigate using the sidebar on the left.
+NeoMidra 5.5.0 introduced a new browser-based interface built with QWebEngine. It launches by default alongside the classic interface. Navigate using the sidebar on the left.
 
 ### Tabs
 
@@ -10,7 +10,7 @@ SteaMidra 5.5.0 introduced a new browser-based interface built with QWebEngine. 
 
 **Store** — search or browse the Hubcap manifest library. Typing in the search box does not hit the backend until you press Enter or click Search. Switch between grid and list view, sort results, refresh depot keys, and open the version picker for downloads.
 
-**Library** — shows all games installed across your Steam libraries. Use the SteaMidra Only filter to show games that have a saved Lua or `config/stplug-in` Lua entry.
+**Library** — shows all games installed across your Steam libraries. Use the NeoMidra Only filter to show games that have a saved Lua or `config/stplug-in` Lua entry.
 
 **Downloads** — live progress for active downloads and a history of completed ones.
 
@@ -21,21 +21,21 @@ SteaMidra 5.5.0 introduced a new browser-based interface built with QWebEngine. 
 - *VDF Key Extractor* — extract depot decryption keys from Steam's `config.vdf`.
 - *Workshop Browser* — open the embedded Steam Workshop browser to find and download workshop items.
 
-**Cloud Saves** — enter your Steam path and Steam32 ID, then scan. SteaMidra scans Steam userdata and bundled Ludusavi save paths, groups all save folders for the same App ID into one backup, and restores each source with per-location results. A safety backup is created before any overwrite.
+**Cloud Saves** — enter your Steam path and Steam32 ID, then scan. NeoMidra scans Steam userdata and bundled Ludusavi save paths, groups all save folders for the same App ID into one backup, and restores each source with per-location results. A safety backup is created before any overwrite.
 
 Providers:
 
 - **Local folder** — pick any folder on your machine or network drive.
-- **Google Drive** — select Google Drive in the provider grid and click Connect. Sign in once in the browser that opens. Backups go to a `SteaMidra Backups/` folder in your Drive.
+- **Google Drive** — select Google Drive in the provider grid and click Connect. Sign in once in the browser that opens. Backups go to a `NeoMidra Backups/` folder in your Drive.
 - **rclone** — supports 70+ cloud backends including Dropbox, OneDrive, MEGA, pCloud, Backblaze B2, Amazon S3, SFTP, and more. Setup flow:
-  1. Select rclone in the provider grid. SteaMidra auto-fills the bundled `rclone.exe` path.
+  1. Select rclone in the provider grid. NeoMidra auto-fills the bundled `rclone.exe` path.
   2. Click a provider chip (Dropbox, OneDrive, MEGA, etc.) to pre-fill the remote destination format.
   3. Click **Setup in Terminal** — a terminal window opens running `rclone config`. Follow the prompts to name and authenticate your remote (takes about 2 minutes).
   4. Click **Load Remotes** to pull your configured remotes into autocomplete.
   5. Select your remote from the dropdown or type it in, then click **Test** to confirm it works.
   6. Click **Save Provider Config**, then back up normally.
 
-**All Save Locations** (at the bottom of the tab): click Scan All to find saves across Steam userdata, bundled Ludusavi paths, and known emu save roots. Check the rows you want, pick a destination, and click Backup. New backups use `SteaMidraAllSaves/<AppID - Game>/`; older `SteaMidraAllSaves/Games/<AppID - Game>/` backups still show in restore scans.
+**All Save Locations** (at the bottom of the tab): click Scan All to find saves across Steam userdata, bundled Ludusavi paths, and known emu save roots. Check the rows you want, pick a destination, and click Backup. New backups use `NeoMidraAllSaves/<AppID - Game>/`; older `NeoMidraAllSaves/Games/<AppID - Game>/` backups still show in restore scans.
 
 **Settings:** export/import settings near the top, change theme, custom background image, accent color, Steam path, API keys, log line cap, and feature toggles. Auto Enable Updates For New Games is off by default because auto-updating pinned or cracked games can break cracks, especially Denuvo or protected games.
 
@@ -61,7 +61,7 @@ Decryption keys from each depot are written into Steam's config.vdf.
 The .lua file is saved to the `saved_lua` folder.
 
 **5. ACF writing**
-Creates or overwrites the .acf file for the game. ACF files tell Steam the state of a game installation. If SteaMidra asks "Are you updating a game you already have installed or is this a new installation?", choose "I'm updating a game" to skip rewriting it, or "New installation" to overwrite it.
+Creates or overwrites the .acf file for the game. ACF files tell Steam the state of a game installation. If NeoMidra asks "Are you updating a game you already have installed or is this a new installation?", choose "I'm updating a game" to skip rewriting it, or "New installation" to overwrite it.
 
 **6. Manifest downloading**
 Manifests are downloaded and moved to Steam's depotcache folder.
@@ -73,10 +73,10 @@ The Store tab lets you pick a specific game version (depot + manifest combinatio
 **How it works:**
 
 **1. Version selection**
-Browse the Store tab, find the game, and pick the version you want. SteaMidra fetches the available depot/manifest combinations from the source. If that list is empty, use the version picker’s Manual Depot / Manifest IDs box, or click Import HTML and choose saved SteamDB depot pages so SteaMidra lists their newest depot/manifest pairs for selection.
+Browse the Store tab, find the game, and pick the version you want. NeoMidra fetches the available depot/manifest combinations from the source. If that list is empty, use the version picker’s Manual Depot / Manifest IDs box, or click Import HTML and choose saved SteamDB depot pages so NeoMidra lists their newest depot/manifest pairs for selection.
 
 **2. Lua download**
-SteaMidra automatically downloads the Lua file for the selected game (from Hubcap or Free Providers, depending on your selection).
+NeoMidra automatically downloads the Lua file for the selected game (from Hubcap or Free Providers, depending on your selection).
 
 **3. Setup**
 Decryption keys are added to Steam's config.vdf. SLSSteam IDs are registered (Linux only). The Lua is saved to `saved_lua`.
@@ -91,7 +91,7 @@ DepotDownloaderMod downloads the full game files to your selected Steam library.
 The temporary manifest files used for authentication are deleted from `depotcache`. Your depotcache stays clean.
 
 **7. ACF writing**
-SteaMidra writes the ACF file with:
+NeoMidra writes the ACF file with:
 - The **latest manifest GIDs** from the Steam API — so Steam recognises the game as fully installed
 - The **correct `buildid`** from the Steam API — matching what Steam expects
 - The real `SizeOnDisk` from the downloaded files
@@ -110,7 +110,7 @@ Opens a list of the last .lua files you processed so you can run one again quick
 Scans your Steam library for games that have outdated manifests and updates them in one go. Games disabled in the per-game Auto Update state are skipped.
 
 ### Scan game library
-Scans all your Steam libraries and lists your installed games. The modern Library tab can filter to SteaMidra-managed games by comparing installed App IDs with saved Lua files and Steam `config/stplug-in` Lua files.
+Scans all your Steam libraries and lists your installed games. The modern Library tab can filter to NeoMidra-managed games by comparing installed App IDs with saved Lua files and Steam `config/stplug-in` Lua files.
 
 ### Download workshop item manifest
 Paste a Steam Workshop URL or item/collection ID to download its manifest. Supports both single items and full collections.
@@ -121,7 +121,7 @@ Tracks workshop items you have and checks if newer versions are available. You c
 ### Check DLC status of a game
 Shows all DLC for a game and whether each one is available to you. There are two types:
 - **DOWNLOAD REQUIRED** — has a depot, you need a .lua file that contains keys for that DLC
-- **PRE-INSTALLED** — no depot needed, just add the DLC ID to the stplug-in Lua file (SteaMidra can do this for you)
+- **PRE-INSTALLED** — no depot needed, just add the DLC ID to the stplug-in Lua file (NeoMidra can do this for you)
 
 ### DLC Unlockers (CreamInstaller)
 Install DLC unlockers for Steam or Ubisoft games. For Steam games you can use SmokeAPI or CreamAPI (with optional Koaloader). For Ubisoft games, older and newer Ubisoft Connect unlockers are supported. The menu will guide you through choosing the game and which DLC to unlock.
@@ -136,11 +136,11 @@ Some games have SteamStub DRM that causes them to fail when launched without Ste
 Downloads the achievements schema for a game. Uncracked games can use Steam's own achievement system when running in Offline Mode. Use this to create the files needed for that.
 
 ### Apply multiplayer fix (online-fix.me)
-Searches online-fix.me for your game and opens the best result in your browser. SteaMidra does not store online-fix.me credentials or download files from the site. See [Multiplayer Fix](MULTIPLAYER_FIX.md) for more detail.
+Searches online-fix.me for your game and opens the best result in your browser. NeoMidra does not store online-fix.me credentials or download files from the site. See [Multiplayer Fix](MULTIPLAYER_FIX.md) for more detail.
 
 
 ### Fixes & Bypasses
-Searches a curated fix list for a fix or bypass for your game. No account needed — SteaMidra fetches the list, lets you search with fuzzy matching, downloads the fix, and extracts it straight into the game folder. This is a second source of fixes that often covers games not found on online-fix.me. See [Fixes & Bypasses](CRACK_FIX.md) for more detail.
+Searches a curated fix list for a fix or bypass for your game. No account needed — NeoMidra fetches the list, lets you search with fuzzy matching, downloads the fix, and extracts it straight into the game folder. This is a second source of fixes that often covers games not found on online-fix.me. See [Fixes & Bypasses](CRACK_FIX.md) for more detail.
 
 ### Offline Mode Fix
 Toggles the Offline Mode flag in Steam's loginusers.vdf for the selected user. Use this to get back to Online Mode if Steam gets stuck.
@@ -155,16 +155,16 @@ Removes a game's Lua from the stplug-in folder. Choose from a list of games or t
 Shows local usage stats — how many operations you ran, which features you used most, and success rates. Nothing is sent online; it's all stored locally.
 
 ### Check for updates
-Checks GitHub for the latest SteaMidra release and compares it to your version. If no update exists, the button stops loading and tells you the app is already up to date.
+Checks GitHub for the latest NeoMidra release and compares it to your version. If no update exists, the button stops loading and tells you the app is already up to date.
 
 ### Install/Uninstall Context Menu
-Adds or removes a right-click option on .lua and .zip files in Windows Explorer that opens SteaMidra directly into the "Process a .lua file" step with that file already loaded.
+Adds or removes a right-click option on .lua and .zip files in Windows Explorer that opens NeoMidra directly into the "Process a .lua file" step with that file already loaded.
 
 ### SteamAutoCrack
 Runs the SteamAutoCrack CLI on a game. Choose a Steam game from your library or point to any game folder outside Steam. Requires the SteamAutoCrack repo placed in `third_party/SteamAutoCrack` with the CLI built into `third_party/SteamAutoCrack/cli/`.
 
 ### Settings
-Edit, export, or import SteaMidra settings. Settings are usually set automatically as you use the tool, but you can change Steam path, API keys, custom appearance, live log limit, and feature toggles here. Use the Settings Backup section at the top to export a JSON file or import one back. The modern export skips saved secrets such as API keys.
+Edit, export, or import NeoMidra settings. Settings are usually set automatically as you use the tool, but you can change Steam path, API keys, custom appearance, live log limit, and feature toggles here. Use the Settings Backup section at the top to export a JSON file or import one back. The modern export skips saved secrets such as API keys.
 
 ---
 
@@ -196,7 +196,7 @@ Two modes:
 
 | File | Purpose |
 |---|---|
-| `settings.bin` | All SteaMidra settings (encrypted where needed) |
+| `settings.bin` | All NeoMidra settings (encrypted where needed) |
 | `saved_lua/` | Backup of every .lua file you have processed |
 | `debug.log` | Detailed log of the last run |
 | `recent_files.json` | List of recently processed .lua files |
@@ -208,11 +208,11 @@ Two modes:
 
 ## Tips
 
-- **Use full game names** when searching online-fix.me (e.g. "Counter-Strike: Global Offensive" not "CS:GO"). SteaMidra opens the result in your browser and leaves downloads to the website.
+- **Use full game names** when searching online-fix.me (e.g. "Counter-Strike: Global Offensive" not "CS:GO"). NeoMidra opens the result in your browser and leaves downloads to the website.
 - **Fixes & Bypasses** — if online-fix search does not find what you need, try the **Fixes & Bypasses** option. It has a broader fix list and no account required.
 - **Language** — change the GUI display language in Settings → Language.
 - **Auto Update for new games** is opt-in. Leave it off for games where updates can break cracks or protected-game bypasses.
 - **If Steam path is wrong**, go to Settings → Steam Installation Path and set it manually to the folder containing steam.exe.
-- **Antivirus** may flag files downloaded by SteaMidra (false positives are common with game-related tools). Exclude the SteaMidra folder and `sff\dlc_unlockers\resources` from Windows Security if needed.
+- **Antivirus** may flag files downloaded by NeoMidra (false positives are common with game-related tools). Exclude the NeoMidra folder and `sff\dlc_unlockers\resources` from Windows Security if needed.
 - **Run as administrator** if you get permission errors.
 - For more detail on specific features, see the [Feature Guide](FEATURE_USAGE_GUIDE.md). For problems, see [Troubleshooting](TROUBLESHOOTING.md).

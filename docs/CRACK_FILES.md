@@ -1,6 +1,6 @@
 # CrakFiles — Fixes & Bypasses Source
 
-SteaMidra's **Fixes & Bypasses** feature fetches a curated game fix list from the CrakFiles repository on GitHub and downloads the selected fix directly into your game folder.
+NeoMidra's **Fixes & Bypasses** feature fetches a curated game fix list from the CrakFiles repository on GitHub and downloads the selected fix directly into your game folder.
 
 ---
 
@@ -8,7 +8,7 @@ SteaMidra's **Fixes & Bypasses** feature fetches a curated game fix list from th
 
 **GitHub:** https://github.com/KoriaPolis/CrakFiles
 
-**Raw JSON (what SteaMidra fetches):**
+**Raw JSON (what NeoMidra fetches):**
 ```
 https://raw.githubusercontent.com/KoriaPolis/CrakFiles/main/crackfiles.json
 ```
@@ -17,12 +17,12 @@ The file is fetched fresh every time you use Fixes & Bypasses — no local cache
 
 ---
 
-## How SteaMidra uses it
+## How NeoMidra uses it
 
 1. You click **Fixes & Bypasses** on the Fix Game tab (GUI) or choose it from the menu (CLI).
-2. SteaMidra fetches `crackfiles.json` from GitHub.
+2. NeoMidra fetches `crackfiles.json` from GitHub.
 3. It tries to auto-match your game by name. Exact matches appear first; you can also fuzzy-search the full list.
-4. Once you pick a fix, SteaMidra downloads the archive from the `href` link (buzzheavier.com) directly to a temp folder.
+4. Once you pick a fix, NeoMidra downloads the archive from the `href` link (buzzheavier.com) directly to a temp folder.
 5. The archive is extracted into your game folder automatically.
 6. No account needed. No manual download required.
 
@@ -67,7 +67,7 @@ Each entry in `crackfiles.json` looks like this:
 
 | Field | Type | Description |
 |---|---|---|
-| `href` | string | Download URL (buzzheavier.com). This is what SteaMidra downloads. |
+| `href` | string | Download URL (buzzheavier.com). This is what NeoMidra downloads. |
 | `filename` | string | Expected filename after download. Used as a display hint. |
 | `size` | string | File size as a human-readable string. May be empty. |
 | `badges` | array of strings | Labels describing the fix type, e.g. `["Crack"]`, `["Online Fix"]`, `["Bypass"]`. Shown in the selection menu. |
@@ -88,6 +88,6 @@ Some entries have these empty if the original source could not be found or docum
 ## Notes
 
 - Fixes extract directly into your game folder. If something breaks, verify game files via Steam to restore originals.
-- The fix list covers games not available on online-fix.me and games that need a standalone crack or bypass SteaMidra can apply directly.
+- The fix list covers games not available on online-fix.me and games that need a standalone crack or bypass NeoMidra can apply directly.
 - Build IDs go stale when a game updates. If the fix stops working after a game update, check back later — an updated entry may have been added.
 - If you want to add a fix for a game not yet in the list, contribute to the CrakFiles repository on GitHub.

@@ -1,5 +1,5 @@
 /**
- * SteaMidra — Settings Page
+ * NeoMidra — Settings Page
  * Theme picker, paths, API keys, AppList profiles, preferences.
  */
 
@@ -9,6 +9,7 @@ window.Settings = (function() {
     var _initialized = false;
     var _themeFilter = 'all';
     var THEMES = [
+        { id: 'gold', name: 'Gold', bg: '#14110a', accent: '#e3b341', kind: 'Gold' },
         { id: 'dark', name: 'Dark', bg: '#2d2d2d', accent: '#4a9eff' },
         { id: 'light', name: 'Light', bg: '#fafafa', accent: '#2563eb' },
         { id: 'cherry', name: 'Cherry', bg: '#1a0a0a', accent: '#e84040' },
@@ -19,7 +20,7 @@ window.Settings = (function() {
         { id: 'pink', name: 'Pink', bg: '#1a0a18', accent: '#e84393' },
         { id: 'nord', name: 'Nord', bg: '#2e3440', accent: '#88c0d0' },
         { id: 'dracula', name: 'Dracula', bg: '#282a36', accent: '#bd93f9' },
-        { id: 'pastel', name: 'Pastel', bg: '#faf0e6', accent: '#e6a07c' },
+        { id: 'pastel', name: 'Pastel', bg: '#f7e0cd', accent: '#c2673f' },
         { id: 'amoled', name: 'AMOLED', bg: '#000000', accent: '#8142fa' },
         { id: 'bee', name: 'Bee', bg: '#fcdd6a', accent: '#fff200' },
         { id: 'blue-gld', name: 'Blue', bg: '#24273a', accent: '#8aadf4' },
@@ -132,6 +133,14 @@ window.Settings = (function() {
         return ((r * 299 + g * 587 + b * 114) / 255000) > 0.56 ? 'light' : 'dark';
     }
 
+    function _kindLabel(theme, short) {
+        if (theme.kind) return short ? theme.kind : theme.kind + ' palette';
+        if (theme.image) return short ? 'Photo' : 'Photo background';
+        return _themeCategory(theme) === 'light'
+            ? (short ? 'Light' : 'Light palette')
+            : (short ? 'Dark' : 'Dark palette');
+    }
+
     function _themePhotoUrl(themeId) {
         if (themeId === 'midnight-city') return 'img/themes/midnightcity.jpg';
         return 'img/themes/' + themeId + '.jpg';
@@ -175,7 +184,7 @@ window.Settings = (function() {
             preview.style.setProperty('--theme-preview-accent', theme.accent);
             preview.style.backgroundImage = theme.image ? 'url("' + _themePhotoUrl(theme.id) + '")' : '';
             studio.querySelector('#theme-current-name').textContent = theme.name;
-            studio.querySelector('#theme-current-kind').textContent = theme.image ? 'Photo background' : (_themeCategory(theme) === 'light' ? 'Light palette' : 'Dark palette');
+            studio.querySelector('#theme-current-kind').textContent = _kindLabel(theme, false);
         }
 
         function applyFilter() {
@@ -229,7 +238,7 @@ window.Settings = (function() {
             label.textContent = theme.name;
             var kind = document.createElement('span');
             kind.className = 'theme-card-kind';
-            kind.textContent = theme.image ? 'Photo' : (_themeCategory(theme) === 'light' ? 'Light' : 'Dark');
+            kind.textContent = _kindLabel(theme, true);
             card.appendChild(visual);
             card.appendChild(label);
             card.appendChild(kind);
@@ -528,7 +537,7 @@ window.Settings = (function() {
         if (githubLink) {
             githubLink.addEventListener('click', function(e) {
                 e.preventDefault();
-                Bridge.call('open_url', 'https://github.com/drappula/SFF');
+                Bridge.call('open_url', 'https://github.com/drappula/NeoMidra');
             });
         }
 
@@ -568,7 +577,7 @@ window.Settings = (function() {
                     }
                     if (!data.update_available) {
                         resetUpdateButton();
-                        Components.showToast('success', 'SteaMidra is already up to date.');
+                        Components.showToast('success', 'NeoMidra is already up to date.');
                         return;
                     }
                     Components.showToast('info', 'Update available: ' + (data.latest || 'new release'));

@@ -1,20 +1,20 @@
-# SteaMidra - Steam game setup and manifest tool (SFF)
+# NeoMidra - Steam game setup and manifest tool
 # Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
 #
-# This file is part of SteaMidra.
+# This file is part of NeoMidra.
 #
-# SteaMidra is free software: you can redistribute it and/or modify
+# NeoMidra is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# SteaMidra is distributed in the hope that it will be useful,
+# NeoMidra is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with SteaMidra.  If not, see <https://www.gnu.org/licenses/>.
+# along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
 
 """
 Goldberg emulator config generator.
@@ -587,7 +587,7 @@ Stats_Pos_y=0.0
         Avatar priority rule: NEVER put avatar in per-game steam_settings.
         - Explicit avatar_path → always copy to global.
         - No avatar_path + existing global avatar → leave it alone (preserve user custom).
-        - No avatar_path + no global avatar → copy SFF.png as first-time default.
+        - No avatar_path + no global avatar → copy NeoMidra.png as first-time default.
         """
         global_dir.mkdir(parents=True, exist_ok=True)
         # --- avatar (global only, never per-game) ---
@@ -605,10 +605,10 @@ Stats_Pos_y=0.0
             )
             if not global_has_avatar:
                 from sff.core.utils import root_folder
-                default = root_folder() / "SFF.png"
+                default = root_folder() / "NeoMidra.png"
                 if default.exists():
                     shutil.copy2(default, global_dir / "account_avatar.png")
-                    log("\u2713 Deployed default avatar (SFF.png) \u2192 global settings")
+                    log("\u2713 Deployed default avatar (NeoMidra.png) \u2192 global settings")
         has_avatar = any(
             (global_dir / f"account_avatar{e}").exists()
             for e in (".png", ".jpg", ".jpeg")

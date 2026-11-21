@@ -7,7 +7,7 @@ from pathlib import Path
 block_cipher = None
 
 spec_root = os.path.abspath(SPECPATH)
-icon_path = os.path.join(spec_root, 'SFF.ico')
+icon_path = os.path.join(spec_root, 'NeoMidra.ico')
 
 def get_win10toast_data():
     try:
@@ -47,10 +47,10 @@ dlc_resources_dir = os.path.join(spec_root, 'sff', 'dlc_unlockers', 'resources')
 if os.path.exists(dlc_resources_dir):
     datas.append((dlc_resources_dir, 'sff/dlc_unlockers/resources'))
 
-if os.path.exists(os.path.join(spec_root, 'SFF.png')):
-    datas.append(('SFF.png', '.'))
-if os.path.exists(os.path.join(spec_root, 'SFF.ico')):
-    datas.append(('SFF.ico', '.'))
+if os.path.exists(os.path.join(spec_root, 'NeoMidra.png')):
+    datas.append(('NeoMidra.png', '.'))
+if os.path.exists(os.path.join(spec_root, 'NeoMidra.ico')):
+    datas.append(('NeoMidra.ico', '.'))
 gui_resources = os.path.join(spec_root, 'sff', 'gui', 'resources')
 if os.path.exists(gui_resources):
     datas.append((gui_resources, 'sff/gui/resources'))
@@ -220,7 +220,7 @@ exe = EXE(
     pyz,
     a.scripts,
     exclude_binaries=True,
-    name='SteaMidra_GUI',
+    name='NeoMidra_GUI',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -242,5 +242,5 @@ coll = COLLECT(
     strip=False,
     upx=False,
     upx_exclude=[],
-    name='SteaMidra_GUI',
+    name='NeoMidra_GUI',
 )
