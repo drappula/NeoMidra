@@ -94,8 +94,12 @@ window.Store = (function() {
         var toggleNsfwBtn = document.getElementById('store-toggle-nsfw');
         if (toggleNsfwBtn) {
             toggleNsfwBtn.addEventListener('click', function() {
-                _blockNsfw = !_blockNsfw;
-                this.classList.toggle('active', _blockNsfw);
+                // Active now means "show 18+ games" — the stored setting is
+                // still expressed as a block flag for older installs.
+                var show = !this.classList.contains('active');
+                this.classList.toggle('active', show);
+                this.setAttribute('aria-pressed', show ? 'true' : 'false');
+                _blockNsfw = !show;
                 Bridge.call('set_setting', 'store_block_nsfw', _blockNsfw ? 'True' : 'False');
                 _fetchGames();
             });
@@ -370,7 +374,11 @@ window.Store = (function() {
         Bridge.callWithCallback('get_setting', 'store_block_nsfw', function(val) {
             _blockNsfw = (val !== 'False');
             var btn = document.getElementById('store-toggle-nsfw');
-            if (btn) btn.classList.toggle('active', _blockNsfw);
+            if (btn) {
+                var show = !_blockNsfw;
+                btn.classList.toggle('active', show);
+                btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+            }
             done();
         });
     }

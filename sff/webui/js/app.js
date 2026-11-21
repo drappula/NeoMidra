@@ -3433,19 +3433,32 @@ window.App = (function() {
         var achievementBreaking = ['crack', 'steamstub_crack', 'steam_auto'];
         if (achievementBreaking.indexOf(action) !== -1) {
             if (action === 'crack') {
-                // Show emulator platform picker
-                var platformChoice = window.confirm(
-                    'Select emulator platform:\n\n' +
-                    'Click OK for Windows (gbe_fork — steam_api.dll / .exe games)\n' +
-                    'Click Cancel for Linux (gbe_fork_linux — libsteam_api.so / native games)'
-                );
-                var linuxNative = !platformChoice;
-                Bridge.call('fix_game', JSON.stringify({
-                    app_id: String(appId || ''),
-                    game_path: '',
-                    emu_mode: 'regular',
-                    linux_native: linuxNative
-                }));
+                // Platform is detected automatically; no OK/Cancel puzzle.
+                Bridge.callSync('get_platform', function(platform) {
+                    var linuxNative = platform === 'linux';
+                    function apply() {
+                        Bridge.call('fix_game', JSON.stringify({
+                            app_id: String(appId || ''),
+                            game_path: '',
+                            emu_mode: 'regular',
+                            linux_native: linuxNative
+                        }));
+                    }
+                    Bridge.callWithCallback('get_setting', 'warn_before_breaking_achievements', function(val) {
+                        var skipWarn = (val === 'False' || val === 'false' || val === '0');
+                        if (skipWarn) {
+                            apply();
+                            return;
+                        }
+                        if (window.confirm(
+                            'Apply Goldberg Emulator?\n\n'
+                            + 'This replaces the game\'s Steam API with an emulator. '
+                            + 'Achievements and cloud saves will stop working for this game. '
+                            + 'The right build for your platform is selected automatically.\n\n'
+                            + 'Continue?'
+                        )) apply();
+                    });
+                });
                 return;
             }
             Bridge.callWithCallback('get_setting', 'warn_before_breaking_achievements', function(val) {

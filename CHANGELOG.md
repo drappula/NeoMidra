@@ -10,6 +10,7 @@
 - Decluttered Home: secondary tools now live in a collapsed "More tools" section, troubleshooting is a one-line disclosure, and the live log is hidden until toggled. Primary actions are compact rows instead of large cards; no features were removed.
 - Home game selection opens a searchable menu with cover art and a Select folder entry; the separate Steam/outside toggle and the extra folder button are gone. Goldberg Emulator now shows an applied state and reverts with a confirmation; Auto Update Games was removed from Home.
 - Decluttered Store and Fix Game: maintenance actions sit behind a Tools menu, and identity/advanced Fix Game settings are collapsed by default. Glyph icons were replaced with SVGs.
+- Store's NSFW toggle now uses an SVG of the 🔞 sign: enabled shows adult games, disabled greys it out. Goldberg Emulator no longer asks which platform to use — it detects the platform and shows one generic warning instead.
 
 ### Added
 

@@ -4,13 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NeoMidra</title>
-    <link rel="stylesheet" href="css/main.css?v=682d">
-    <link rel="stylesheet" href="css/tutorial.css?v=682d">
-    <link rel="stylesheet" href="css/themes.css?v=682d">
-    <link rel="stylesheet" href="css/cards.css?v=682d">
-    <link rel="stylesheet" href="css/animations.css?v=682d">
-    <link rel="stylesheet" href="css/premium.css?v=682d">
-    <link rel="stylesheet" href="css/modern.css?v=682d">
+    <link rel="stylesheet" href="css/main.css?v=687d">
+    <link rel="stylesheet" href="css/tutorial.css?v=687d">
+    <link rel="stylesheet" href="css/themes.css?v=687d">
+    <link rel="stylesheet" href="css/cards.css?v=687d">
+    <link rel="stylesheet" href="css/animations.css?v=687d">
+    <link rel="stylesheet" href="css/premium.css?v=687d">
+    <link rel="stylesheet" href="css/modern.css?v=687d">
     <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
 </head>
 <body>
@@ -541,7 +541,7 @@ start YourGame-Shipping.exe</pre>
                         <button id="view-grid" class="btn btn-icon active" data-tooltip="Grid view with cover images"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>
                         <button id="view-list" class="btn btn-icon" data-tooltip="Compact list view"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></button>
                         <button id="store-toggle-images" class="btn btn-icon" data-tooltip="Toggle game cover images (hide/show)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></button>
-                        <button id="store-toggle-nsfw" class="btn btn-icon active" data-tooltip="Toggle NSFW content visibility"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19M14.12 14.12a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>
+                        <button id="store-toggle-nsfw" class="btn btn-icon nsfw-toggle" type="button" data-tooltip="Show 18+ games" aria-label="Show 18+ games" aria-pressed="false"><svg class="nsfw-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#d32f2f"/><text x="12" y="15.9" text-anchor="middle" font-family="Arial, sans-serif" font-size="10.5" font-weight="800" fill="#fff">18</text><line x1="4.6" y1="19.4" x2="19.4" y2="4.6" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/></svg></button>
                     </div>
                 </div>
             </div>
@@ -2399,20 +2399,20 @@ fi</pre>Save the file, then reopen Konsole.</li>
     <!-- Log panel removed — Logs button opens native GlobalLogWindow via bridge -->
 
     <!-- Scripts -->
-    <script src="js/bridge.js?v=682d"></script>
-    <script src="js/components.js?v=682d"></script>
-    <script src="js/tooltips.js?v=682d"></script>
+    <script src="js/bridge.js?v=687d"></script>
+    <script src="js/components.js?v=687d"></script>
+    <script src="js/tooltips.js?v=687d"></script>
     <script src="js/i18n.js"></script>
-    <script src="js/app.js?v=682d"></script>
-    <script src="js/store.js?v=682d"></script>
-    <script src="js/library.js?v=682d"></script>
-    <script src="js/downloads.js?v=682d"></script>
-    <script src="js/fixgame.js?v=682d"></script>
-    <script src="js/cloudsaves.js?v=682d"></script>
-    <script src="js/settings.js?v=682d"></script>
-    <script src="js/bulk_import.js?v=682d"></script>
-    <script src="js/dlc_check.js?v=682d"></script>
-    <script src="js/tutorial.js?v=682d"></script>
+    <script src="js/app.js?v=687d"></script>
+    <script src="js/store.js?v=687d"></script>
+    <script src="js/library.js?v=687d"></script>
+    <script src="js/downloads.js?v=687d"></script>
+    <script src="js/fixgame.js?v=687d"></script>
+    <script src="js/cloudsaves.js?v=687d"></script>
+    <script src="js/settings.js?v=687d"></script>
+    <script src="js/bulk_import.js?v=687d"></script>
+    <script src="js/dlc_check.js?v=687d"></script>
+    <script src="js/tutorial.js?v=687d"></script>
     <div id="confirm-dialog" class="modal hidden">
         <div class="modal-overlay"></div>
         <div class="modal-content" style="max-width:400px;">
