@@ -193,3 +193,144 @@ input[type="search"] {
   .page.active { animation: none; }
   .btn:not(:disabled):active { transform: none; }
 }
+
+/* ── Declutter: one obvious path, everything else on demand ────── */
+
+#page-home .page-header { padding-right: 190px; }
+#home-log-toggle {
+  position: absolute;
+  top: -2px;
+  right: 96px;
+  min-height: 30px;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding-inline: 10px;
+  opacity: .72;
+}
+#home-log-toggle.active { opacity: 1; }
+
+/* The compact action list must not resurrect the other platform's tools. */
+body.platform-win32 #page-home .platform-linux,
+body.platform-linux #page-home .platform-win { display: none !important; }
+
+#home-toggle-ui {
+  min-height: 28px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--fg);
+  opacity: .48;
+  font-size: 11px;
+}
+#home-toggle-ui:hover { opacity: .95; background: transparent; }
+
+.home-layout .home-log { display: none; }
+.home-layout.log-open .home-log { display: flex; }
+#page-home .home-layout.log-open .page-header { padding-right: 0 !important; }
+.home-layout.log-open .home-quick-row { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+
+/* Collapsed troubleshooting is one quiet row, not a wall of text. */
+.hint-collapsed-label { display: none; }
+.hint-banner.collapsed {
+  align-items: center;
+  gap: 10px;
+  padding: 9px 13px;
+  border-color: var(--border);
+  background: color-mix(in srgb, var(--card-bg) 80%, transparent);
+}
+.hint-banner.collapsed .hint-icon { width: 16px; height: 16px; }
+.hint-banner.collapsed .hint-collapsed-label {
+  display: block;
+  flex: 1;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -.005em;
+  color: var(--fg);
+}
+
+/* Status captions mix with the theme foreground so they stay legible on
+   both light and dark palettes. */
+.action-desc.safe-achievements {
+  color: color-mix(in srgb, #22c55e 60%, var(--fg));
+}
+.action-desc.warn-achievements {
+  color: color-mix(in srgb, #d28b00 65%, var(--fg));
+}
+
+.more-tools { margin-top: 4px; }
+.more-tools > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 14px 2px 12px;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+  list-style: none;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--fg);
+}
+.more-tools > summary::-webkit-details-marker { display: none; }
+.more-tools > summary::after {
+  content: '+';
+  margin-left: auto;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--accent);
+}
+.more-tools[open] > summary::after { content: '\2013'; }
+.more-tools > summary small {
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: .58;
+}
+.more-tools[open] > summary { margin-bottom: 18px; }
+.more-tools > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Dense action lists replace the oversized icon-grid on Home. */
+#page-home .action-grid,
+#page-home .home-quick-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+#page-home .home-quick-row { margin-bottom: 16px; }
+#page-home .action-card,
+#page-home .home-quick-row .action-card {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  flex: initial;
+  min-height: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  text-align: left;
+}
+#page-home .action-icon,
+#page-home .home-quick-row .action-card .action-icon {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  background: none;
+  border-radius: 0;
+  color: var(--accent);
+}
+#page-home .action-icon svg { width: 18px; height: 18px; }
+#page-home .action-title { flex: 1; font-size: 12.5px; }
+#page-home .action-desc {
+  display: block;
+  width: 100%;
+  margin-left: 28px;
+  margin-top: -3px;
+  font-size: 11px;
+}

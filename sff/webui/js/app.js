@@ -71,6 +71,7 @@ window.App = (function() {
         _initLogPanel();
         _initEacGuideButton();
         _initHintToggle();
+        _initHomeLogToggle();
         _initGlobalListeners();
         Bridge.on('lc_version_checked', _onLcVersionChecked);
         _initDepotEdit();
@@ -442,6 +443,17 @@ window.App = (function() {
         if (!banner || !btn) return;
         btn.addEventListener('click', function() {
             banner.classList.toggle('collapsed');
+        });
+    }
+
+    function _initHomeLogToggle() {
+        var btn = document.getElementById('home-log-toggle');
+        var layout = document.querySelector('.home-layout');
+        if (!btn || !layout) return;
+        btn.addEventListener('click', function() {
+            var open = layout.classList.toggle('log-open');
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            btn.classList.toggle('active', open);
         });
     }
 

@@ -7,6 +7,7 @@
 - Renamed the app to NeoMidra. UI, docs, installer, executables and release assets use the new name; the `sff` package, saved Lua and Steam-side files are unchanged. Existing SteaMidra installs are not migrated — install NeoMidra fresh and copy `settings.bin` across.
 - New Gold theme: warm charcoal surfaces with gold accents across the web UI, Qt chrome and title bar. New installs start on it; existing picks are kept.
 - Modernized the web UI with a tighter type hierarchy, calmer cards and inputs, consistent radii and subtle motion. Accent tints now follow the active theme instead of the old hardcoded blue.
+- Decluttered Home: secondary tools now live in a collapsed "More tools" section, troubleshooting is a one-line disclosure, and the live log is hidden until toggled. Primary actions are compact rows instead of large cards; no features were removed.
 
 ### Added
 
