@@ -1,0 +1,195 @@
+/* NeoMidra - Steam game setup and manifest tool
+ * Copyright (c) 2025-2026 Midrag (https://github.com/Midrags)
+ *
+ * This file is part of NeoMidra.
+ *
+ * NeoMidra is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * NeoMidra is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with NeoMidra.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/* Modern layer: typographic hierarchy, calm surfaces, one radius scale and
+   motion that respects the system setting. Loaded after premium.css. */
+
+:root {
+  --ui-font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --ui-display: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --ui-radius: 14px;
+  --ui-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 10px 28px rgba(0, 0, 0, .10);
+}
+
+body {
+  font-family: var(--ui-font);
+  font-size: 14px;
+  line-height: 1.55;
+  font-optical-sizing: auto;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--ui-display);
+  letter-spacing: -.028em;
+  line-height: 1.18;
+}
+
+/* ── Sidebar ─────────────────────────────────────────── */
+
+@media (min-width: 821px) {
+  .sidebar { width: 214px; min-width: 214px; }
+  .content { margin-left: 214px; padding: 28px 34px 56px; }
+}
+
+.sidebar-logo { padding: 18px 16px; }
+.sidebar-icon { width: 36px; height: 36px; border-radius: 10px; }
+.sidebar-title { font-family: var(--ui-display); font-size: 17px; letter-spacing: -.03em; }
+
+.sidebar-nav { padding-top: 12px; }
+.nav-item {
+  min-height: 40px;
+  margin: 2px 9px;
+  padding: 9px 12px;
+  width: calc(100% - 18px);
+  gap: 12px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  letter-spacing: -.005em;
+}
+.nav-item:hover { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.nav-item.active {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.nav-item.active::before { display: none; }
+.nav-separator { margin: 10px 18px; }
+.sidebar-bottom { padding: 10px 0 12px; }
+
+/* ── Pages ───────────────────────────────────────────── */
+
+.page-header { margin-bottom: 26px; padding-bottom: 18px; }
+.page-header h1 { font-size: 25px; font-weight: 750; letter-spacing: -.035em; }
+.page-subtitle { font-size: 13.5px; opacity: .62; }
+.section-title { font-size: 11px; opacity: .58; letter-spacing: .12em; }
+
+/* ── Surfaces ────────────────────────────────────────── */
+
+.action-card,
+.tool-card,
+.settings-index,
+.theme-preview-window,
+.store-card {
+  border-radius: var(--ui-radius);
+  background: color-mix(in srgb, var(--card-bg) 92%, transparent);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .05);
+}
+.action-card {
+  padding: 20px 16px;
+  border-color: color-mix(in srgb, var(--border) 80%, transparent);
+}
+.action-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 6%, var(--card-bg));
+  box-shadow: var(--ui-shadow);
+}
+.action-card::before { display: none; }
+.action-icon {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-radius: 11px;
+  color: var(--accent);
+}
+.action-title { font-size: 13.5px; letter-spacing: -.01em; }
+.action-desc { font-size: 11.5px; opacity: .58; }
+.home-quick-row .action-card { min-height: 72px; }
+
+/* FAQ / notice reads as guidance, not an alarm. */
+.hint-banner {
+  padding: 16px 18px;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+  border-radius: var(--ui-radius);
+  background: color-mix(in srgb, var(--accent) 7%, var(--card-bg));
+  font-size: 13px;
+  line-height: 1.65;
+}
+.hint-banner .hint-icon { color: var(--accent); }
+
+/* ── Controls ────────────────────────────────────────── */
+
+.btn {
+  min-height: 38px;
+  border-radius: 10px;
+  font-weight: 600;
+  letter-spacing: -.005em;
+  transition: background .16s ease, border-color .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+.btn:not(:disabled):active { transform: translateY(1px); }
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-fg, #fff);
+  border-color: var(--accent);
+}
+.btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 86%, var(--fg));
+  opacity: 1;
+}
+
+input[type="text"], input[type="password"], input[type="number"], input[type="search"], select {
+  min-height: 38px;
+  border-radius: 10px;
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+input:focus, select:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+.input-group label { font-size: 12.5px; opacity: .72; }
+
+/* QtWebEngine paints search fields with a native white surface otherwise. */
+input[type="search"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: var(--input-bg, var(--card-bg));
+  color: var(--fg);
+}
+#theme-search {
+  background-color: var(--input-bg, var(--card-bg));
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+/* ── Live log ────────────────────────────────────────── */
+
+.home-log {
+  width: 286px;
+  border-radius: var(--ui-radius);
+  box-shadow: var(--ui-shadow);
+}
+.home-log-header { padding: 11px 14px; }
+.home-log-title { opacity: .72; letter-spacing: .1em; }
+.home-log-content {
+  font-size: 10.5px;
+  line-height: 1.6;
+  background: color-mix(in srgb, var(--bg) 88%, var(--card-bg));
+}
+.home-log-content .log-line { padding: 1px 3px; }
+.log-line.log-debug { opacity: .72; }
+
+/* ── Motion ──────────────────────────────────────────── */
+
+.page.active { animation: ui-page-in .22s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes ui-page-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page.active { animation: none; }
+  .btn:not(:disabled):active { transform: none; }
+}

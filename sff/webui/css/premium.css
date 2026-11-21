@@ -14,10 +14,10 @@ body::before {
   position: fixed;
   inset: 0;
   background:
-    radial-gradient(ellipse 80% 60% at 10% 10%, rgba(74, 158, 255, 0.05) 0%, transparent 55%),
-    radial-gradient(ellipse 70% 50% at 90% 90%, rgba(140, 100, 255, 0.04) 0%, transparent 50%),
-    radial-gradient(ellipse 50% 40% at 85% 15%, rgba(255, 120, 80, 0.03) 0%, transparent 45%),
-    radial-gradient(ellipse 40% 30% at 15% 85%, rgba(80, 200, 150, 0.025) 0%, transparent 40%);
+    radial-gradient(ellipse 80% 60% at 10% 10%, color-mix(in srgb, var(--accent) 5%, transparent) 0%, transparent 55%),
+    radial-gradient(ellipse 70% 50% at 90% 90%, color-mix(in srgb, var(--accent) 4%, transparent) 0%, transparent 50%),
+    radial-gradient(ellipse 50% 40% at 85% 15%, color-mix(in srgb, var(--accent) 3%, transparent) 0%, transparent 45%),
+    radial-gradient(ellipse 40% 30% at 15% 85%, color-mix(in srgb, var(--accent) 2.5%, transparent) 0%, transparent 40%);
   pointer-events: none;
   z-index: 0;
 }
@@ -91,7 +91,7 @@ h3 { font-size: 15px; font-weight: 600; }
   border-radius: 14px;
   border: 1px solid transparent;
   transition: all 0.25s ease;
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--card-bg) 60%, transparent);
   position: relative;
 }
 
@@ -102,14 +102,14 @@ h3 { font-size: 15px; font-weight: 600; }
   left: 0;
   width: 0;
   height: 100%;
-  background: linear-gradient(90deg, rgba(74, 158, 255, 0.1), rgba(74, 158, 255, 0.05));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 10%, transparent), color-mix(in srgb, var(--accent) 5%, transparent));
   transition: width 0.3s ease;
   border-radius: 14px 0 0 14px;
 }
 
 .action-card:hover {
-  background: rgba(74, 158, 255, 0.06);
-  border-color: rgba(74, 158, 255, 0.2);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
 .action-card:hover::before {
@@ -144,7 +144,7 @@ h3 { font-size: 15px; font-weight: 600; }
 }
 
 .action-card:hover .action-icon svg {
-  stroke: #fff;
+  stroke: var(--accent);
 }
 
 .action-title {
@@ -187,7 +187,7 @@ h3 { font-size: 15px; font-weight: 600; }
   padding: 20px 16px;
   border-radius: 14px;
   border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--card-bg) 60%, transparent);
   position: relative;
   overflow: hidden;
   transition: all 0.25s ease;
@@ -201,14 +201,14 @@ h3 { font-size: 15px; font-weight: 600; }
   left: 0;
   width: 0;
   height: 100%;
-  background: linear-gradient(90deg, rgba(74, 158, 255, 0.08), transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 8%, transparent), transparent);
   transition: width 0.3s ease;
   border-radius: 14px 0 0 14px;
 }
 
 .action-card:hover {
-  background: rgba(74, 158, 255, 0.06);
-  border-color: rgba(74, 158, 255, 0.2);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
 .action-card:hover::before {
@@ -242,7 +242,7 @@ h3 { font-size: 15px; font-weight: 600; }
 }
 
 .action-card:hover .action-icon svg {
-  stroke: #fff;
+  stroke: var(--accent);
 }
 
 .action-title {
@@ -313,8 +313,8 @@ h3 { font-size: 15px; font-weight: 600; }
 
 .game-card:hover {
   transform: translateY(-4px) scale(1.02);
-  box-shadow: 0 8px 28px rgba(74, 158, 255, 0.18);
-  border-color: rgba(74, 158, 255, 0.3);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
 }
 .game-card:focus-visible,
 .game-list-item:focus-visible {
@@ -370,7 +370,7 @@ h3 { font-size: 15px; font-weight: 600; }
   padding: 14px 18px;
   border-radius: 14px;
   border: 1px solid transparent;
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--card-bg) 60%, transparent);
   position: relative;
   transition: all 0.25s ease;
 }
@@ -382,14 +382,14 @@ h3 { font-size: 15px; font-weight: 600; }
   left: 0;
   width: 0;
   height: 100%;
-  background: linear-gradient(90deg, rgba(74, 158, 255, 0.1), transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 10%, transparent), transparent);
   transition: width 0.3s ease;
   border-radius: 14px 0 0 14px;
 }
 
 .game-list-item:hover {
-  background: rgba(74, 158, 255, 0.06);
-  border-color: rgba(74, 158, 255, 0.2);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
 .game-list-item:hover::before {
@@ -435,13 +435,13 @@ h3 { font-size: 15px; font-weight: 600; }
   background: var(--accent);
   color: var(--accent-fg, #fff);
   border-color: var(--accent);
-  box-shadow: 0 4px 16px rgba(74, 158, 255, 0.2);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
 .btn-primary:hover {
   opacity: 0.88;
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(74, 158, 255, 0.3);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 /* ── Inputs ─────────────────────────────── */
@@ -458,7 +458,7 @@ select {
 
 input:focus, select:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(74, 158, 255, 0.1);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
 .input-group {
@@ -499,15 +499,15 @@ input:focus, select:focus {
 .connect-banner {
   border-radius: 16px;
   padding: 28px;
-  border: 1px solid rgba(74, 158, 255, 0.15);
-  background: rgba(74, 158, 255, 0.04);
+  border: 1px solid color-mix(in srgb, var(--accent) 15%, transparent);
+  background: color-mix(in srgb, var(--accent) 4%, transparent);
   margin-bottom: 24px;
 }
 
 .view-toggle {
   display: flex;
   gap: 4px;
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--card-bg) 60%, transparent);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 4px;
@@ -588,7 +588,7 @@ input:focus, select:focus {
 }
 
 .theme-swatch.active {
-  box-shadow: 0 0 16px rgba(74, 158, 255, 0.25);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
 /* ── Data Tables — Minimal ─────────────────────── */
@@ -618,13 +618,13 @@ input:focus, select:focus {
 }
 
 .data-table tr:hover td {
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--card-bg) 60%, transparent);
 }
 
 /* ── Log Output ─────────────────────────────── */
 
 .log-output {
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--card-bg) 60%, transparent);
   border: 1px solid var(--border);
   border-radius: 12px;
 }
@@ -804,7 +804,7 @@ select:focus-visible,
   padding: 10px 12px;
   border: 1px solid transparent;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.022);
+  background: color-mix(in srgb, var(--card-bg) 60%, transparent);
 }
 
 .settings-main .checkbox-option:hover {
@@ -831,7 +831,7 @@ select:focus-visible,
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.022);
+  background: color-mix(in srgb, var(--card-bg) 60%, transparent);
 }
 
 .theme-current-preview {
@@ -1196,7 +1196,7 @@ select:focus-visible,
   padding: 14px 16px;
   border-radius: 12px;
   border: 1px solid transparent;
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--card-bg) 60%, transparent);
   position: relative;
   overflow: hidden;
   transition: all 0.25s ease;
@@ -1211,7 +1211,7 @@ select:focus-visible,
   left: 0;
   width: var(--dl-progress, 0%);
   height: 100%;
-  background: linear-gradient(90deg, rgba(74, 158, 255, 0.22), rgba(74, 158, 255, 0.10));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 10%, transparent));
   transition: width 0.3s ease;
   border-radius: 12px 0 0 12px;
   pointer-events: none;
@@ -1223,8 +1223,8 @@ select:focus-visible,
 }
 
 .download-item:hover {
-  background: rgba(74, 158, 255, 0.06);
-  border-color: rgba(74, 158, 255, 0.2);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
 .download-item-name {
@@ -1263,13 +1263,13 @@ select:focus-visible,
   padding: 12px 16px;
   border-radius: 12px;
   border: 1px solid transparent;
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--card-bg) 60%, transparent);
   transition: all 0.2s ease;
 }
 
 .library-option:hover {
-  background: rgba(74, 158, 255, 0.06);
-  border-color: rgba(74, 158, 255, 0.2);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
 .library-controls {
@@ -1464,7 +1464,7 @@ select:focus-visible,
     text-transform: uppercase;
 }
 .queue-badge-queued { background: rgba(255,255,255,0.12); }
-.queue-badge-downloading { background: rgba(74,158,255,0.25); }
+.queue-badge-downloading { background: color-mix(in srgb, var(--accent) 25%, transparent); }
 .queue-badge-done { background: rgba(40,167,69,0.25); }
 .queue-badge-failed { background: rgba(220,53,69,0.25); }
 .queue-badge-paused { background: rgba(224,160,48,0.25); }

@@ -370,7 +370,6 @@ a:hover { text-decoration: underline; }
     padding: 12px 14px;
     margin: 0 0 16px 0;
     border: 1px solid rgba(240, 192, 64, 0.45);
-    border-left: 3px solid #f0c040;
     border-radius: 6px;
     background: rgba(240, 192, 64, 0.08);
     font-size: 13px;
@@ -1731,13 +1730,13 @@ input:focus, select:focus {
 }
 
 .info-callout {
-    background: var(--surface2, rgba(255,255,255,0.05));
-    border-left: 3px solid var(--accent, #4fa3e0);
-    border-radius: 6px;
+    background: color-mix(in srgb, var(--accent) 7%, var(--card-bg));
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+    border-radius: 8px;
     padding: 10px 14px;
     margin-bottom: 16px;
     font-size: 0.85rem;
-    color: var(--text-muted, rgba(255,255,255,0.7));
+    color: var(--fg);
     line-height: 1.5;
 }
 
