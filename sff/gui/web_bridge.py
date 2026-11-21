@@ -1503,6 +1503,19 @@ class WebBridge(QObject):
     @pyqtSlot(str)
     def revert_game(self, game_path):
         return _bridge_revert_game(self, game_path)
+    @pyqtSlot(str, result=bool)
+    def goldberg_status(self, app_id):
+        """True when Goldberg's own .bak files mark an applied emulator."""
+        acf = self._resolve_acf(app_id)
+        if acf is None or not acf.path.exists():
+            return False
+        try:
+            for name in ("steam_api.dll", "steam_api64.dll", "steam_api.so", "steam_api64.so"):
+                if (acf.path / (name + ".bak")).exists():
+                    return True
+        except Exception as e:
+            logger.warning("goldberg_status failed for %s: %s", app_id, e)
+        return False
     @pyqtSlot(str)
     def generate_gbe_token(self, config_json):
         return _bridge_generate_gbe_token(self, config_json)

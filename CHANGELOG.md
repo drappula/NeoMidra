@@ -8,6 +8,8 @@
 - New Gold theme: warm charcoal surfaces with gold accents across the web UI, Qt chrome and title bar. New installs start on it; existing picks are kept.
 - Modernized the web UI with a tighter type hierarchy, calmer cards and inputs, consistent radii and subtle motion. Accent tints now follow the active theme instead of the old hardcoded blue.
 - Decluttered Home: secondary tools now live in a collapsed "More tools" section, troubleshooting is a one-line disclosure, and the live log is hidden until toggled. Primary actions are compact rows instead of large cards; no features were removed.
+- Home game selection opens a searchable menu with cover art and a Select folder entry; the separate Steam/outside toggle and the extra folder button are gone. Goldberg Emulator now shows an applied state and reverts with a confirmation; Auto Update Games was removed from Home.
+- Decluttered Store and Fix Game: maintenance actions sit behind a Tools menu, and identity/advanced Fix Game settings are collapsed by default. Glyph icons were replaced with SVGs.
 
 ### Added
 

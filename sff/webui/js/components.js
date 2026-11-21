@@ -552,7 +552,8 @@ window.Components = (function() {
         if (idx >= 0 && this._select.options[idx] && this._select.options[idx].value) {
             this._display.textContent = this._select.options[idx].textContent;
         } else {
-            this._display.textContent = '-- Select a game --';
+            var placeholder = this._select.options[0];
+            this._display.textContent = placeholder ? placeholder.textContent : '-- Select a game --';
         }
     };
 

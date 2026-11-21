@@ -4,13 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NeoMidra</title>
-    <link rel="stylesheet" href="css/main.css?v=676d">
-    <link rel="stylesheet" href="css/tutorial.css?v=676d">
-    <link rel="stylesheet" href="css/themes.css?v=676d">
-    <link rel="stylesheet" href="css/cards.css?v=676d">
-    <link rel="stylesheet" href="css/animations.css?v=676d">
-    <link rel="stylesheet" href="css/premium.css?v=676d">
-    <link rel="stylesheet" href="css/modern.css?v=676d">
+    <link rel="stylesheet" href="css/main.css?v=682d">
+    <link rel="stylesheet" href="css/tutorial.css?v=682d">
+    <link rel="stylesheet" href="css/themes.css?v=682d">
+    <link rel="stylesheet" href="css/cards.css?v=682d">
+    <link rel="stylesheet" href="css/animations.css?v=682d">
+    <link rel="stylesheet" href="css/premium.css?v=682d">
+    <link rel="stylesheet" href="css/modern.css?v=682d">
     <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
 </head>
 <body>
@@ -126,42 +126,49 @@
                 </button>
             </div>
 
-            <div class="section-group">
+            <div class="section-group game-picker-section">
                 <h2 class="section-title">Select Game</h2>
-                <input type="text" id="home-game-search" class="home-game-search" placeholder="Filter games..." autocomplete="off" aria-label="Search and filter games" role="combobox" aria-expanded="false" aria-controls="home-game-select-ui">
-
-
-                <div class="game-source-row">
-                    <label class="game-source-label">
-                        <input type="radio" id="game-source-steam" name="game-source" checked>
-                        <span>Steam games</span>
-                    </label>
-                    <label class="game-source-label">
-                        <input type="radio" id="game-source-outside" name="game-source">
-                        <span>Games outside of Steam</span>
-                    </label>
-                </div>
-                <div id="steam-mode-row" class="input-group" style="max-width:500px;margin-top:8px;display:flex;gap:8px;align-items:center;">
-                    <select id="home-game-select" style="display:none" data-tooltip="Select a game from your Steam libraries for quick actions" aria-label="Select a game">
-                        <option value="">-- Select a game --</option>
-                    </select>
-                    <div class="custom-select" id="home-game-select-ui" role="listbox" aria-label="Game selection list">
-                        <div class="custom-select-display">
-                            <span class="custom-select-text">-- Select a game --</span>
-                            <span class="custom-select-arrow">▾</span>
+                <div class="game-picker" id="game-picker">
+                    <div id="steam-mode-row" class="game-picker-select" style="display:flex">
+                        <select id="home-game-select" style="display:none" aria-label="Select a game">
+                            <option value="">Choose a game...</option>
+                        </select>
+                        <button id="home-game-trigger" class="game-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="game-menu">
+                            <span id="home-game-selected-icon" class="game-trigger-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><path d="M7 12h10M12 7v10"/><rect x="2" y="6" width="20" height="12" rx="5"/></svg>
+                            </span>
+                            <span class="game-trigger-copy">
+                                <span class="game-trigger-label">Game</span>
+                                <span id="home-game-selected-name" class="game-trigger-value">Choose a game...</span>
+                            </span>
+                            <svg class="game-trigger-chevron" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                        </button>
+                        <div id="game-menu" class="game-menu hidden" role="listbox" aria-label="Installed games">
+                            <div class="game-menu-search-wrap">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+                                <input id="game-menu-search" type="text" placeholder="Search games..." autocomplete="off" aria-label="Search games" role="combobox" aria-controls="game-menu-list">
+                            </div>
+                            <div id="game-menu-list" class="game-menu-list"></div>
+                            <div id="game-menu-empty" class="game-menu-empty hidden">No games match that search.</div>
+                            <button id="game-menu-folder" class="game-menu-folder" type="button">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+                                <span>Select folder<small>Use a game outside Steam</small></span>
+                            </button>
                         </div>
-                        <div class="custom-select-dropdown hidden"></div>
                     </div>
-                    <button id="home-game-refresh" class="btn" style="flex-shrink:0;" data-tooltip="Rescan installed games">↻</button>
+                    <div id="outside-mode-row" class="game-picker-folder" style="display:none">
+                        <svg class="game-folder-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+                        <input type="text" id="outside-path-display" class="outside-path-input" readonly placeholder="No folder selected" data-tooltip="Game folder path" aria-label="Selected game folder">
+                        <button id="outside-path-browse" class="btn btn-sm" data-tooltip="Choose a different folder">Change</button>
+                    </div>
+                    <button id="home-game-refresh" class="btn btn-icon game-refresh" data-tooltip="Rescan installed games" aria-label="Rescan installed games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 11-3-6.7"/><polyline points="21 3 21 9 15 9"/></svg></button>
                 </div>
-                <div id="outside-mode-row" class="outside-game-row" style="display:none;margin-top:8px">
-                    <input type="text" id="outside-path-display" class="outside-path-input" readonly placeholder="No folder selected" data-tooltip="Game folder path">
-                    <button id="outside-path-browse" class="btn" data-tooltip="Browse for game folder">Browse</button>
-                    <label class="outside-name-label" data-tooltip="Game name used for Multiplayer Fix and outside-Steam actions">Game name:
-                        <input type="text" id="outside-game-name" class="outside-name-input" placeholder="Required for Multiplayer Fix">
+                <div id="outside-details" class="outside-details" style="display:none">
+                    <label class="outside-name-label">Game name
+                        <input type="text" id="outside-game-name" class="outside-name-input" placeholder="Required for some tools" data-tooltip="Game name used for Multiplayer Fix and outside-Steam actions">
                     </label>
-                    <label class="outside-appid-label" data-tooltip="Optional — leave blank if unknown">App ID:
-                        <input type="text" id="outside-appid" class="outside-appid-input" placeholder="Optional">
+                    <label class="outside-appid-label">App ID <span class="optional-label">(optional)</span>
+                        <input type="text" id="outside-appid" class="outside-appid-input" placeholder="Leave blank if unknown">
                     </label>
                 </div>
             </div>
@@ -315,11 +322,6 @@ start YourGame-Shipping.exe</pre>
                         <span class="action-title">DLC Check</span>
                         <span class="action-desc">Check available DLCs</span>
                     </button>
-                    <button class="action-card" data-action="let_updates" data-tooltip="Toggle which games should show the Update button in Steam. Comments/uncomments setManifestid in stplug-in Lua files.">
-                        <svg class="action-icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-3-6.7"/><polyline points="21 3 21 9 15 9"/></svg>
-                        <span class="action-title">Auto Update Games</span>
-                        <span class="action-desc">Toggle Steam update prompts</span>
-                    </button>
                 </div>
             </div>
 
@@ -352,7 +354,7 @@ start YourGame-Shipping.exe</pre>
                     </button>
                 </div>
                 <div id="drop-zone" class="bulk-drop-zone hidden" data-tooltip="Drag .lua, .zip, .rar, .7z, and .manifest files here to bulk import them">
-                    <span class="bulk-drop-zone-icon" aria-hidden="true">⤓</span>
+                    <span class="bulk-drop-zone-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M5 21h14"/></svg></span>
                     <span class="bulk-drop-zone-text">Drop .lua / archive / .manifest files here</span>
                 </div>
                 <div id="aggregate-progress" class="bulk-aggregate-progress hidden">
@@ -525,16 +527,21 @@ start YourGame-Shipping.exe</pre>
                         </div>
                         <div class="custom-select-dropdown hidden"></div>
                     </div>
-                    <button id="store-update-list-btn" class="btn btn-sm" data-tooltip="Download latest game list and metadata from all sources">Update List</button>
-                    <button id="store-provider-refresh-btn" class="btn btn-sm" data-tooltip="Refresh local depot-key provider cache">Depot Keys</button>
+                <details class="store-more">
+                    <summary>Tools</summary>
+                    <div class="store-more-body">
+<button id="store-update-list-btn" class="btn btn-sm" data-tooltip="Download latest game list and metadata from all sources">Update List</button>
+<button id="store-provider-refresh-btn" class="btn btn-sm" data-tooltip="Refresh local depot-key provider cache">Depot Keys</button>
+<button id="store-disconnect-hubcap" class="btn btn-icon hidden" data-tooltip="Disconnect Hubcap — use bare Steam search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 16l4-4-4-4"/><path d="M7 8l-4 4 4 4"/><line x1="9" y1="7" x2="15" y2="17"/></svg></button>
+<button id="store-connect-hubcap" class="btn btn-icon hidden" data-tooltip="Reconnect Hubcap store"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 11-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg></button>
+                    </div>
+                </details>
                     <button id="store-select-mode" class="btn btn-sm" data-tooltip="Select multiple games to queue downloads">Select</button>
                     <div class="view-toggle">
                         <button id="view-grid" class="btn btn-icon active" data-tooltip="Grid view with cover images"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>
                         <button id="view-list" class="btn btn-icon" data-tooltip="Compact list view"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></button>
                         <button id="store-toggle-images" class="btn btn-icon" data-tooltip="Toggle game cover images (hide/show)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></button>
                         <button id="store-toggle-nsfw" class="btn btn-icon active" data-tooltip="Toggle NSFW content visibility"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19M14.12 14.12a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>
-                        <button id="store-disconnect-hubcap" class="btn btn-icon hidden" data-tooltip="Disconnect Hubcap — use bare Steam search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 16l4-4-4-4"/><path d="M7 8l-4 4 4 4"/><line x1="9" y1="7" x2="15" y2="17"/></svg></button>
-                        <button id="store-connect-hubcap" class="btn btn-icon hidden" data-tooltip="Reconnect Hubcap store"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 11-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg></button>
                     </div>
                 </div>
             </div>
@@ -681,7 +688,7 @@ start YourGame-Shipping.exe</pre>
                             <div class="custom-select-dropdown hidden"></div>
                         </div>
                         <button id="fixgame-browse" class="btn" style="flex-shrink:0;" data-tooltip="Browse for a game folder manually">Browse</button>
-                        <button id="fixgame-refresh" class="btn" style="flex-shrink:0;" data-tooltip="Rescan for installed games">↻</button>
+                        <button id="fixgame-refresh" class="btn" style="flex-shrink:0;" data-tooltip="Rescan for installed games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 11-3-6.7"/><polyline points="21 3 21 9 15 9"/></svg></button>
                     </div>
                     <div class="input-group" id="fixgame-folder-row" style="display:none;">
                         <label>Game Folder:</label>
@@ -693,7 +700,9 @@ start YourGame-Shipping.exe</pre>
                     </div>
                 </div>
 
-                <div class="fixgame-step">
+                <details class="fixgame-advanced">
+                    <summary>2. User Identity <small>optional</small></summary>
+                    <div class="fixgame-step">
                     <h2 class="section-title">2. User Identity</h2>
                     <p class="step-desc">The username and Steam ID shown in-game. Used for save data, achievements, and leaderboards. Defaults are safe to leave as-is.</p>
                     <div class="input-group">
@@ -708,8 +717,9 @@ start YourGame-Shipping.exe</pre>
                         <label style="flex-shrink:0;font-size:12px;font-weight:600;opacity:0.8;min-width:88px;">Avatar Image:</label>
                         <input type="text" id="fixgame-avatar" placeholder="Optional — .png / .jpg / .jpeg" style="flex:1;font-size:12px;" readonly data-tooltip="Profile avatar used by Goldberg Emulator in-game">
                         <button id="fixgame-avatar-browse" class="btn" style="flex-shrink:0;" data-tooltip="Pick a PNG or JPG avatar image">Browse</button>
-                    </div>
-                </div>
+                    </div>                    </div>
+                </details>
+
 
                 <div class="fixgame-step">
                     <h2 class="section-title">3. Emulator Mode</h2>
@@ -762,7 +772,9 @@ start YourGame-Shipping.exe</pre>
                     </div>
                 </div>
 
-                <div class="fixgame-step">
+                <details class="fixgame-advanced">
+                    <summary>4. Options <small>usually leave as-is</small></summary>
+                    <div class="fixgame-step">
                     <h2 class="section-title">4. Options</h2>
                     <p class="step-desc">Extra patching options applied when you click Apply Fix.</p>
                     <div class="checkbox-group">
@@ -800,8 +812,9 @@ start YourGame-Shipping.exe</pre>
                             <span>Advanced (complete)</span>
                             <span class="option-hint">Fetches DLCs, depot info, languages, and achievements. Slower but recommended for full compatibility.</span>
                         </label>
-                    </div>
-                </div>
+                    </div>                    </div>
+                </details>
+
 
                 <div class="fixgame-actions">
                     <button id="fixgame-apply" class="btn btn-primary btn-lg" data-tooltip="Apply the selected emulator and settings to the game">Apply Fix</button>
@@ -2386,20 +2399,20 @@ fi</pre>Save the file, then reopen Konsole.</li>
     <!-- Log panel removed — Logs button opens native GlobalLogWindow via bridge -->
 
     <!-- Scripts -->
-    <script src="js/bridge.js?v=676d"></script>
-    <script src="js/components.js?v=676d"></script>
-    <script src="js/tooltips.js?v=676d"></script>
+    <script src="js/bridge.js?v=682d"></script>
+    <script src="js/components.js?v=682d"></script>
+    <script src="js/tooltips.js?v=682d"></script>
     <script src="js/i18n.js"></script>
-    <script src="js/app.js?v=676d"></script>
-    <script src="js/store.js?v=676d"></script>
-    <script src="js/library.js?v=676d"></script>
-    <script src="js/downloads.js?v=676d"></script>
-    <script src="js/fixgame.js?v=676d"></script>
-    <script src="js/cloudsaves.js?v=676d"></script>
-    <script src="js/settings.js?v=676d"></script>
-    <script src="js/bulk_import.js?v=676d"></script>
-    <script src="js/dlc_check.js?v=676d"></script>
-    <script src="js/tutorial.js?v=676d"></script>
+    <script src="js/app.js?v=682d"></script>
+    <script src="js/store.js?v=682d"></script>
+    <script src="js/library.js?v=682d"></script>
+    <script src="js/downloads.js?v=682d"></script>
+    <script src="js/fixgame.js?v=682d"></script>
+    <script src="js/cloudsaves.js?v=682d"></script>
+    <script src="js/settings.js?v=682d"></script>
+    <script src="js/bulk_import.js?v=682d"></script>
+    <script src="js/dlc_check.js?v=682d"></script>
+    <script src="js/tutorial.js?v=682d"></script>
     <div id="confirm-dialog" class="modal hidden">
         <div class="modal-overlay"></div>
         <div class="modal-content" style="max-width:400px;">

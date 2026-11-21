@@ -179,6 +179,7 @@ window.Bridge = (function() {
             extract_vdf_keys: function(cb) { if (cb) cb('[]'); },
             fix_game: function() {},
             revert_game: function() {},
+            goldberg_status: function(appId, cb) { if (cb) cb(false); },
             get_fix_game_list: function(cb) { if (cb) cb('[]'); },
             get_applist_games: function(cb) { if (cb) cb('[]'); },
             browse_game_folder: function(cb) { if (cb) cb(''); },

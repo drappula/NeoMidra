@@ -10,6 +10,7 @@ window.App = (function() {
     var _platform = 'win32';
     var _platformReady = false;
     var _outsideMode = false;
+    var _goldbergApplied = false;
     var _letUpdatesHelper = null;
     var _lcVersionRefreshRequested = false;
     var _liveLogMaxLines = 100;
@@ -56,7 +57,6 @@ window.App = (function() {
 
     function init() {
         Components.initModals();
-        new Components.CustomSelect('home-game-select', 'home-game-select-ui');
         new Components.CustomSelect('fixgame-game-select', 'fixgame-game-select-ui');
         new Components.CustomSelect('store-sort', 'store-sort-ui');
         new Components.CustomSelect('setting-language', 'setting-language-ui');
@@ -71,6 +71,7 @@ window.App = (function() {
         _initLogPanel();
         _initEacGuideButton();
         _initHintToggle();
+        _initGameMenu();
         _initHomeLogToggle();
         _initGlobalListeners();
         Bridge.on('lc_version_checked', _onLcVersionChecked);
@@ -637,41 +638,192 @@ window.App = (function() {
         return value || _nameFromOutsidePath(path);
     }
 
-    function _initGlobalListeners() {
-        // Game source toggle (Steam vs outside)
-        var srcSteam   = document.getElementById('game-source-steam');
-        var srcOutside = document.getElementById('game-source-outside');
-        if (srcSteam) srcSteam.addEventListener('change', function() {
-            _outsideMode = false;
-            document.getElementById('steam-mode-row').style.display   = 'flex';
-            document.getElementById('outside-mode-row').style.display  = 'none';
-        });
-        if (srcOutside) srcOutside.addEventListener('change', function() {
-            _outsideMode = true;
-            document.getElementById('steam-mode-row').style.display   = 'none';
-            document.getElementById('outside-mode-row').style.display  = '';
-        });
+    function _setGamePickMode(outside) {
+        _outsideMode = outside;
+        var picker = document.getElementById('game-picker');
+        var steamRow = document.getElementById('steam-mode-row');
+        var outsideRow = document.getElementById('outside-mode-row');
+        var details = document.getElementById('outside-details');
+        var folderBtn = document.getElementById('game-folder-pick');
+        if (picker) picker.classList.toggle('outside', outside);
+        if (steamRow) steamRow.style.display = outside ? 'none' : 'flex';
+        if (outsideRow) outsideRow.style.display = outside ? 'flex' : 'none';
+        if (details) details.style.display = outside ? 'flex' : 'none';
+        if (folderBtn) {
+            folderBtn.classList.toggle('active', outside);
+            folderBtn.setAttribute('aria-pressed', outside ? 'true' : 'false');
+        }
+        _refreshGoldbergStatus();
+    }
 
-        // Home game search filter
-        var homeSearch = document.getElementById('home-game-search');
-        if (homeSearch) {
-            homeSearch.addEventListener('input', function() {
-                _filterGameDropdown(this.value.trim().toLowerCase());
-            });
+    function _closeGameMenu() {
+        var menu = document.getElementById('game-menu');
+        var trigger = document.getElementById('home-game-trigger');
+        if (menu) menu.classList.add('hidden');
+        if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    }
+
+    function _setSelectedGameDisplay() {
+        var select = document.getElementById('home-game-select');
+        var name = document.getElementById('home-game-selected-name');
+        var icon = document.getElementById('home-game-selected-icon');
+        if (!select || !name || !icon) return;
+        var appId = select.value;
+        if (!appId) {
+            name.textContent = 'Choose a game...';
+            icon.innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 12h10M12 7v10"/><rect x="2" y="6" width="20" height="12" rx="5"/></svg>';
+            return;
+        }
+        name.textContent = _getSelectedGameName() || appId;
+        var item = document.querySelector('#game-menu-list .game-menu-item[data-value="' + appId + '"] img');
+        var src = item ? item.src : '';
+        if (!src) {
+            var urls = Components.getCoverUrls(String(appId));
+            src = urls[0] || '';
+        }
+        var fallbackIcon = '<svg viewBox="0 0 24 24"><path d="M7 12h10M12 7v10"/><rect x="2" y="6" width="20" height="12" rx="5"/></svg>';
+        icon.innerHTML = fallbackIcon + (src
+            ? '<img src="' + Components.escapeHtml(src) + '" alt="">'
+            : '');
+    }
+
+    function _getSelectedGamePath() {
+        if (_outsideMode) {
+            var outside = document.getElementById('outside-path-display');
+            return outside ? outside.value : '';
+        }
+        var appId = _getSelectedGameId();
+        var item = appId
+            ? document.querySelector('#game-menu-list .game-menu-item[data-value="' + appId + '"]')
+            : null;
+        return item ? (item.dataset.path || '') : '';
+    }
+
+    function _refreshGoldbergStatus() {
+        var btn = document.querySelector('.action-card[data-action="crack"]');
+        if (!btn) return;
+        var title = btn.querySelector('.action-title');
+        var desc = btn.querySelector('.action-desc');
+
+        function paint(applied) {
+            _goldbergApplied = !!applied;
+            btn.classList.toggle('emu-applied', _goldbergApplied);
+            if (title) title.textContent = _goldbergApplied ? 'Goldberg Applied' : 'Apply Goldberg Emu';
+            if (desc) {
+                desc.textContent = _goldbergApplied ? 'Click to revert' : 'Breaks Steam achievements';
+                desc.className = 'action-desc ' + (_goldbergApplied ? 'safe-achievements' : 'warn-achievements');
+            }
+            btn.dataset.tooltip = _goldbergApplied
+                ? 'Goldberg Emulator is applied to this game. Click to restore the original Steam API files.'
+                : 'Replace steam_api DLLs with Goldberg Emulator. Breaks Steam achievements and cloud saves.';
         }
 
-        // Browse button — opens native folder picker via bridge
-        var browseBtn = document.getElementById('outside-path-browse');
-        if (browseBtn) browseBtn.addEventListener('click', function() {
-            Bridge.callSync('browse_game_folder', function(path) {
-                if (path) {
-                    document.getElementById('outside-path-display').value = path;
-                    var nameInp = document.getElementById('outside-game-name');
-                    if (nameInp && !nameInp.value.trim()) {
-                        nameInp.value = _nameFromOutsidePath(path);
-                    }
-                }
+        var appId = _getSelectedGameId();
+        if (_outsideMode || !appId) {
+            paint(false);
+            return;
+        }
+        Bridge.callWithCallback('goldberg_status', appId, function(applied) {
+            paint(applied);
+        });
+    }
+
+    function _chooseGameFromMenu(appId) {
+        var select = document.getElementById('home-game-select');
+        if (!select || !appId) return;
+        select.value = appId;
+        select.dispatchEvent(new Event('input', { bubbles: true }));
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        _setSelectedGameDisplay();
+        _refreshGoldbergStatus();
+        _closeGameMenu();
+    }
+
+    function _pickGameFolder() {
+        Bridge.callSync('browse_game_folder', function(path) {
+            if (!path) return;
+            var pathInp = document.getElementById('outside-path-display');
+            if (pathInp) pathInp.value = path;
+            var nameInp = document.getElementById('outside-game-name');
+            if (nameInp && !nameInp.value.trim()) {
+                nameInp.value = _nameFromOutsidePath(path);
+            }
+            var select = document.getElementById('home-game-select');
+            if (select) {
+                select.value = '';
+                select.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            var search = document.getElementById('game-menu-search');
+            if (search) {
+                search.value = '';
+                _filterGameDropdown('');
+            }
+            _setSelectedGameDisplay();
+            _closeGameMenu();
+            _setGamePickMode(true);
+        });
+    }
+
+    function _initGameMenu() {
+        var trigger = document.getElementById('home-game-trigger');
+        var menu = document.getElementById('game-menu');
+        var search = document.getElementById('game-menu-search');
+        var folderItem = document.getElementById('game-menu-folder');
+        var list = document.getElementById('game-menu-list');
+        if (!trigger || !menu || !search || !list) return;
+
+        trigger.addEventListener('click', function() {
+            if (!menu.classList.contains('hidden')) {
+                _closeGameMenu();
+                return;
+            }
+            menu.classList.remove('hidden');
+            trigger.setAttribute('aria-expanded', 'true');
+            search.focus();
+        });
+
+        search.addEventListener('input', function() {
+            _filterGameDropdown(this.value.trim().toLowerCase());
+        });
+
+        search.addEventListener('keydown', function(e) {
+            if (e.key !== 'Escape') return;
+            e.stopPropagation();
+            _closeGameMenu();
+            trigger.focus();
+        });
+
+        if (folderItem) folderItem.addEventListener('click', _pickGameFolder);
+
+        list.addEventListener('click', function(e) {
+            var item = e.target.closest('.game-menu-item');
+            if (item) _chooseGameFromMenu(item.dataset.value);
+        });
+
+        document.addEventListener('click', function(e) {
+            if (!menu.contains(e.target) && !trigger.contains(e.target)) _closeGameMenu();
+        });
+
+        _closeGameMenu();
+    }
+
+    function _initGlobalListeners() {
+        // Picking a Steam game leaves folder mode; picking a folder does the reverse.
+        var gameSelect = document.getElementById('home-game-select');
+        if (gameSelect) gameSelect.addEventListener('change', function() {
+            if (!this.value) return;
+            _setGamePickMode(false);
+            ['outside-path-display', 'outside-game-name', 'outside-appid'].forEach(function(id) {
+                var field = document.getElementById(id);
+                if (field) field.value = '';
             });
+            _setSelectedGameDisplay();
+        });
+
+        // Both folder entry points open the same native picker.
+        ['game-folder-pick', 'outside-path-browse'].forEach(function(id) {
+            var btn = document.getElementById(id);
+            if (btn) btn.addEventListener('click', _pickGameFolder);
         });
 
         // Restart Steam button
@@ -2747,13 +2899,17 @@ window.App = (function() {
     }
 
     function _filterGameDropdown(filter) {
-        var dropdown = document.querySelector('#home-game-select-ui .custom-select-dropdown');
-        if (!dropdown) return;
-        var items = dropdown.querySelectorAll('.custom-select-option');
-        items.forEach(function(item) {
-            var text = (item.textContent || '').toLowerCase();
-            item.style.display = (filter && text.indexOf(filter) === -1) ? 'none' : '';
+        var list = document.getElementById('game-menu-list');
+        var empty = document.getElementById('game-menu-empty');
+        if (!list) return;
+        var visible = 0;
+        list.querySelectorAll('.game-menu-item').forEach(function(item) {
+            var text = (item.dataset.search || item.textContent || '').toLowerCase();
+            var show = !filter || text.indexOf(filter) !== -1;
+            item.style.display = show ? '' : 'none';
+            if (show) visible++;
         });
+        if (empty) empty.classList.toggle('hidden', visible !== 0);
     }
 
     function _populateGameDropdown() {
@@ -2761,21 +2917,79 @@ window.App = (function() {
             var games;
             try { games = JSON.parse(json || '[]'); } catch(e) { games = []; }
             var select = document.getElementById('home-game-select');
+            var list = document.getElementById('game-menu-list');
             if (!select) return;
-            // Keep the placeholder option
-            select.innerHTML = '<option value="">-- Select a game --</option>';
+
+            select.innerHTML = '<option value="">Choose a game...</option>';
+            if (list) list.innerHTML = '';
+
+            var fallbackIcon = '<svg viewBox="0 0 24 24"><path d="M7 12h10M12 7v10"/><rect x="2" y="6" width="20" height="12" rx="5"/></svg>';
+
             games.forEach(function(game) {
+                var appId = String(game.app_id || '');
+                if (!appId) return;
+
                 var opt = document.createElement('option');
-                opt.value = game.app_id;
-                opt.textContent = game.name + ' (' + game.app_id + ')';
+                opt.value = appId;
+                opt.textContent = game.name + ' (' + appId + ')';
                 select.appendChild(opt);
+
+                if (!list) return;
+                var item = document.createElement('button');
+                item.type = 'button';
+                item.className = 'game-menu-item' + (appId === select.value ? ' selected' : '');
+                item.dataset.value = appId;
+                item.dataset.search = ((game.name || '') + ' ' + appId).toLowerCase();
+                item.dataset.path = game.path || '';
+                item.setAttribute('role', 'option');
+                item.setAttribute('aria-selected', appId === select.value ? 'true' : 'false');
+
+                var thumb = document.createElement('span');
+                thumb.className = 'game-menu-thumb';
+                thumb.innerHTML = fallbackIcon;
+                var img = document.createElement('img');
+                img.alt = '';
+                img.loading = 'lazy';
+                var urls = Components.getCoverUrls(appId, game.image_url || null);
+                var idx = 0;
+                function tryNext() {
+                    idx++;
+                    if (idx < urls.length) {
+                        img.onerror = tryNext;
+                        img.src = urls[idx];
+                    } else {
+                        img.onerror = null;
+                        img.remove();
+                    }
+                }
+                if (urls.length) {
+                    img.onerror = tryNext;
+                    img.src = urls[0];
+                }
+                thumb.appendChild(img);
+
+                var copy = document.createElement('span');
+                copy.className = 'game-menu-item-copy';
+                var name = document.createElement('span');
+                name.className = 'game-menu-item-name';
+                name.textContent = game.name || ('App ' + appId);
+                var id = document.createElement('span');
+                id.className = 'game-menu-item-id';
+                id.textContent = 'App ID ' + appId;
+                copy.appendChild(name);
+                copy.appendChild(id);
+
+                item.appendChild(thumb);
+                item.appendChild(copy);
+                list.appendChild(item);
             });
-            // Re-apply active search filter after dropdown rebuilds
-            var searchInp = document.getElementById('home-game-search');
-            if (searchInp && searchInp.value.trim()) {
-                var filterVal = searchInp.value.trim().toLowerCase();
-                setTimeout(function() { _filterGameDropdown(filterVal); }, 60);
+
+            var search = document.getElementById('game-menu-search');
+            if (search && search.value.trim()) {
+                _filterGameDropdown(search.value.trim().toLowerCase());
             }
+            _setSelectedGameDisplay();
+            _refreshGoldbergStatus();
         });
     }
 
@@ -3193,6 +3407,23 @@ window.App = (function() {
                 + 'Continue?';
             if (!window.confirm(mpMsg)) return;
             Bridge.call('run_game_action', appId || '', action);
+            return;
+        }
+
+        if (action === 'crack' && _goldbergApplied) {
+            var appliedPath = _getSelectedGamePath();
+            Components.showConfirm(
+                'Goldberg Emulator is applied',
+                'This restores the original Steam API files for this game. '
+                + 'Achievements and cloud saves will work again, but the emulator '
+                + 'and its generated config will be removed.\n\nRevert it now?',
+                function() {
+                    Bridge.call('revert_game', appliedPath);
+                    Components.showToast('info', 'Reverting Goldberg Emulator...');
+                    setTimeout(_refreshGoldbergStatus, 700);
+                },
+                null, 'Revert', 'Cancel'
+            );
             return;
         }
 
