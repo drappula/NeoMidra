@@ -22,7 +22,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from sff.core.storage import settings as settings_module
-from sff.migration import discover, paths, state
+from sff.migration import discover, local_data, paths, state
 
 
 class MigrationWizardTests(unittest.TestCase):
@@ -83,6 +83,38 @@ class MigrationWizardTests(unittest.TestCase):
         found = discover.discover_markers([self.root / "steamapps"])
         self.assertEqual(len(found), 1)
         self.assertEqual(found[0].apply_kind, "rename")
+
+    def test_copy_local_item_creates_parent_and_copies(self):
+        src = self.root / "old" / "gdrive_token.json"
+        src.parent.mkdir()
+        src.write_text("{}")
+        ok, _ = local_data.copy_local_item(
+            src, self.root / "new" / "gdrive_token.json", replace=False
+        )
+        self.assertTrue(ok)
+        self.assertEqual((self.root / "new" / "gdrive_token.json").read_text(), "{}")
+
+    def test_copy_local_item_skips_existing_without_replace(self):
+        src = self.root / "old" / "settings.bin"
+        src.parent.mkdir(parents=True)
+        src.write_bytes(b"old")
+        dst = self.root / "new" / "settings.bin"
+        dst.parent.mkdir(parents=True)
+        dst.write_bytes(b"new")
+        ok, msg = local_data.copy_local_item(src, dst, replace=False)
+        self.assertFalse(ok)
+        self.assertIn("exists", msg)
+        self.assertEqual(dst.read_bytes(), b"new")
+
+    def test_settings_pair_is_atomic(self):
+        self.assertEqual(
+            local_data.settings_pair_ids,
+            frozenset({"settings.bin", ".sff_encryption_key"}),
+        )
+        self.assertIn("settings.bin", local_data.LOCAL_ALLOWLIST)
+        self.assertIn(".sff_encryption_key", local_data.LOCAL_ALLOWLIST)
+        for forbidden in ("SteaMidra_GUI.exe", "Uninstall.exe", "SteaMidra.ico"):
+            self.assertNotIn(forbidden, local_data.LOCAL_ALLOWLIST)
 
 
 if __name__ == "__main__":
