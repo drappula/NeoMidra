@@ -125,6 +125,7 @@ def run(
 def write_report(results: list[Result], report_path: Path) -> None:
     lines = [
         f"NeoMidra migration report at {datetime.now().isoformat(timespec='seconds')}",
+        "Restart NeoMidra to use migrated settings.",
         "",
     ]
     for result in results:

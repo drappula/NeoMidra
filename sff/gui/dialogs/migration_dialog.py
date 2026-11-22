@@ -173,7 +173,7 @@ class MigrationDialog(QDialog):
         self.apply_finished.emit(results)
 
     def _on_finished(self, results: list[engine.Result]) -> None:
-        self._append_log("Done. See migration_report.txt.")
+        self._append_log("Done. See migration_report.txt. Restart NeoMidra to use migrated settings.")
         self._apply_btn.setText("Close")
         self._apply_btn.setEnabled(True)
         self._apply_btn.clicked.disconnect()
