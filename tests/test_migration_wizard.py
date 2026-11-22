@@ -19,10 +19,17 @@
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from sff.core.storage import settings as settings_module
-from sff.migration import discover, local_data, paths, state
+from sff.migration import (
+    discover,
+    drive_migrate,
+    local_data,
+    paths,
+    rclone_migrate,
+    state,
+)
 
 
 class MigrationWizardTests(unittest.TestCase):
@@ -105,6 +112,41 @@ class MigrationWizardTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("exists", msg)
         self.assertEqual(dst.read_bytes(), b"new")
+
+    def test_falls_back_to_copy_when_move_unsupported(self):
+        with patch("sff.migration.rclone_migrate.rclone_supports_move", return_value=False), \
+             patch("sff.migration.rclone_migrate._run") as run, \
+             patch("sff.migration.rclone_migrate._folder_stats", return_value=(3, 100)):
+            run.return_value.returncode = 0
+            ok, _ = rclone_migrate.migrate_rclone(
+                "rclone.exe", "mega:a/SteaMidraAllSaves",
+                "mega:a/NeoMidraAllSaves", delete_originals=False,
+            )
+        self.assertTrue(ok)
+        argv = run.call_args.args[0]
+        self.assertEqual(argv[1], "copy")
+        self.assertNotIn("deletefile", argv)
+
+    def test_uses_moveto_when_move_is_supported(self):
+        with patch("sff.migration.rclone_migrate.rclone_supports_move", return_value=True), \
+             patch("sff.migration.rclone_migrate._run") as run:
+            run.return_value.returncode = 0
+            rclone_migrate.migrate_rclone(
+                "rclone.exe", "mega:a/SteaMidraAllSaves",
+                "mega:a/NeoMidraAllSaves", delete_originals=False,
+            )
+        self.assertEqual(run.call_args.args[0][1], "moveto")
+
+    def test_drive_rename_is_a_single_metadata_call(self):
+        service = MagicMock()
+        def find(_service, name, _parent):
+            return {"id": "abc"} if name == "SteaMidra Backups" else None
+
+        with patch("sff.migration.drive_migrate.find_folder", side_effect=find), \
+             patch("sff.migration.drive_migrate.rename_folder") as rename:
+            ok, _ = drive_migrate.migrate_drive(service)
+        self.assertTrue(ok)
+        rename.assert_called_once_with(service, "abc", "NeoMidra Backups")
 
     def test_settings_pair_is_atomic(self):
         self.assertEqual(
