@@ -541,6 +541,13 @@ window.Settings = (function() {
             });
         }
 
+        var migrationBtn = document.getElementById('about-migration');
+        if (migrationBtn) {
+            migrationBtn.addEventListener('click', function() {
+                Bridge.call('open_migration_wizard');
+            });
+        }
+
         var providerLinks = {
             'about-link-hubcap': 'https://discord.gg/hubcapsmanifest',
             'about-link-depotbox': 'https://discord.gg/depotbox',

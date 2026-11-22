@@ -211,6 +211,11 @@ class MigrationWizardTests(unittest.TestCase):
             migration_dialog.offer_if_needed(window)
         dialog.assert_not_called()
 
+    def test_bridge_exposes_open_migration_wizard(self):
+        from sff.gui.web_bridge import WebBridge
+
+        self.assertTrue(callable(getattr(WebBridge, "open_migration_wizard", None)))
+
     def test_settings_pair_is_atomic(self):
         self.assertEqual(
             local_data.settings_pair_ids,

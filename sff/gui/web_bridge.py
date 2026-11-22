@@ -161,6 +161,7 @@ from sff.gui.bridges.misc_bridge import (
     _bridge_open_file_dialog,
     _bridge_open_folder_scan,
     _bridge_open_log_window,
+    _bridge_open_migration_wizard,
     _bridge_open_steam_install,
     _bridge_open_lua_file_dialog,
     _bridge_open_manifest_folder_dialog,
@@ -2302,6 +2303,9 @@ class WebBridge(QObject):
     @pyqtSlot()
     def open_log_window(self):
         return _bridge_open_log_window(self)
+    @pyqtSlot()
+    def open_migration_wizard(self):
+        return _bridge_open_migration_wizard(self)
     @pyqtSlot(str)
     def copy_to_clipboard(self, text):
         return _bridge_copy_to_clipboard(self, text)

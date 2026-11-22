@@ -259,6 +259,7 @@ window.Bridge = (function() {
             browse_ddmod_download_folder: function(cb) { if (cb) cb(''); },
             open_file_dialog: function(cb) { if (cb) cb(''); },
             open_log_window: function() {},
+            open_migration_wizard: function() {},
             restart_steam: function() {},
             open_steam_install: function() {},
             refresh_library: function(cb) { if (cb) cb('[]'); },

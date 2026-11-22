@@ -1061,6 +1061,39 @@ def _bridge_open_log_window(bridge):
         parent._log_window.raise_()
         parent._log_window.activateWindow()
 
+def _bridge_open_migration_wizard(bridge):
+    """Reopen the SteaMidra migration wizard from Settings."""
+    try:
+        from sff.gui.dialogs.migration_dialog import MigrationDialog, _run_discovery, _DiscoveryWorker
+
+        worker = _DiscoveryWorker()
+
+        def on_found(findings):
+            if not findings:
+                parent = bridge.parent()
+                from PyQt6.QtWidgets import QMessageBox
+                QMessageBox.information(parent, "Migration", "Nothing to migrate was found.")
+                return
+            dialog = MigrationDialog(bridge.parent())
+            dialog.set_findings(findings)
+            dialog.show()
+            parent = bridge.parent()
+            if parent is not None:
+                parent._migration_dialog = dialog
+
+        worker.finished.connect(on_found)
+        import threading
+        threading.Thread(
+            target=_run_discovery, args=(worker,),
+            name="sff-migration-discovery", daemon=True,
+        ).start()
+        parent = bridge.parent()
+        if parent is not None:
+            parent._migration_discovery = worker
+    except Exception as exc:
+        logger.warning("Could not open migration wizard: %s", exc)
+
+
 def _bridge_copy_to_clipboard(bridge, text):
     """Copy text to system clipboard via Qt (works in QWebEngine)."""
     from PyQt6.QtWidgets import QApplication
