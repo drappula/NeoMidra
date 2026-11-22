@@ -35,7 +35,6 @@ if os.path.exists(third_party_dir):
         'gbe_fork',
         'gbe_fork_tools',
         'hv',
-        'rclone',
         'steamless',
     ):
         src = os.path.join(third_party_dir, name)
@@ -122,6 +121,8 @@ def _drop_unused_bundle_files(toc):
             continue
         name = name.replace("\\", "/")
         if name == "sff/lua/fallback_depotkeys.json":
+            continue
+        if name.startswith("store_metadata/") and name.endswith(".json"):
             continue
         if name.startswith("third_party/gbe_fork/lobby_connect_"):
             continue

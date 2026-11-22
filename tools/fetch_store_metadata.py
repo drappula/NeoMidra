@@ -23,6 +23,7 @@ as an offline seed so a first launch without internet still resolves game
 names. CI runs this before the build steps; the files are gitignored.
 Stdlib only, best effort: a failed file is a warning, not a build break.
 """
+import gzip
 import json
 import sys
 import urllib.request
@@ -61,6 +62,14 @@ def _compact_ryuu_flags(data):
 TRANSFORMS = {"ryuu_flags.json": _compact_ryuu_flags}
 
 
+def _write_gz(dest: Path) -> None:
+    """Ship a compressed copy beside each plain seed for packaged builds."""
+    gz = Path(str(dest) + ".gz")
+    tmp = Path(str(gz) + ".tmp")
+    tmp.write_bytes(gzip.compress(dest.read_bytes(), mtime=0))
+    tmp.replace(gz)
+
+
 def main() -> int:
     out_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent / "store_metadata"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -69,6 +78,7 @@ def main() -> int:
         dest = out_dir / name
         if dest.exists() and dest.stat().st_size > 0:
             print(f"{name}: already present ({dest.stat().st_size} bytes), keeping")
+            _write_gz(dest)
             continue
         for url in urls:
             try:
@@ -81,6 +91,7 @@ def main() -> int:
                 tmp = dest.with_suffix(".tmp")
                 tmp.write_bytes(data)
                 tmp.replace(dest)
+                _write_gz(dest)
                 print(f"{name}: {len(data)} bytes")
                 break
             except Exception as e:

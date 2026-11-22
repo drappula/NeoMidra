@@ -511,19 +511,21 @@ def _load_steam_applist():
         _mirror_dirs = list(_sm_dirs())
     except Exception:
         _mirror_dirs = [_mirror_dir]
+    from sff.game_list_fallback import _resolve_metadata_file as _resolve_meta
+    from sff.game_list_fallback import read_json_maybe_gz as _read_meta
 
     import concurrent.futures as _cf
 
     def _fetch_github_mirror(filename, url):
         for _md in _mirror_dirs:
-            cache_file = _md / filename
+            cache_file = _resolve_meta(_md / filename)
             try:
                 if cache_file.is_file():
                     _age = _time.time() - cache_file.stat().st_mtime
                     if _age < 21600 or _md != _mirror_dir:
                         # Bundled copies ship fresh with the release —
                         # only the writable cache enforces the 6h refresh.
-                        _payload = json.loads(cache_file.read_bytes())
+                        _payload = _read_meta(cache_file)
                         return _payload
             except Exception:
                 pass
@@ -554,13 +556,13 @@ def _load_steam_applist():
 
     _gj = None
     for _md in _mirror_dirs:
-        _candidate = _md / "games.json"
+        _candidate = _resolve_meta(_md / "games.json")
         if _candidate.is_file():
             _gj = _candidate
             break
     if _gj is not None:
         try:
-            _games_payload = json.loads(_gj.read_bytes())
+            _games_payload = _read_meta(_gj)
             _add_mirror_payload(_games_payload)
         except Exception:
             pass

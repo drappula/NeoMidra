@@ -465,7 +465,7 @@ def _bridge_get_bundled_tool_path(bridge, tool_name: str) -> str:
     """Return the absolute path to a tool executable, or empty string."""
     if tool_name == "rclone":
         from sff.cloud.rclone_binary import ensure_rclone_exe
-        p = ensure_rclone_exe()
+        p = ensure_rclone_exe(download=False)
     else:
         p = bridge._get_bundled_tool_path(tool_name)
     return str(p) if p else ""

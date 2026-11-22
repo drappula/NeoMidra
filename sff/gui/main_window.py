@@ -1405,13 +1405,10 @@ class SFFMainWindow(QMainWindow):
             rclone_exe = cfg.get('rclone_exe', '')
             remote_dest = cfg.get('remote_dest', '')
             if not rclone_exe:
-                from sff.core.utils import root_folder
-                # Use the platform-aware folder: rclone (Windows) vs rclone_linux (Linux).
-                _bundle_dir = "rclone" if _sys.platform == "win32" else "rclone_linux"
-                _bundle_name = "rclone.exe" if _sys.platform == "win32" else "rclone"
-                _bundled = root_folder() / "third_party" / _bundle_dir / _bundle_name
-                if _bundled.exists():
-                    rclone_exe = str(_bundled)
+                from sff.cloud.rclone_binary import ensure_rclone_exe
+                resolved = ensure_rclone_exe()
+                if resolved:
+                    rclone_exe = str(resolved)
             if not rclone_exe or not remote_dest:
                 return
             with ThreadPoolExecutor(max_workers=10) as ex:

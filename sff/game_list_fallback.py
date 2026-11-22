@@ -31,6 +31,7 @@ Files are expected alongside all_games.txt in the internal data folder:
    * dlc_appid.json      — DLC name metadata for DLC tools only
 """
 
+import gzip
 import json
 import re
 import logging
@@ -163,6 +164,31 @@ def _atomic_json_write(path: Path, data) -> None:
             pass
 
 
+def _resolve_metadata_file(path: Path) -> Path:
+    """Prefer a fresh plain cache file, fall back to the shipped .gz seed."""
+    if path.is_file():
+        return path
+    gz = Path(str(path) + ".gz")
+    if gz.is_file():
+        logger.debug("using compressed metadata %s", gz)
+        return gz
+    return path
+
+
+def _metadata_exists(path: Path) -> bool:
+    return _resolve_metadata_file(path).is_file()
+
+
+def read_json_maybe_gz(path: Path):
+    """Load a metadata JSON from either a plain or a gzipped file."""
+    resolved = _resolve_metadata_file(path)
+    if resolved.suffix == ".gz":
+        with gzip.open(resolved, "rt", encoding="utf-8") as f:
+            return json.load(f)
+    with resolved.open(encoding="utf-8") as f:
+        return json.load(f)
+
+
 def _normalize_games_data(data) -> dict:
     if isinstance(data, dict):
         return {str(k): v for k, v in data.items() if isinstance(v, dict)}
@@ -238,11 +264,10 @@ def _load_ryuu_flags() -> dict[str, tuple[bool, bool]]:
         return _ryuu_flags
     for directory in _iter_store_metadata_dirs():
         path = directory / "ryuu_flags.json"
-        if not path.exists():
+        if not _metadata_exists(path):
             continue
         try:
-            with path.open(encoding="utf-8") as f:
-                raw = json.load(f)
+            raw = read_json_maybe_gz(path)
             _ryuu_flags = {
                 str(appid): (bool(value[0]), bool(value[1]))
                 for appid, value in raw.items()
@@ -269,18 +294,17 @@ def _apply_ryuu_flags() -> None:
 def _load_cached_games_json() -> bool:
     global _games_cache, _games_cache_time, _loaded
     for path in [d / "games.json" for d in _iter_store_metadata_dirs()]:
-        if not path.exists():
+        if not _metadata_exists(path):
             continue
         try:
-            with path.open(encoding="utf-8") as f:
-                data = json.load(f)
+            data = read_json_maybe_gz(path)
             cleaned = _normalize_games_data(data)
             if not cleaned:
                 continue
             _games_cache = cleaned
             _apply_ryuu_flags()
             _rebuild_search_tokens()
-            _games_cache_time = path.stat().st_mtime
+            _games_cache_time = _resolve_metadata_file(path).stat().st_mtime
             _loaded = True
             logger.info("games.json loaded from cache: %d entries", len(_games_cache))
             return True
@@ -306,11 +330,10 @@ def _merge_preserving_rich(new: dict) -> dict:
     merged: dict = {}
     for path in reversed(list(_iter_store_metadata_dirs())):
         p = path / "games.json"
-        if not p.exists():
+        if not _metadata_exists(p):
             continue
         try:
-            with p.open(encoding="utf-8") as f:
-                _overlay(merged, _normalize_games_data(json.load(f)))
+            _overlay(merged, _normalize_games_data(read_json_maybe_gz(p)))
         except Exception:
             continue
     _overlay(merged, _games_cache or {})
@@ -369,11 +392,10 @@ def _load_name_source(fname: str, urls: list[str], *, force: bool, cache_dir: Pa
     path = cache_dir / fname
     cached = {}
     cached_mtime = 0.0
-    if path.exists():
+    if _metadata_exists(path):
         try:
-            with path.open(encoding="utf-8") as f:
-                cached = _normalize_name_data(json.load(f))
-            cached_mtime = path.stat().st_mtime
+            cached = _normalize_name_data(read_json_maybe_gz(path))
+            cached_mtime = _resolve_metadata_file(path).stat().st_mtime
         except Exception as cache_exc:
             logger.debug("Failed to load cached %s: %s", fname, cache_exc)
             cached = {}
@@ -382,10 +404,9 @@ def _load_name_source(fname: str, urls: list[str], *, force: bool, cache_dir: Pa
             bundled = _bundled_store_metadata_dir()
             if bundled is not None:
                 seed = bundled / fname
-                if seed.exists():
-                    with seed.open(encoding="utf-8") as f:
-                        cached = _normalize_name_data(json.load(f))
-                    cached_mtime = seed.stat().st_mtime
+                if _metadata_exists(seed):
+                    cached = _normalize_name_data(read_json_maybe_gz(seed))
+                    cached_mtime = _resolve_metadata_file(seed).stat().st_mtime
         except Exception as seed_exc:
             logger.debug("Failed to seed %s from bundled data: %s", fname, seed_exc)
 
@@ -481,23 +502,21 @@ def ensure_loaded_cached():
         for fname in _NAME_JSON_URLS:
             for cache_dir in _iter_store_metadata_dirs():
                 path = cache_dir / fname
-                if not path.exists():
+                if not _metadata_exists(path):
                     continue
                 try:
-                    with path.open(encoding="utf-8") as handle:
-                        names.update(_normalize_name_data(json.load(handle)))
-                    latest_mtime = max(latest_mtime, path.stat().st_mtime)
+                    names.update(_normalize_name_data(read_json_maybe_gz(path)))
+                    latest_mtime = max(latest_mtime, _resolve_metadata_file(path).stat().st_mtime)
                 except Exception as exc:
                     logger.debug("Failed to load cached %s: %s", fname, exc)
         for fname in _DLC_JSON_URLS:
             for cache_dir in _iter_store_metadata_dirs():
                 path = cache_dir / fname
-                if not path.exists():
+                if not _metadata_exists(path):
                     continue
                 try:
-                    with path.open(encoding="utf-8") as handle:
-                        dlc_names.update(_normalize_name_data(json.load(handle)))
-                    latest_mtime = max(latest_mtime, path.stat().st_mtime)
+                    dlc_names.update(_normalize_name_data(read_json_maybe_gz(path)))
+                    latest_mtime = max(latest_mtime, _resolve_metadata_file(path).stat().st_mtime)
                 except Exception as exc:
                     logger.debug("Failed to load cached %s: %s", fname, exc)
         _name_cache = names
@@ -778,11 +797,10 @@ def _popular_rank(force=False):
         return _popular_ranks
 
     path = _get_cache_dir() / "topselling.json"
-    if not _popular_ranks and path.exists():
+    if not _popular_ranks and _metadata_exists(path):
         try:
-            with path.open(encoding="utf-8") as f:
-                _popular_ranks = {str(k): v for k, v in json.load(f).items()}
-            _popular_rank_time = path.stat().st_mtime
+            _popular_ranks = {str(k): v for k, v in read_json_maybe_gz(path).items()}
+            _popular_rank_time = _resolve_metadata_file(path).stat().st_mtime
         except Exception as exc:
             logger.debug("Failed to load cached topselling.json: %s", exc)
     if not force and _popular_ranks and (now - _popular_rank_time) < _CACHE_TTL:

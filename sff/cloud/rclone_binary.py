@@ -83,12 +83,13 @@ def _download() -> Path | None:
             pass
 
 
-def ensure_rclone_exe() -> Path | None:
+def ensure_rclone_exe(*, download: bool = True) -> Path | None:
     """Return a usable rclone.exe, fetching a pinned copy on first use.
 
     A user-configured path takes precedence at the call sites. A system-wide
     rclone and a local development copy come before the download so offline
-    installs with either of those keep working.
+    installs with either of those keep working. Synchronous callers pass
+    download=False so a 29 MB fetch never blocks the GUI thread.
     """
     cached = _cached_exe()
     if cached.is_file():
@@ -99,6 +100,6 @@ def ensure_rclone_exe() -> Path | None:
     bundled = _bundled_exe()
     if bundled:
         return bundled
-    if sys.platform != "win32":
+    if not download or sys.platform != "win32":
         return None
     return _download()

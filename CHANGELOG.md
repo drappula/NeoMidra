@@ -9,7 +9,7 @@
 
 ### Changed
 
-- Windows installs drop unused Google API schemas, Qt debug-only WebEngine resources and non-Windows Selenium helpers, and ship the bundled depot key database compressed, cutting the packaged app by roughly 250 MB. Opening Cloud Saves no longer loads the Google Drive client libraries until an account is connected.
+- Windows installs drop unused Google API schemas, Qt debug and locale resources, non-Windows Selenium helpers, unused Goldberg and lobby tools, and the all-games list; the depot key database and store catalog ship compressed, and rclone is fetched on first use. The package drops by roughly 420 MB, and opening Cloud Saves no longer loads the Google Drive client libraries until an account is connected.
 - Switching providers mid-search now slides the "Searching …" label to the next provider instead of replaying the whole page transition.
 - Free provider lookups run their sources concurrently with shorter timeouts, so a game absent from all of them resolves in seconds instead of over a minute.
 - Simple UI no longer offers a Skip provider button while a provider is being searched.
