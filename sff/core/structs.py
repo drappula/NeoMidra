@@ -250,6 +250,8 @@ class Settings(Enum):
     CLOUD_PROVIDER = SettingItem("cloud_provider", "Cloud Save Provider", False, str)
     CLOUD_RCLONE_EXE = SettingItem("cloud_rclone_exe", "Cloud Save rclone Executable", False, str)
     CLOUD_RCLONE_REMOTE = SettingItem("cloud_rclone_remote", "Cloud Save rclone Remote", False, str)
+    MIGRATION_DISMISSED = SettingItem("migration_dismissed", "Migration Offer Dismissed (managed automatically)", False, bool)
+    MIGRATION_COMPLETED = SettingItem("migration_completed", "Migration Completed (managed automatically)", False, bool)
     # 6.2.9: Local-provider destination folder. Set via the Browse button on
     # the Cloud Saves tab next to "Local Backup Folder". Empty falls back to
     # %APPDATA%\NeoMidra\save_backups\.
