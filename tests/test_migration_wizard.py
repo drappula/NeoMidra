@@ -25,6 +25,7 @@ from sff.core.storage import settings as settings_module
 from sff.migration import (
     discover,
     drive_migrate,
+    game_markers,
     local_data,
     paths,
     rclone_migrate,
@@ -147,6 +148,16 @@ class MigrationWizardTests(unittest.TestCase):
             ok, _ = drive_migrate.migrate_drive(service)
         self.assertTrue(ok)
         rename.assert_called_once_with(service, "abc", "NeoMidra Backups")
+
+    def test_rename_marker_renames_and_is_idempotent(self):
+        marker = self.root / "game" / ".steamidra_exe_backups"
+        marker.mkdir(parents=True)
+        ok, _ = game_markers.rename_marker(marker)
+        self.assertTrue(ok)
+        self.assertTrue((marker.parent / ".neomidra_exe_backups").is_dir())
+        ok, msg = game_markers.rename_marker(marker)
+        self.assertFalse(ok)
+        self.assertIn("missing", msg)
 
     def test_settings_pair_is_atomic(self):
         self.assertEqual(
