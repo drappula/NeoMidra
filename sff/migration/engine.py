@@ -26,14 +26,13 @@ from pathlib import Path
 from sff.migration import (
     discover,
     drive_migrate,
-    game_markers,
     local_data,
     rclone_migrate,
 )
 
 logger = logging.getLogger(__name__)
 
-_ORDER = ("data-file", "local-backup", "rclone-backup", "drive-backup", "game-marker")
+_ORDER = ("data-file", "local-backup", "rclone-backup", "drive-backup")
 
 
 @dataclass
@@ -57,7 +56,9 @@ def apply(finding: discover.Finding, *, delete_originals: bool = False) -> Resul
     if finding.state == "already-migrated":
         return Result(finding.id, True, "already migrated")
     try:
-        if finding.kind in ("data-file", "local-backup"):
+        if finding.id == discover.SETTINGS_PAIR_ID:
+            ok, message = _apply_settings_pair(finding)
+        elif finding.kind in ("data-file", "local-backup"):
             ok, message = local_data.copy_local_item(
                 Path(finding.source), Path(finding.destination), replace=False
             )
@@ -65,14 +66,26 @@ def apply(finding: discover.Finding, *, delete_originals: bool = False) -> Resul
             ok, message = _apply_rclone(finding, delete_originals=delete_originals)
         elif finding.kind == "drive-backup":
             ok, message = drive_migrate.migrate_drive(discover._drive_service())
-        elif finding.kind == "game-marker":
-            ok, message = game_markers.rename_marker(Path(finding.source))
         else:
             ok, message = False, f"unknown finding kind: {finding.kind}"
     except Exception as exc:
         logger.warning("Migration step %s failed: %s", finding.id, exc)
         return Result(finding.id, False, str(exc))
     return Result(finding.id, ok, message)
+
+
+def _apply_settings_pair(finding: discover.Finding) -> tuple[bool, str]:
+    source_dir = Path(finding.source)
+    target_dir = Path(finding.destination)
+    outcomes = []
+    for name in sorted(local_data.settings_pair_ids):
+        source = source_dir / name
+        if source.exists():
+            outcomes.append(local_data.copy_local_item(source, target_dir / name, replace=True))
+    if not outcomes:
+        return False, "no settings to migrate"
+    messages = [message for _, message in outcomes]
+    return all(ok for ok, _ in outcomes), ", ".join(messages)
 
 
 def _apply_rclone(finding: discover.Finding, *, delete_originals: bool) -> tuple[bool, str]:

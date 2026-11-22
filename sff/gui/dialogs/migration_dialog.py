@@ -35,20 +35,20 @@ from PyQt6.QtWidgets import (
 )
 
 from sff.core.utils import sff_data_dir
-from sff.migration import discover, engine, local_data, state
+from sff.migration import discover, engine, state
 
 logger = logging.getLogger(__name__)
 
 
 def selected_ids(findings: list[discover.Finding], checked: set[str]) -> list[str]:
-    """Only ready items run; settings and its key are always a pair."""
+    """Only findings the user checked and that are ready will run."""
     ready = {f.id for f in findings if f.state == "ready"}
-    result = [f.id for f in findings if f.id in checked and f.id in ready]
-    if local_data.settings_pair_ids.intersection(checked):
-        for item_id in local_data.settings_pair_ids:
-            if item_id in ready and item_id not in result:
-                result.append(item_id)
-    return result
+    return [f.id for f in findings if f.id in checked and f.id in ready]
+
+
+def should_mark_completed(results: list[engine.Result]) -> bool:
+    """A run with no successes still needs the startup offer next launch."""
+    return any(result.ok for result in results)
 
 
 class _DiscoveryWorker(QObject):
@@ -66,7 +66,7 @@ def _run_discovery(worker: _DiscoveryWorker) -> None:
 
 class MigrationDialog(QDialog):
     log_line = pyqtSignal(str)
-    finished = pyqtSignal(list)
+    apply_finished = pyqtSignal(list)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -109,7 +109,7 @@ class MigrationDialog(QDialog):
         self._apply_btn.clicked.connect(self._on_apply)
         self._later_btn.clicked.connect(self._on_later)
         self.log_line.connect(self._append_log)
-        self.finished.connect(self._on_finished)
+        self.apply_finished.connect(self._on_finished)
 
     def set_findings(self, findings: list[discover.Finding]) -> None:
         self._findings = findings
@@ -163,11 +163,14 @@ class MigrationDialog(QDialog):
                 log=self.log_line.emit,
             )
             engine.write_report(results, sff_data_dir() / "migration_report.txt")
-            state.mark_completed()
+            if should_mark_completed(results):
+                state.mark_completed()
+            else:
+                logger.warning("No migration step succeeded; keeping the startup offer")
         except Exception as exc:
             logger.warning("Migration apply failed: %s", exc)
             results = [engine.Result("apply", False, str(exc))]
-        self.finished.emit(results)
+        self.apply_finished.emit(results)
 
     def _on_finished(self, results: list[engine.Result]) -> None:
         self._append_log("Done. See migration_report.txt.")

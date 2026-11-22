@@ -33,8 +33,7 @@ logger = logging.getLogger(__name__)
 
 _OLD_BACKUP_ROOT = "SteaMidraAllSaves"
 _OLD_DRIVE_ROOT = "SteaMidra Backups"
-_OLD_MARKERS = (".steamidra_exe_backups", ".steamidra_gl_cleaned", ".steamidra_write_probe")
-_NEW_MARKERS = (".neomidra_exe_backups", ".neomidra_gl_cleaned", ".neomidra_write_probe")
+SETTINGS_PAIR_ID = "settings_and_credentials"
 _CREATE_NO_WINDOW = {"creationflags": 0x08000000} if sys.platform == "win32" else {}
 
 
@@ -63,10 +62,12 @@ def _remote_has_folder(rclone_exe: str, path: str) -> bool:
 
 
 def discover_local(old_dir: Path, new_dir: Path) -> list[Finding]:
-    from sff.migration.local_data import LOCAL_ALLOWLIST
+    from sff.migration.local_data import LOCAL_ALLOWLIST, settings_pair_ids
 
     findings: list[Finding] = []
     for relative in LOCAL_ALLOWLIST:
+        if relative in settings_pair_ids:
+            continue
         item = old_dir / relative
         if not item.exists():
             continue
@@ -78,6 +79,16 @@ def discover_local(old_dir: Path, new_dir: Path) -> list[Finding]:
             destination=str(target),
             summary=f"{relative} -> {new_dir.name}",
             state="conflict" if target.exists() else "ready",
+            apply_kind="copy",
+        ))
+    pair_sources = [old_dir / name for name in settings_pair_ids if (old_dir / name).exists()]
+    if pair_sources:
+        findings.append(Finding(
+            id=SETTINGS_PAIR_ID,
+            kind="data-file",
+            source=str(old_dir),
+            destination=str(new_dir),
+            summary="Settings and credentials (replaces current settings)",
             apply_kind="copy",
         ))
     backup_root = old_dir / _OLD_BACKUP_ROOT
@@ -102,12 +113,15 @@ def discover_rclone(remote_dest: str, rclone_exe: str) -> list[Finding]:
     if not _remote_has_folder(rclone_exe, source):
         logger.debug("No old rclone backup folder at %s", source)
         return []
+    destination = f"{parent}/NeoMidraAllSaves"
+    exists = _remote_has_folder(rclone_exe, destination)
     return [Finding(
         id="rclone-backup",
         kind="rclone-backup",
         source=source,
-        destination=f"{parent}/NeoMidraAllSaves",
+        destination=destination,
         summary=f"Cloud-save backups on {parent.split(':')[0]}",
+        state="conflict" if exists else "ready",
         apply_kind="move",
     )]
 
@@ -144,39 +158,6 @@ def discover_drive(service) -> list[Finding]:
     )]
 
 
-def discover_markers(steam_paths: list[Path]) -> list[Finding]:
-    findings: list[Finding] = []
-    for steam_root in steam_paths:
-        common = steam_root / "steamapps" / "common"
-        if not common.is_dir():
-            common = steam_root / "common"
-        search_dirs = [steam_root]
-        if common.is_dir():
-            search_dirs.extend(p for p in common.iterdir() if p.is_dir())
-        for folder in search_dirs:
-            for old, new in zip(_OLD_MARKERS, _NEW_MARKERS):
-                marker = folder / old
-                if marker.exists():
-                    findings.append(Finding(
-                        id=f"{folder.name}:{old}",
-                        kind="game-marker",
-                        source=str(marker),
-                        destination=str(folder / new),
-                        summary=f"{old} in {folder.name}",
-                        state="conflict" if (folder / new).exists() else "ready",
-                        apply_kind="rename",
-                    ))
-    return findings
-
-
-def _steam_paths() -> list[Path]:
-    raw = get_setting(Settings.STEAM_PATH)
-    if not raw:
-        return []
-    root = Path(raw)
-    return [root] if root.is_dir() else []
-
-
 def _drive_service():
     try:
         from sff.cloud.google_drive import get_service
@@ -209,8 +190,4 @@ def discover_all() -> list[Finding]:
         findings.extend(discover_drive(_drive_service()))
     except Exception as exc:
         logger.warning("Drive migration discovery failed: %s", exc)
-    try:
-        findings.extend(discover_markers(_steam_paths()))
-    except Exception as exc:
-        logger.warning("Marker migration discovery failed: %s", exc)
     return findings

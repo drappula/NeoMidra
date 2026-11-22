@@ -34,6 +34,7 @@ LOCAL_ALLOWLIST = (
     "download_queue_paused",
     "acf_pending_queue.json",
     "save_backups",
+    "_internal/sff/lua/fallback_depotkeys.json",
     "_internal/sff/lua/fallback_depotkeys.json.gz",
     "image_cache",
     "api_cache.json",
@@ -76,8 +77,14 @@ def copy_local_item(source: Path, destination: Path, *, replace: bool) -> tuple[
         destination.parent.mkdir(parents=True, exist_ok=True)
         if source.is_dir():
             if destination.exists():
+                staging = destination.with_name(destination.name + ".migration-tmp")
+                if staging.exists():
+                    shutil.rmtree(staging)
+                shutil.copytree(source, staging)
                 shutil.rmtree(destination)
-            shutil.copytree(source, destination)
+                staging.rename(destination)
+            else:
+                shutil.copytree(source, destination)
         else:
             shutil.copy2(source, destination)
     except OSError as exc:

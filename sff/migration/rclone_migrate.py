@@ -26,18 +26,18 @@ logger = logging.getLogger(__name__)
 _CREATE_NO_WINDOW = {"creationflags": 0x08000000} if sys.platform == "win32" else {}
 
 
-def _run(argv: list[str]) -> subprocess.CompletedProcess[str]:
+def _run(argv: list[str], *, timeout: int = 600) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         argv, capture_output=True, text=True, stdin=subprocess.DEVNULL,
-        timeout=600, **_CREATE_NO_WINDOW,
+        timeout=timeout, **_CREATE_NO_WINDOW,
     )
 
 
 def rclone_supports_move(rclone_exe: str, remote: str) -> bool:
-    """True only when the backend reports a real server-side move."""
+    """True only when the backend can server-side move files and directories."""
     root = remote.split(":")[0] + ":" if ":" in remote else remote + ":"
     try:
-        proc = _run([rclone_exe, "backend", "features", root])
+        proc = _run([rclone_exe, "backend", "features", root], timeout=20)
     except (OSError, subprocess.TimeoutExpired) as exc:
         logger.warning("Could not probe rclone move support for %s: %s", root, exc)
         return False
@@ -45,8 +45,10 @@ def rclone_supports_move(rclone_exe: str, remote: str) -> bool:
         logger.warning("rclone feature probe failed for %s: %s", root, proc.stderr[:200])
         return False
     text = proc.stdout.lower()
-    supported = '"move": true' in text or "move: true" in text
-    logger.debug("Server-side move for %s: %s", root, supported)
+    file_move = '"move": true' in text or "move: true" in text
+    dir_move = '"dirmove": true' in text or "dirmove: true" in text
+    supported = file_move and dir_move
+    logger.debug("Server-side directory move for %s: %s", root, supported)
     return supported
 
 
@@ -78,7 +80,11 @@ def migrate_rclone(
     if proc.returncode != 0:
         return False, f"rclone copy failed: {proc.stderr[:200]}"
     after_count, after_size = _folder_stats(rclone_exe, destination)
-    if before_count >= 0 and (after_count != before_count or after_size != before_size):
+    verified = (
+        before_count >= 0 and after_count >= 0
+        and after_count == before_count and after_size == before_size
+    )
+    if not verified:
         return False, (
             f"verification failed: {before_count}/{before_size} vs "
             f"{after_count}/{after_size}"
