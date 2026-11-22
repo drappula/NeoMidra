@@ -25,6 +25,7 @@ from sff.core.storage import settings as settings_module
 from sff.migration import (
     discover,
     drive_migrate,
+    engine,
     game_markers,
     local_data,
     paths,
@@ -158,6 +159,33 @@ class MigrationWizardTests(unittest.TestCase):
         ok, msg = game_markers.rename_marker(marker)
         self.assertFalse(ok)
         self.assertIn("missing", msg)
+
+    def test_apply_isolates_failures_and_writes_report(self):
+        good = discover.Finding("a", "data-file", "a", "b", "A", "ready", "copy")
+        bad = discover.Finding("b", "rclone-backup", "c", "d", "B", "ready", "move")
+
+        def fake_apply(f, *, delete_originals=False):
+            if f.id == "b":
+                raise RuntimeError("remote down")
+            return engine.Result(f.id, True, "ok")
+
+        with patch("sff.migration.engine.apply", side_effect=fake_apply):
+            results = engine.run([good, bad], log=lambda *_: None)
+        self.assertEqual([r.ok for r in results], [True, False])
+        report = self.root / "migration_report.txt"
+        engine.write_report(results, report)
+        text = report.read_text()
+        self.assertIn("remote down", text)
+        self.assertIn("[OK]", text)
+
+    def test_drive_credentials_failure_is_isolated(self):
+        drive_finding = discover.Finding(
+            "drive", "drive-backup", "", "", "",
+            "needs-credentials", "rename",
+        )
+        results = engine.run([drive_finding], log=lambda *_: None)
+        self.assertFalse(results[0].ok)
+        self.assertIn("sign in", results[0].message.lower())
 
     def test_settings_pair_is_atomic(self):
         self.assertEqual(
