@@ -4,11 +4,11 @@ Common problems and what to try.
 
 ---
 
-## Modern UI shows a blank black screen
+## The UI shows a blank black screen
 
-The app opens but the Modern UI is completely black with only a "Switch to Classic UI" button visible. This is a `QtWebEngineProcess.exe` initialization failure — the embedded Chromium renderer could not start. Work through the steps below in order.
+The app opens but the interface is completely black. This is a `QtWebEngineProcess.exe` initialization failure — the embedded Chromium renderer could not start. Work through the steps below in order.
 
-**Note:** The Modern UI uses **PyQt6-WebEngine** (bundled Chromium). It does **not** use Microsoft Edge WebView2 — installing WebView2 will not fix this.
+**Note:** The interface uses **PyQt6-WebEngine** (bundled Chromium). It does **not** use Microsoft Edge WebView2 — installing WebView2 will not fix this.
 
 ---
 
@@ -74,9 +74,7 @@ Press `Win + R` → type `eventvwr` → **Windows Logs** → **Application**. Lo
 
 ---
 
-### Step 7 — Use Classic UI as a fallback
-
-Click the **"Switch to Classic UI"** button in the top-right corner of the blank window. The Classic UI has no WebEngine dependency and all features are fully available. Use it while you work through the steps above.
+There is no separate fallback interface, so a blank window means Chromium itself needs attention. Work through all six steps above.
 
 ---
 

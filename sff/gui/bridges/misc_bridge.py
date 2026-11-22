@@ -76,10 +76,15 @@ def _bridge_window_close(bridge):
     if parent:
         parent.close()
 
-def _bridge_toggle_ui(bridge):
+def _bridge_get_ui_mode(bridge):
     parent = bridge.parent()
-    if parent and hasattr(parent, "_toggle_web_ui"):
-        parent._toggle_web_ui()
+    return getattr(parent, "_ui_mode", "simple") if parent else "simple"
+
+
+def _bridge_set_ui_mode(bridge, mode):
+    parent = bridge.parent()
+    if parent and hasattr(parent, "_set_ui_mode"):
+        parent._set_ui_mode(str(mode))
 
 def _bridge_fetch_depot_history(bridge, app_id, force_refresh):
     """Fetch depot/manifest history for a game. Emits depot_history_results."""
@@ -457,8 +462,12 @@ def _bridge_dlc_check_get_list(bridge, app_id):
     bridge._run_async(_do, on_error=_on_error)
 
 def _bridge_get_bundled_tool_path(bridge, tool_name: str) -> str:
-    """Return the absolute path to a bundled tool executable, or empty string."""
-    p = bridge._get_bundled_tool_path(tool_name)
+    """Return the absolute path to a tool executable, or empty string."""
+    if tool_name == "rclone":
+        from sff.cloud.rclone_binary import ensure_rclone_exe
+        p = ensure_rclone_exe()
+    else:
+        p = bridge._get_bundled_tool_path(tool_name)
     return str(p) if p else ""
 
 def _bridge_check_game_update(bridge, app_id):
@@ -1428,6 +1437,171 @@ def _bridge_save_ryuu_key(bridge, key):
     except Exception as e:
         logger.warning("Failed to save Ryuu key: %s", e)
         bridge._emit_task_result("ryuu_key_saved", False, f"Failed to save key: {e}")
+
+def _bridge_simple_check_hubcap(bridge, app_id):
+    """Check whether a game exists in Hubcap using a saved API key."""
+    from sff.core.storage.settings import get_setting
+    from sff.core.structs import Settings
+
+    app_id = str(app_id or "").strip()
+    if not app_id.isdigit():
+        return
+    key = (get_setting(Settings.HUBCAP_KEY) or "").strip()
+    if not key:
+        return
+
+    def _do():
+        import httpx as _httpx
+
+        url = "https://hubcapmanifest.com/api/v1/status/" + app_id
+        logger.debug("checking Hubcap status for app %s", app_id)
+        try:
+            response = _httpx.get(url, headers={"Authorization": "Bearer " + key},
+                                  timeout=12, follow_redirects=True)
+        except Exception:
+            logger.debug("Hubcap status request failed for app %s", app_id, exc_info=True)
+            return "unknown"
+        if response.status_code == 404:
+            return "missing"
+        if response.status_code in (401, 403):
+            logger.debug("Hubcap rejected the key on status check for app %s", app_id)
+            return "unknown"
+        if response.status_code != 200:
+            logger.debug("Hubcap status returned %s for app %s", response.status_code, app_id)
+            return "unknown"
+        try:
+            data = response.json()
+        except Exception:
+            return "current"
+        status = str(data.get("status", "")).lower()
+        if any(word in status for word in ("not found", "missing", "unknown", "unavailable")):
+            return "missing"
+        if "outdated" in status:
+            return "outdated"
+        return "current"
+
+    def _on_done(status):
+        logger.debug("Hubcap status for app %s: %s", app_id, status)
+        try:
+            bridge.hubcap_availability_ready.emit(json.dumps({
+                "app_id": app_id, "status": status
+            }))
+        except Exception:
+            logger.debug("could not emit Hubcap availability result", exc_info=True)
+
+    bridge._run_async(_do, on_done=_on_done)
+
+
+def _bridge_simple_check_key(bridge, provider, key):
+    """Validate a Hubcap or Ryuu key typed into the Simple UI key guide."""
+    provider = str(provider or "").strip().lower()
+    key = str(key or "").strip()
+
+    def _do():
+        if provider == "hubcap":
+            from sff.network.store_browser import StoreApiClient
+            return StoreApiClient.validate_api_key(key)
+        if provider == "ryuu":
+            import httpx as _httpx
+            probes = [
+                ("https://generator.ryuu.lol/resellerrequestupdate",
+                 {"appid": "440", "auth_code": key}, None),
+                ("https://generator.ryuu.lol/requestupdate",
+                 {"appid": "440"}, {"X-Auth-Key": key}),
+            ]
+            for url, params, headers in probes:
+                try:
+                    response = _httpx.get(url, params=params, headers=headers,
+                                          timeout=12, follow_redirects=True)
+                    if response.status_code == 200:
+                        return True, ""
+                except Exception:
+                    logger.debug("Ryuu key probe failed at %s", url, exc_info=True)
+            return False, "invalid"
+        return False, "invalid"
+
+    def _on_done(result):
+        ok, reason = result if isinstance(result, tuple) else (False, str(result))
+        logger.debug("Simple UI %s key check: %s (%s)", provider, ok, reason)
+        try:
+            bridge.simple_key_check.emit(json.dumps({
+                "provider": provider, "ok": bool(ok), "reason": str(reason or "")
+            }))
+        except Exception:
+            logger.debug("could not emit Simple UI key check", exc_info=True)
+
+    bridge._run_async(_do, on_done=_on_done)
+
+
+def _bridge_simple_remove_provider_key(bridge, provider):
+    """Remove a saved Hubcap or Ryuu key from the Simple UI settings."""
+    from sff.core.storage.settings import clear_setting
+    from sff.core.structs import Settings
+
+    provider = str(provider or "").strip().lower()
+    try:
+        if provider == "hubcap":
+            clear_setting(Settings.HUBCAP_KEY)
+            clear_setting(Settings.HUBCAP_KEY_DEAD)
+            bridge._api_key = None
+            bridge._store_client = None
+            bridge._hubcap_unavailable = True
+        elif provider == "ryuu":
+            clear_setting(Settings.RYUU_KEY)
+            clear_setting(Settings.RYUU_API_KEY)
+            clear_setting(Settings.RYUU_KEY_DEAD)
+        else:
+            return
+        logger.debug("removed %s key from Simple UI settings", provider)
+        bridge.task_finished.emit(json.dumps({
+            "task": "simple_provider_key_removed", "success": True,
+            "provider": provider
+        }))
+    except Exception:
+        logger.debug("could not remove %s key", provider, exc_info=True)
+        bridge._emit_task_result(
+            "simple_provider_key_removed", False, "Could not remove the key.",
+            provider=provider
+        )
+
+
+def _bridge_simple_check_ryuu(bridge, app_id):
+    """Check Ryuu availability and freshness for a Simple UI provider choice."""
+    app_id = str(app_id or "").strip()
+    if not app_id.isdigit():
+        return
+
+    def _do():
+        from sff.network.ryuu_availability import evaluate_manifest_info
+        import httpx as _httpx
+
+        url = "https://generator.ryuu.lol/manifestinfo/" + app_id
+        logger.debug("checking Ryuu manifest info for app %s", app_id)
+        try:
+            response = _httpx.get(url, timeout=12, follow_redirects=True)
+            if response.status_code != 200:
+                logger.debug("Ryuu manifest info returned %s for app %s",
+                             response.status_code, app_id)
+                return "unknown"
+            data = response.json()
+        except Exception:
+            logger.debug("Ryuu manifest info request failed for app %s", app_id,
+                         exc_info=True)
+            return "unknown"
+        status = evaluate_manifest_info(data)
+        logger.debug("Ryuu status for app %s: %s", app_id, status)
+        return status
+
+    def _on_done(status):
+        try:
+            bridge.ryuu_availability_ready.emit(json.dumps({
+                "app_id": app_id, "status": status or "unknown"
+            }))
+        except Exception:
+            logger.debug("could not emit Ryuu availability result", exc_info=True)
+
+    bridge._run_async(_do, on_done=_on_done)
+
 
 def _bridge_test_ryuu_key(bridge):
     """Probe the Ryuu test/refresh endpoint with appid=440 to verify the saved key.
@@ -2544,6 +2718,17 @@ def _bridge__scan_installed_games(bridge):
     from sff.core.storage.vdf import get_steam_libs
     import os
     from sff.gui.web_bridge import _collect_steamidra_managed_sources
+
+    def _resolve_name(app_id, fallback=""):
+        """Use the shared, preloaded game-list cache for real titles."""
+        try:
+            from sff.game_list_fallback import ensure_loaded_cached, get_app_name
+            ensure_loaded_cached()
+            return get_app_name(app_id) or fallback or f"App {app_id}"
+        except Exception as exc:
+            logger.debug("installed game name lookup failed for %s: %s", app_id, exc)
+            return fallback or f"App {app_id}"
+
     managed_sources = _collect_steamidra_managed_sources(bridge._steam_path)
     libs = list(get_steam_libs(bridge._steam_path))
     if os.name == 'nt':
@@ -2554,6 +2739,7 @@ def _bridge__scan_installed_games(bridge):
     games = []
     seen = set()
     skipped_missing_dir = 0
+    skipped_missing = []
     for lib in libs:
         try:
             steamapps = lib / "steamapps"
@@ -2582,12 +2768,18 @@ def _bridge__scan_installed_games(bridge):
                         game_path = steamapps / "common" / installdir
                         if not game_path.exists():
                             skipped_missing_dir += 1
+                            label = _resolve_name(app_id, name)
+                            skipped_missing.append(
+                                f"{label} (appid {app_id}, installdir {installdir!r})")
+                            logger.debug(
+                                "_scan_installed_games: skipped %s (appid %s): %s missing",
+                                label, app_id, game_path)
                             continue
                     seen.add(app_id)
                     managed = managed_sources.get(app_id) or []
                     games.append({
                         "app_id": int(app_id) if app_id.isdigit() else 0,
-                        "name": name or f"App {app_id}",
+                        "name": _resolve_name(app_id, name),
                         "installed": True,
                         "path": str(steamapps / "common" / installdir) if installdir else "",
                         "steamidra_managed": bool(managed),
@@ -2600,34 +2792,13 @@ def _bridge__scan_installed_games(bridge):
             continue
     # --- injected but not downloaded: stplug-in / saved_lua with no ACF ---
     try:
-        from pathlib import Path as _SP
-        # Build quick name lookup from ACF parse above is already used for installed;
-        # for not-installed we try store metadata lightly (best-effort, no IO on hot path
-        # failure). Fallback is App <id>.
-        _name_cache = {}
-        try:
-            # Prefer the already on-disk games_appid.json seed if present (bundled).
-            cand = _SP("store_metadata/games_appid.json")
-            if not cand.exists():
-                from sff.core.utils import root_folder as _rf
-                cand = _rf(outside_internal=True) / "store_metadata" / "games_appid.json"
-            if cand.exists() and cand.stat().st_size < 80_000_000:
-                import json as _js
-                with cand.open("r", encoding="utf-8", errors="ignore") as f:
-                    for entry in _js.load(f):
-                        try:
-                            _name_cache[str(entry.get("appid"))] = entry.get("name") or ""
-                        except Exception:
-                            continue
-        except Exception:
-            pass
         for app_id, sources in managed_sources.items():
             if app_id in seen:
                 continue
             if _is_steam_tool_entry(app_id, ""):
                 continue
             # No ACF => not downloaded; show as not installed but managed.
-            name = _name_cache.get(str(app_id)) or f"App {app_id}"
+            name = _resolve_name(app_id)
             games.append({
                 "app_id": int(app_id) if str(app_id).isdigit() else 0,
                 "name": name,
@@ -2641,12 +2812,46 @@ def _bridge__scan_installed_games(bridge):
         logger.debug("_scan_installed_games: injected tail failed: %s", e)
     games.sort(key=lambda g: g.get("name", "").lower())
     if skipped_missing_dir:
+        names = "; ".join(skipped_missing[:10])
+        if len(skipped_missing) > 10:
+            names += f" (+{len(skipped_missing) - 10} more)"
         logger.info(
             "_scan_installed_games: %d game(s) skipped because their install folder "
-            "is missing on disk (ACF present, <lib>/steamapps/common/<installdir> gone). "
+            "is missing on disk (ACF present, <lib>/steamapps/common/<installdir> gone): %s. "
             "Hit Refresh after restoring the folder.",
-            skipped_missing_dir)
+            skipped_missing_dir, names)
     return json.dumps(games)
+
+def _bridge_get_installed_games_for(bridge, app_ids_json):
+    """Return {appid: {installed, path, managed}} for the requested ids.
+
+    Simple UI uses this so a search result can show its Remove button even
+    when the full library scan finishes after the results have painted.
+    """
+    try:
+        ids = json.loads(app_ids_json or "[]")
+    except Exception:
+        ids = []
+    ids = [str(aid) for aid in ids if str(aid).isdigit()]
+    if not ids:
+        return "{}"
+    try:
+        rows = json.loads(_bridge__scan_installed_games(bridge) or "[]")
+    except Exception as exc:
+        logger.debug("installed lookup failed: %s", exc)
+        rows = []
+    wanted = set(ids)
+    out = {}
+    for row in rows:
+        app_id = str(row.get("app_id", ""))
+        if app_id in wanted:
+            out[app_id] = {
+                "installed": bool(row.get("installed")),
+                "path": str(row.get("path") or ""),
+                "managed": bool(row.get("steamidra_managed")),
+            }
+    return json.dumps(out)
+
 
 def _bridge_get_fix_game_list(bridge):
     """Returns JSON list of games available for fixing."""

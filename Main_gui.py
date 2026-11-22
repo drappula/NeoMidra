@@ -218,6 +218,25 @@ def _kick_dotnet_check():
 _kick_dotnet_check()
 
 
+# Warm the Steam Store connection so the first keystroke in Simple UI gets
+# live results instead of waiting on a cold TLS handshake.
+def _kick_steam_search_warmup():
+    try:
+        import threading as _t
+        from sff.network.steam_search import warmup, start_keep_warm
+
+        def _warm_then_keep():
+            warmup()
+            start_keep_warm()
+
+        _t.Thread(target=_warm_then_keep, name="sff-steam-search-warmup", daemon=True).start()
+    except Exception:
+        logger.debug("steam search warmup could not start", exc_info=True)
+
+
+_kick_steam_search_warmup()
+
+
 def get_steam_path_gui():
     path_str = get_setting(Settings.STEAM_PATH)
     if path_str:

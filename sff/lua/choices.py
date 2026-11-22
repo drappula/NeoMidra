@@ -32,7 +32,7 @@ from sff.network.http_utils import download_to_tempfile
 logger = logging.getLogger(__name__)
 from sff.lua.endpoints import (
     get_hubcap, get_freelua, get_ryuu, get_depotbox,
-    NOT_FOUND, POPUP_SHOWN, popup_free_not_found, popup_offer_fallback,
+    NOT_FOUND, POPUP_SHOWN, SILENT_NOT_FOUND, popup_free_not_found, popup_offer_fallback,
 )
 from sff.ui.prompts import prompt_confirm, prompt_file, prompt_select, prompt_text
 from sff.core.storage.settings import get_setting, set_setting
@@ -258,7 +258,7 @@ _SOURCE_SHORT = {
 
 
 def _download_from_endpoint(dest, app_id, source, steam_path=None, request_update=None,
-                            branch=None, file_type=None):
+                            branch=None, file_type=None, suppress_popups=False):
     """Fetch a Lua from one provider. A catalog miss pops the not-found
     dialogs here, the one choke point every GUI/CLI/DDMod download runs
     through, so no caller has to know what NOT_FOUND is."""
@@ -282,16 +282,18 @@ def _download_from_endpoint(dest, app_id, source, steam_path=None, request_updat
         return None
     if result != NOT_FOUND:
         return result
-    return _handle_not_found(dest, app_id, source, dc)
+    return _handle_not_found(dest, app_id, source, dc, suppress_popups=suppress_popups)
 
 
-def _handle_not_found(dest, app_id, source, depotcache):
+def _handle_not_found(dest, app_id, source, depotcache, suppress_popups=False):
     # Chosen provider doesn't have the game. Ask what to do next instead of
     # failing quietly (or, before, nagging "enter a new API key" for a 404).
     # POPUP_SHOWN is falsy like a failure but tells the download bridges
     # the dialog already resolved the case, so they don't stack a second
     # "pick a source" modal. Declining the fallback returns plain None: the
     # source picker is then the sensible next step, same as before.
+    if suppress_popups:
+        return SILENT_NOT_FOUND
     if source == LuaEndpoint.FREELUA:
         popup_free_not_found()
         return POPUP_SHOWN
@@ -326,7 +328,7 @@ def download_lua(dest, os_type):
     return LuaResult(lua_path, None, LuaChoiceReturnCode.LOOP, endpoint=source)
 
 
-def download_lua_direct(dest, app_id, source, steam_path=None, request_update=None, branch=None, file_type=None):
+def download_lua_direct(dest, app_id, source, steam_path=None, request_update=None, branch=None, file_type=None, suppress_popups=False):
     """Download Lua for a known app_id/source pair without CLI prompts."""
     return _download_from_endpoint(
         dest,
@@ -336,4 +338,5 @@ def download_lua_direct(dest, app_id, source, steam_path=None, request_update=No
         request_update=request_update,
         branch=branch,
         file_type=file_type,
+        suppress_popups=suppress_popups,
     )

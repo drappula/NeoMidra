@@ -113,13 +113,15 @@ For the full walkthrough (supported distros, troubleshooting, what files go wher
 
 ## GUI features
 
-NeoMidra has a full graphical interface with a **Modern UI** and the classic Qt interface.
+NeoMidra has a full graphical interface with two modes: **Simple UI** (the default) and **Advanced UI**.
 
-**Modern UI** — the new default interface, built with QWebEngine. Accessible from a clean sidebar with 7 tabs: Home (game picker with auto-refresh), Store (search/browse Hubcap, grid/list, pagination), Library (installed games), Downloads (live progress + history), Fix Game (full emulator pipeline), Cloud Saves (scan/backup/restore, Google Drive, rclone with 17 provider shortcuts, All Save Locations), and Settings. Supports 11+ themes, tooltips, and toast notifications.
+**Simple UI** — a search-first view with a large centered wordmark and live results from the Steam store. Setup appears only when LumaCore is missing; a cog in the corner opens the compact settings panel. One link switches to Advanced UI at any time.
+
+**Advanced UI** — the full interface, built with QWebEngine. Accessible from a clean sidebar with 7 tabs: Home (game picker with auto-refresh), Store (search/browse Hubcap, grid/list, pagination), Library (installed games), Downloads (live progress + history), Fix Game (full emulator pipeline), Cloud Saves (scan/backup/restore, Google Drive, rclone with 17 provider shortcuts, All Save Locations), and Settings. Supports 37 themes, tooltips, and toast notifications.
 
 **What the GUI gives you:**
-- **Tabbed interface** — Main, Store, Downloads, Fix Game, Tools, and Cloud Saves tabs.
-- Pick your game from a dropdown (all Steam libraries scanned) or set a path for games outside Steam.
+- **Sidebar navigation** — Home, Store, Library, Downloads, Fix Game, Cloud Saves, and Settings.
+- Pick a game from the Home game picker, or add one from the Store.
 - All actions as buttons: crack, DRM removal, DLC check, multiplayer fix, **Fixes & Bypasses**, DLC unlockers, and more.
 - **Store browser** — search and browse the Hubcap Manifest library with pagination. Download opens a version picker with full depot/manifest history, and the Depot Keys button refreshes the local provider cache. **Force Refresh** bypasses cache to rebuild historical manifests.
 - **Fix Game pipeline** — automate emulator application (Goldberg, ColdClient, ColdLoader) with SteamStub unpacking.

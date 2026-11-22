@@ -35,6 +35,7 @@ window.Bridge = (function() {
     function _connectSignals() {
         var signalNames = [
             'search_results',
+            'simple_search_results',
             'depot_history_results',
             'download_progress',
             'task_finished',
@@ -43,6 +44,11 @@ window.Bridge = (function() {
             'lc_version_checked',
             'manifest_runtime_ready',
             'game_branches_ready',
+            'game_platforms_ready',
+            'simple_notice',
+            'ryuu_availability_ready',
+            'simple_key_check',
+            'hubcap_availability_ready',
             'download_queue_state',
             'depot_filetree_results'
         ];
@@ -137,6 +143,18 @@ window.Bridge = (function() {
         console.warn('[Bridge] Running in SIMULATION mode — no Python backend');
         _py = {
             search_games: function() {},
+            simple_search: function(query) {
+                var pixel = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+                var samples = [
+                    { app_id: '400', name: 'Portal', cover: pixel, drm: true },
+                    { app_id: '620', name: 'Portal 2', cover: pixel },
+                    { app_id: '374040', name: 'Portal Knights', cover: pixel }
+                ];
+                setTimeout(function() {
+                    var results = String(query).indexOf('none') === 0 ? [] : samples;
+                    _emit('simple_search_results', JSON.stringify({ query: query, results: results, source: 'steam' }));
+                }, 600);
+            },
             fetch_depot_history: function() {},
             download_game_fastest: function() {},
             download_game_version: function() {},
@@ -152,6 +170,79 @@ window.Bridge = (function() {
             manifest_runtime_save: function() { _emit('manifest_runtime_ready', '{"operation":"save","error":"Preview mode cannot save runtime settings."}'); },
             manifest_runtime_retry: function() { _emit('manifest_runtime_ready', '{"operation":"retry","error":"Preview mode cannot queue a runtime retry."}'); },
             connect_store: function() {},
+            save_ryuu_key: function() {},
+            open_steam_install: function() {},
+            get_all_settings: function(cb) { if (cb) cb('{}'); },
+            get_installed_games_for: function(idsJson, cb) {
+                setTimeout(function() {
+                    var ids = [];
+                    try { ids = JSON.parse(idsJson || '[]'); } catch (e) {}
+                    var out = {};
+                    ids.forEach(function(id) {
+                        if (String(id) === '400') {
+                            out[String(id)] = { installed: true, path: 'C:\\Steam\\steamapps\\common\\Portal', managed: true };
+                        } else if (String(id) === '1075710') {
+                            out[String(id)] = { installed: false, path: '', managed: true };
+                        }
+                    });
+                    if (cb) cb(JSON.stringify(out));
+                }, 500);
+            },
+            delete_game: function(appId, gamePath, mode) {
+                _emit('task_finished', JSON.stringify({
+                    task: 'delete_game', success: true,
+                    message: mode === 'full' ? 'Game files removed.' : 'Game unregistered from Steam.',
+                    app_id: String(appId)
+                }));
+            },
+            simple_download_game: function(appId, source) {
+                _emit('download_progress', JSON.stringify({
+                    app_id: String(appId), status: 'Downloading Lua', progress: 0
+                }));
+                setTimeout(function() {
+                    _emit('download_progress', JSON.stringify({
+                        app_id: String(appId), status: 'Registering app ID', progress: 50
+                    }));
+                }, 180);
+                setTimeout(function() {
+                    if (String(source) === 'freelua') {
+                        _emit('task_finished', JSON.stringify({
+                            task: 'download_fastest', success: false,
+                            message: 'Free Providers doesn\'t have this game.',
+                            app_id: String(appId), source_empty: true
+                        }));
+                    } else {
+                        _emit('task_finished', JSON.stringify({
+                            task: 'download_fastest', success: true,
+                            message: 'Game added.', app_id: String(appId)
+                        }));
+                    }
+                }, 400);
+            },
+            simple_check_ryuu: function(appId) {
+                var status = String(appId) === '5359980' ? 'missing' : 'current';
+                setTimeout(function() {
+                    _emit('ryuu_availability_ready', JSON.stringify({
+                        app_id: String(appId), status: status
+                    }));
+                }, 250);
+            },
+            download_game_with_source: function(appId, source) {
+                setTimeout(function() {
+                    if (String(source) === 'freelua') {
+                        _emit('task_finished', JSON.stringify({
+                            task: 'download_fastest', success: false,
+                            message: 'Free Providers doesn\'t have this game.',
+                            app_id: String(appId), source_empty: true
+                        }));
+                    } else {
+                        _emit('task_finished', JSON.stringify({
+                            task: 'download_fastest', success: true,
+                            message: 'Game added.', app_id: String(appId)
+                        }));
+                    }
+                }, 400);
+            },
             get_stored_api_key: function(cb) { if (cb) cb(''); },
             list_profiles: function(cb) { if (cb) cb('[]'); },
             switch_profile: function() {},
@@ -171,7 +262,13 @@ window.Bridge = (function() {
             restart_steam: function() {},
             open_steam_install: function() {},
             refresh_library: function(cb) { if (cb) cb('[]'); },
-            get_installed_games: function(cb) { if (cb) cb('[]'); },
+            get_installed_games: function(cb) {
+                setTimeout(function() {
+                    if (cb) cb(JSON.stringify([
+                        { app_id: 400, name: 'Portal', path: 'C:\\Steam\\steamapps\\common\\Portal', installed: true }
+                    ]));
+                }, 900);
+            },
             scan_cloud_games: function() {},
             backup_cloud_save: function() {},
             restore_cloud_save: function() {},

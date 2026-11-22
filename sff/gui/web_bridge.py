@@ -77,6 +77,7 @@ from sff.gui.bridges.download_bridge import (
     _bridge_download_game_version_native,
     _bridge_download_older_version_auto,
     _bridge_download_game_with_source,
+    _bridge_simple_download,
     _bridge_fetch_depot_filetree,
     _bridge_import_local_lua,
     _bridge_run_linux_ddmod_fallback,
@@ -125,6 +126,7 @@ from sff.gui.bridges.misc_bridge import (
     _bridge_get_bundled_tool_path,
     _bridge_get_disk_usage,
     _bridge_get_fix_game_list,
+    _bridge_get_installed_games_for,
     _bridge_get_game_branches,
     _bridge_get_game_list,
     _bridge_get_game_update_override,
@@ -181,6 +183,10 @@ from sff.gui.bridges.misc_bridge import (
     _bridge_set_global_avatar,
     _bridge_set_setting,
     _bridge_signal_ready,
+    _bridge_simple_check_hubcap,
+    _bridge_simple_check_key,
+    _bridge_simple_check_ryuu,
+    _bridge_simple_remove_provider_key,
     _bridge_steam_is_running,
     _bridge_steam_updates_get_state,
     _bridge_steam_updates_set_state,
@@ -188,7 +194,8 @@ from sff.gui.bridges.misc_bridge import (
     _bridge_test_ryuu_key,
     _bridge_toggle_music,
     _bridge_toggle_online_fix,
-    _bridge_toggle_ui,
+    _bridge_get_ui_mode,
+    _bridge_set_ui_mode,
     _bridge_update_games_file,
     _bridge_window_close,
     _bridge_window_is_maximized,
@@ -203,6 +210,7 @@ from sff.gui.bridges.store_bridge import (
     _bridge_refresh_store_metadata,
     _bridge_search_games,
     _bridge_search_games_file,
+    _bridge_simple_search,
     _bridge_store_disconnect,
     _bridge_update_store_lists,
     _bridge_warm_store_metadata
@@ -558,6 +566,12 @@ class WebBridge(QObject):
 
     # --- Signals (Python → JS) ---
     search_results = pyqtSignal(str)
+    simple_search_results = pyqtSignal(str)
+    game_platforms_ready = pyqtSignal(str)
+    simple_notice = pyqtSignal(str)
+    ryuu_availability_ready = pyqtSignal(str)
+    hubcap_availability_ready = pyqtSignal(str)
+    simple_key_check = pyqtSignal(str)
     depot_history_results = pyqtSignal(str)
     depot_filetree_results = pyqtSignal(str)
     download_progress = pyqtSignal(str)
@@ -858,9 +872,12 @@ class WebBridge(QObject):
     @pyqtSlot()
     def window_close(self):
         return _bridge_window_close(self)
-    @pyqtSlot()
-    def toggle_ui(self):
-        return _bridge_toggle_ui(self)
+    @pyqtSlot(result=str)
+    def get_ui_mode(self):
+        return _bridge_get_ui_mode(self)
+    @pyqtSlot(str)
+    def set_ui_mode(self, mode):
+        return _bridge_set_ui_mode(self, mode)
     def _maybe_auto_contribute_provider(self):
         try:
             from sff.core.storage.settings import get_setting
@@ -1169,6 +1186,9 @@ class WebBridge(QObject):
     @pyqtSlot(str, int, int, str, str, str)
     def search_games(self, query, offset, per_page, sort_by='updated', tag='', request_id=''):
         return _bridge_search_games(self, query, offset, per_page, sort_by, tag, request_id)
+    @pyqtSlot(str)
+    def simple_search(self, query):
+        return _bridge_simple_search(self, query)
     @pyqtSlot(str, result=str)
     def get_game_platforms(self, app_id):
         return _bridge_get_game_platforms(self, app_id)
@@ -1194,6 +1214,21 @@ class WebBridge(QObject):
     @pyqtSlot(str, str, str)
     def download_game_with_source(self, app_id, source, request_update='0', lua_path='', manifest_folder='', branch='', file_type=''):
         return _bridge_download_game_with_source(self, app_id, source, request_update, lua_path, manifest_folder, branch, file_type)
+    @pyqtSlot(str, str)
+    def simple_download_game(self, app_id, source):
+        return _bridge_simple_download(self, app_id, source)
+    @pyqtSlot(str)
+    def simple_check_ryuu(self, app_id):
+        return _bridge_simple_check_ryuu(self, app_id)
+    @pyqtSlot(str)
+    def simple_remove_provider_key(self, provider):
+        return _bridge_simple_remove_provider_key(self, provider)
+    @pyqtSlot(str, str)
+    def simple_check_key(self, provider, key):
+        return _bridge_simple_check_key(self, provider, key)
+    @pyqtSlot(str)
+    def simple_check_hubcap(self, app_id):
+        return _bridge_simple_check_hubcap(self, app_id)
     def _run_local_import(self, app_id, lua_path, manifest_folder=''):
         """Import a local Lua/archive without any provider API calls.
         Extracts lua + manifests, installs to Steam, writes ACF, registers library entry."""
@@ -2242,31 +2277,13 @@ class WebBridge(QObject):
         self._run_async(_do, on_done=_on_done)
 
     def _fetch_branches(self, app_id, force_refresh=False):
-        # 1. Cache/stale-first — instant, no network on the GUI thread.
-        if not force_refresh:
-            cached = self._branches_from_cache(app_id)
-            if cached:
-                return json.dumps(cached)
-        # 2. SteamCMD HTTP mirror only (~1s typical, bounded) — the GUI
-        #    thread never touches Steam CM and can never wait on a login
-        #    or the 35s quick budget again.
-        try:
-            from sff.network.steam_client import create_provider_for_current_thread
-            provider = create_provider_for_current_thread()
-            if force_refresh:
-                try:
-                    provider.invalidate_app(int(app_id))
-                except Exception:
-                    pass
-            info = provider.get_single_app_info_http_only(int(app_id))
-            branches = info.get("depots", {}).get("branches", {})
-            if isinstance(branches, dict) and branches:
-                return json.dumps(self._branches_to_list(branches))
-        except Exception as e:
-            logger.warning("get_game_branches failed for %s: %s", app_id, e)
-        # 3. Mirror miss/down — return empty now and backfill the
-        #    dropdown through game_branches_ready when the background
-        #    fetch (HTTP first, then CM) completes.
+        # Cache/stale-first, then hand any real work to a worker. Even the
+        # bounded HTTP mirror can stall for seconds on a cold connection,
+        # which froze the download dialog on the GUI thread. The result
+        # arrives through game_branches_ready.
+        cached = self._branches_from_cache(app_id)
+        if cached and not force_refresh:
+            return json.dumps(cached)
         self._spawn_branches_fetch(app_id, force=force_refresh)
         return json.dumps([])
 
@@ -2623,6 +2640,9 @@ class WebBridge(QObject):
             logger.exception("get_installed_games: scan failed")
             return "[]"
 
+    @pyqtSlot(str, result=str)
+    def get_installed_games_for(self, app_ids_json):
+        return _bridge_get_installed_games_for(self, app_ids_json)
     @pyqtSlot(result=str)
     def get_fix_game_list(self):
         return _bridge_get_fix_game_list(self)

@@ -56,6 +56,7 @@ window.App = (function() {
     }
 
     function init() {
+        if (window.SimpleUI) SimpleUI.init();
         Components.initModals();
         new Components.CustomSelect('fixgame-game-select', 'fixgame-game-select-ui');
         new Components.CustomSelect('store-sort', 'store-sort-ui');
@@ -162,16 +163,15 @@ window.App = (function() {
             setInterval(_populateGameDropdown, 10 * 60 * 1000);
 
             // Refresh button beside game dropdown
-            document.getElementById('home-toggle-ui').addEventListener('click', function() {
-                Bridge.call('toggle_ui');
-            });
-
             var homeRefreshBtn = document.getElementById('home-game-refresh');
             if (homeRefreshBtn) homeRefreshBtn.addEventListener('click', _populateGameDropdown);
             _initHomeProviderControls();
 
             // Listen to global signals
             Bridge.on('task_finished', function(json) {
+                // Simple UI runs its own provider cascade and handles the
+                // result itself; the generic source prompt would fight it.
+                if (window.SimpleUI && SimpleUI.isProviderActive && SimpleUI.isProviderActive()) return;
                 try {
                     var result = JSON.parse(json);
                     // Steamless / Remove SteamStub DRM: show a proper alert because the
@@ -207,6 +207,10 @@ window.App = (function() {
                     }
                     // The selected source has no lua for this game: offer a
                     // source switch instead of a dead error toast.
+                    if (result.source_empty &&
+                        document.documentElement.getAttribute('data-ui-mode') === 'simple') {
+                        return;
+                    }
                     if (result.source_empty) {
                         var _appId = String(result.app_id || '');
                         var _btn = document.querySelector('.btn-download[data-appid="' + _appId + '"]');
@@ -3822,10 +3826,23 @@ window.App = (function() {
         return _platform;
     }
 
+    function openLcSetup() {
+        _initLcSetupModal();
+        Bridge.callWithCallback('get_setting', 'steam_path', function(steamPath) {
+            var pathInp = document.getElementById('lc-steam-path');
+            if (pathInp && steamPath && !pathInp.value) pathInp.value = steamPath;
+        });
+        _refreshLcVersionInfo();
+        _refreshLcSteamUpdateWarning();
+        _refreshManifestRuntime();
+        Components.showModal('lc-setup-modal');
+    }
+
     return {
         init: init,
         navigateTo: navigateTo,
         getPlatform: getPlatform,
+        openLcSetup: openLcSetup,
         applyCustomAppearance: applyCustomAppearance,
         clearCustomAppearance: clearCustomAppearance
     };

@@ -67,6 +67,9 @@ _CACHE_TTL = 86400
 
 _games_cache = {}
 _games_cache_time = 0.0
+# Ryuu's list is the source of truth for DRM and NSFW flags. It ships as a
+# compact [drm, nsfw] map so the 50 MB upstream dump never loads at runtime.
+_ryuu_flags: dict[str, tuple[bool, bool]] = {}
 
 _name_cache = {}
 _dlc_name_cache = {}
@@ -229,6 +232,40 @@ def _rebuild_search_tokens():
         _name_tokens = {}
 
 
+def _load_ryuu_flags() -> dict[str, tuple[bool, bool]]:
+    global _ryuu_flags
+    if _ryuu_flags:
+        return _ryuu_flags
+    for directory in _iter_store_metadata_dirs():
+        path = directory / "ryuu_flags.json"
+        if not path.exists():
+            continue
+        try:
+            with path.open(encoding="utf-8") as f:
+                raw = json.load(f)
+            _ryuu_flags = {
+                str(appid): (bool(value[0]), bool(value[1]))
+                for appid, value in raw.items()
+                if isinstance(value, (list, tuple)) and len(value) >= 2
+            }
+            logger.info("Ryuu DRM/NSFW flags loaded: %d entries", len(_ryuu_flags))
+            break
+        except Exception as exc:
+            logger.debug("Failed to load %s: %s", path, exc)
+    return _ryuu_flags
+
+
+def _apply_ryuu_flags() -> None:
+    flags = _load_ryuu_flags()
+    if not flags or not _games_cache:
+        return
+    for appid, (drm, nsfw) in flags.items():
+        entry = _games_cache.get(appid)
+        if isinstance(entry, dict):
+            entry["drm"] = drm
+            entry["nsfw"] = nsfw
+
+
 def _load_cached_games_json() -> bool:
     global _games_cache, _games_cache_time, _loaded
     for path in [d / "games.json" for d in _iter_store_metadata_dirs()]:
@@ -241,6 +278,7 @@ def _load_cached_games_json() -> bool:
             if not cleaned:
                 continue
             _games_cache = cleaned
+            _apply_ryuu_flags()
             _rebuild_search_tokens()
             _games_cache_time = path.stat().st_mtime
             _loaded = True
@@ -302,10 +340,12 @@ def _load_games_json(force=False):
             fetched = _normalize_games_data(data)
             if fetched:
                 _games_cache = _merge_preserving_rich(fetched)
+                _apply_ryuu_flags()
                 _rebuild_search_tokens()
                 _atomic_json_write(_get_cache_dir() / "games.json", list(_games_cache.values()))
             else:
                 _games_cache = fetched
+                _apply_ryuu_flags()
                 _rebuild_search_tokens()
             _games_cache_time = now
             _loaded = True
@@ -501,9 +541,12 @@ def get_dlc_name(app_id: int | str) -> str:
     return _dlc_name_cache.get(str(app_id), "")
 
 
-def get_game_drm(app_id: int) -> list:
+def get_game_drm(app_id: int) -> bool:
     info = get_game_info(app_id)
-    return info.get("drm", False)
+    if isinstance(info, dict) and "drm" in info:
+        return bool(info["drm"])
+    flags = _load_ryuu_flags()
+    return flags.get(str(app_id), (False, False))[0]
 
 
 def get_game_tags(app_id: int) -> list:
@@ -513,7 +556,10 @@ def get_game_tags(app_id: int) -> list:
 
 def is_nsfw(app_id: int) -> bool:
     info = get_game_info(app_id)
-    return bool(info.get("nsfw", False))
+    if isinstance(info, dict) and "nsfw" in info:
+        return bool(info["nsfw"])
+    flags = _load_ryuu_flags()
+    return flags.get(str(app_id), (False, False))[1]
 
 
 def get_game_header(app_id: int) -> str:

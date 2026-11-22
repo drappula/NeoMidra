@@ -90,8 +90,10 @@ window.Tutorial = (function() {
         var steps = [
             {
                 page: 'home', sel: null,
-                title: 'Add your first game',
-                body: 'This takes about a minute.'
+                title: 'Advanced UI tutorial',
+                body: '<strong>Simple UI is the easiest way to use NeoMidra.</strong> ' +
+                      'You can switch back any time. ' +
+                      '<button class="btn btn-sm btn-primary" id="tutorial-back-to-simple" type="button">Take me back to Simple UI</button>'
             },
             {
                 page: 'home',
@@ -235,8 +237,8 @@ window.Tutorial = (function() {
         optin.innerHTML =
             '<div class="modal-overlay"></div>' +
             '<div class="modal-content" style="max-width:400px;">' +
-            '<div class="modal-header"><h2>New here?</h2></div>' +
-            '<div class="modal-body"><p style="line-height:1.6;margin:0;">See how to add your first game in about a minute.</p></div>' +
+            '<div class="modal-header"><h2>Advanced UI tutorial</h2></div>' +
+            '<div class="modal-body"><p style="line-height:1.6;margin:0;">A quick tour of the full interface — adding a game takes about a minute. Simple UI is the easiest way to use NeoMidra, and you can switch back any time.</p></div>' +
             '<div class="modal-footer" style="display:flex;justify-content:flex-end;gap:10px;">' +
             '<button id="tutorial-optin-no" class="btn">No thanks</button>' +
             '<button id="tutorial-optin-yes" class="btn btn-primary">Start</button>' +
@@ -447,6 +449,21 @@ window.Tutorial = (function() {
         }
     }
 
+    function _wireBackToSimple() {
+        var btn = document.getElementById('tutorial-back-to-simple');
+        if (!btn || btn.dataset.wired) return;
+        btn.dataset.wired = '1';
+        btn.addEventListener('click', function(ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            finish();
+            var optin = document.getElementById('tutorial-optin');
+            if (optin) optin.classList.add('hidden');
+            if (window.Bridge && Bridge.call) Bridge.call('set_ui_mode', 'simple');
+            if (window.SimpleUI && SimpleUI.applyUIMode) SimpleUI.applyUIMode('simple');
+        });
+    }
+
     function _showKeyModal(kind) {
         _hideKeyModal();
         var label = kind === 'hubcap' ? 'Hubcap API Key' : 'Ryuu API Key';
@@ -632,6 +649,7 @@ window.Tutorial = (function() {
         if (bodyEarly) bodyEarly.innerHTML = st.body;
         _wireKeyAsk('hubcap');
         _wireKeyAsk('ryuu');
+        _wireBackToSimple();
         if (countEarly) countEarly.textContent = (_stepIdx + 1) + ' / ' + steps.length;
         var backEarly = document.getElementById('tutorial-back');
         if (backEarly) backEarly.disabled = _stepIdx === 0;
@@ -758,19 +776,19 @@ window.Tutorial = (function() {
             replay.dataset.tutWired = '1';
             replay.addEventListener('click', function() { start(); });
         }
+        function maybeShowOptin() {
+            _get('tutorial_asked', function(val) {
+                if (val === 'True') return;
+                var optin = document.getElementById('tutorial-optin');
+                if (optin) optin.classList.remove('hidden');
+            });
+        }
         try {
-            if (window.Bridge && window.Bridge.onReady) {
-                window.Bridge.onReady(function() {
-                    // Delay so Linux guide / self-update popups win the race.
-                    setTimeout(function() {
-                        _get('tutorial_asked', function(val) {
-                            if (val === 'True') return;
-                            var optin = document.getElementById('tutorial-optin');
-                            if (optin) optin.classList.remove('hidden');
-                        });
-                    }, 3000);
-                });
-            }
+            // The tour is Advanced UI only, and is offered only when the
+            // user actively switches modes — never on a plain launch.
+            window.addEventListener('ui-mode-changed', function(ev) {
+                if (ev.detail && ev.detail.mode === 'advanced') setTimeout(maybeShowOptin, 800);
+            });
         } catch (e) {}
     }
 

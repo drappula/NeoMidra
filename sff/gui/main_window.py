@@ -27,34 +27,18 @@ from PyQt6.QtWebEngineCore import QWebEngineSettings
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 from PyQt6.QtWidgets import (
     QApplication,
-    QComboBox,
-    QDialog,
-    QDialogButtonBox,
     QFileDialog,
-    QFormLayout,
     QGraphicsOpacityEffect,
-    QGroupBox,
-    QHBoxLayout,
-    QInputDialog,
     QLabel,
-    QLineEdit,
-    QListWidget,
-    QListWidgetItem,
     QMainWindow,
     QMessageBox,
-    QPlainTextEdit,
-    QPushButton,
-    QRadioButton,
-    QScrollArea,
     QVBoxLayout,
     QWidget,
-    QTabWidget,
 )
 
 from sff.gui.log_window import GlobalLogWindow, QtLogHandler
 from sff.gui.themes import THEMES, theme_background
 from sff.i18n import T
-from sff.core.structs import MainMenu, MainReturnCode
 
 # Import preserver at module level so its dependency imports run
 # during Python's single-threaded import phase, not inside a background
@@ -94,47 +78,6 @@ class GenericWorker(QObject):
         except Exception as e:
             self.error.emit(str(e))
             self.finished.emit(None)
-
-
-def _arrow_style_url(path):
-    s = str(path.resolve()).replace("\\", "/")
-    return f'"{s}"' if " " in s else s
-
-
-_RESOURCES_DIR = Path(__file__).resolve().parent / "resources"
-
-
-class GameComboBox(QComboBox):
-    """ComboBox with visible arrow that points down when closed, up when open."""
-
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self._popup_open = False
-        self._down_path = _RESOURCES_DIR / "arrow_down.png"
-        self._up_path = _RESOURCES_DIR / "arrow_up.png"
-        self._update_arrow()
-
-    def showPopup(self):
-        self._popup_open = True
-        self._update_arrow()
-        super().showPopup()
-
-    def hidePopup(self):
-        super().hidePopup()
-        self._popup_open = False
-        self._update_arrow()
-
-    def _update_arrow(self):
-        if not self._down_path.exists() or not self._up_path.exists():
-            return
-        p = self._up_path if self._popup_open else self._down_path
-        url = _arrow_style_url(p)
-        self.setStyleSheet(
-            f"QComboBox::down-arrow {{ image: url({url}); width: 14px; height: 14px; }}"
-            "QComboBox::drop-down {"
-            " subcontrol-origin: padding; subcontrol-position: center right;"
-            " width: 24px; min-width: 24px; border: none; }"
-        )
 
 
 class SFFMainWindow(QMainWindow):
@@ -253,17 +196,16 @@ class SFFMainWindow(QMainWindow):
         )
         root_layout.addWidget(self._lumacore_banner)
 
-        # ── Classic tab UI (hidden by default — new UI is primary) ──
-        self.tabs = QTabWidget()
-        self.tabs.setVisible(False)
-        self.tabs.setUpdatesEnabled(False)
-        self.tabs.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-        root_layout.addWidget(self.tabs)
+        # Download tracking is shared by the web UI; it used to be created
+        # with the classic tabs, which no longer exist.
+        from sff.downloads.download_manager import DownloadManager
+        self._download_manager = DownloadManager()
+        self.ui.download_manager = self._download_manager
 
-        # ── New Web UI (visible by default) ──
+        # ── Web UI ──
         self._web_view = QWebEngineView()
-        self._web_view_freed = False
         self._web_index_path = None
+        self._ui_mode = "simple"
         # Mark the view as opaque so Qt's drag/resize/paint pipeline skips
         # the parent-erase step under it. Without this, every drag tick on
         # Windows DWM hands the compositor a frame where the parent gets
@@ -326,9 +268,8 @@ class SFFMainWindow(QMainWindow):
         )
         self._web_view.page().renderProcessTerminated.connect(self._on_render_crash)
         self._install_web_splash()
-        saved_ui_mode = get_setting(_S.USE_MODERN_UI)
-        self._web_ui_active = True if saved_ui_mode is None else bool(saved_ui_mode)
-        self._web_ui_loaded = False
+        # Retained as a constant: log-forwarding and GPU guards read it.
+        self._web_ui_active = True
 
         # LumaCore status banner poller. Reads <steam>\lumacore\status.json
         # every 2 s and shows a banner when the TOML pattern file is missing
@@ -369,18 +310,13 @@ class SFFMainWindow(QMainWindow):
             pass
         _should_save = _saved_theme is None or _saved_theme in THEMES
         self._set_theme(self._current_theme, save=_should_save)
-        if not self._web_ui_active:
-            self._build_classic_ui(steam_path)
-            self._on_source_changed()
-            self._refresh_game_list()
-            self.menuBar().setVisible(True)
-            self.tabs.setVisible(True)
-            self._web_view.setVisible(False)
-        else:
-            self.tabs.setVisible(False)
-            self._web_view.setVisible(True)
-            self._load_web_ui()
-            self._web_ui_loaded = True
+        saved_mode = get_setting(_S.UI_MODE)
+        self._ui_mode = str(saved_mode) if saved_mode in ("simple", "advanced") else "simple"
+        if saved_mode not in ("simple", "advanced"):
+            from sff.core.storage.settings import set_setting as _set_setting
+            _set_setting(_S.UI_MODE, self._ui_mode)
+        self._web_view.setVisible(True)
+        self._load_web_ui()
         self._tray = None
         self._tray_hide_notified = False
         self._save_watcher_timer = QTimer(self)
@@ -396,279 +332,6 @@ class SFFMainWindow(QMainWindow):
         QTimer.singleShot(2 * 1000, self._surface_stale_updater_log)
         if sys.platform == "win32":
             QTimer.singleShot(3000, self._check_lumacore_update_on_startup)
-
-    def _build_classic_ui(self, steam_path):
-        if getattr(self, '_classic_ui_built', False):
-            return
-        self._classic_ui_built = True
-
-        from sff.downloads.download_manager import DownloadManager
-        self._download_manager = DownloadManager()
-        self.ui.download_manager = self._download_manager
-
-        from sff.gui.store_tab import StoreTab
-        from sff.gui.downloads_tab import DownloadsTab
-        from sff.gui.fix_game_tab import FixGameTab
-        from sff.gui.cloud_saves_tab import CloudSavesTab
-
-        self.store_tab = StoreTab(steam_path=steam_path, ui=self.ui, run_tool_fn=self._run_tool)
-        self.tabs.addTab(self.store_tab, "Store")
-        self.downloads_tab = DownloadsTab(download_manager=self._download_manager)
-        self.tabs.addTab(self.downloads_tab, "Download Tracking")
-        self.fix_game_tab = FixGameTab(steam_path=steam_path)
-        self.tabs.addTab(self.fix_game_tab, "Fix Game")
-        self.cloud_saves_tab = CloudSavesTab(steam_path)
-        self.tabs.addTab(self.cloud_saves_tab, "Cloud Saves")
-
-        main_tab_widget = QWidget()
-        main_tab_layout = QVBoxLayout(main_tab_widget)
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll_widget = QWidget()
-        layout = QVBoxLayout(scroll_widget)
-        scroll.setWidget(scroll_widget)
-        main_tab_layout.addWidget(scroll, stretch=1)
-        self.tabs.insertTab(0, main_tab_widget, "Main")
-        from sff.gui.help_buttons import add_help_button
-        add_help_button(layout, "Main Hub", "NeoMidra Main Hub\n\n"
-            "Game / Path:\n  Select a Steam game from the dropdown or browse to a game\n"
-            "  folder outside Steam. Used by all Game Actions below.\n\n"
-            "Game Actions:\n"
-            "  - Crack game (gbe_fork): Replace steam_api DLLs with Goldberg\n"
-            "    Emulator so the game runs without Steam ownership.\n"
-            "  - Remove SteamStub: Strip Valve's SteamStub DRM wrapper from\n"
-            "    a game executable using Steamless.\n"
-            "  - DLC check: See which DLCs exist and which are unlocked.\n"
-            "  - Multiplayer fix: Apply online-fix.me multiplayer patches.\n"
-            "  - Fixes & Bypasses: Apply community-maintained fixes.\n"
-            "  - DLC Unlockers: Manage CreamAPI / SmokeAPI / other DLC\n"
-            "    unlocker DLLs for the selected game.\n"
-            "  - SteamAutoCrack: Run the SteamAutoCrack CLI tool on the game.\n\n"
-            "Lua / Manifest Processing:\n"
-            "  - Download Games: Parse a .lua file and download all game\n"
-            "    files (depots, manifests, ACF) to your Steam library.\n"
-            "  - Download manifests only: Download just the .manifest files\n"
-            "    without game content.\n"
-            "  - Recent .lua files: Re-open a previously used .lua file.\n"
-            "  - Update all manifests: Refresh manifests for all previously\n"
-            "    downloaded games.\n\n"
-            "Library & Steam Tools:\n"
-            "  - Manage Injection Profiles: Create, switch, save, merge,\n"
-            "    delete, or rename app ID injection profiles.\n"
-            "  - Mute: Toggle background music on/off.\n"
-            "  - Remove game from library: Remove a game's ACF and registered app ID.\n"
-            "  - Context menu: Add/remove NeoMidra from Windows Explorer\n"
-            "    right-click menu.",
-            parent_widget=self,
-        )
-        path_group = QGroupBox(T("Game / path"))
-        path_layout = QVBoxLayout(path_group)
-        path_row = QHBoxLayout()
-        path_row.addWidget(QLabel(T("Path:")))
-        self.path_edit = QLineEdit()
-        self.path_edit.setPlaceholderText(T("Game folder (for outside Steam) or leave empty for Steam games"))
-        path_row.addWidget(self.path_edit)
-        browse_btn = QPushButton("...")
-        browse_btn.setFixedWidth(36)
-        browse_btn.clicked.connect(self._browse_path)
-        path_row.addWidget(browse_btn)
-        path_layout.addLayout(path_row)
-        source_row = QHBoxLayout()
-        self.radio_steam = QRadioButton(T("Steam games"))
-        self.radio_steam.setChecked(True)
-        self.radio_outside = QRadioButton(T("Games outside of Steam"))
-        self.radio_steam.toggled.connect(self._on_source_changed)
-        self.radio_outside.toggled.connect(self._on_source_changed)
-        source_row.addWidget(self.radio_steam)
-        source_row.addWidget(self.radio_outside)
-        source_row.addStretch()
-        path_layout.addLayout(source_row)
-        game_row = QHBoxLayout()
-        game_row.addWidget(QLabel(T("Game:")))
-        self.game_combo = GameComboBox()
-        self.game_combo.setMinimumWidth(280)
-        game_row.addWidget(self.game_combo)
-        refresh_btn = QPushButton(T("Refresh list"))
-        refresh_btn.clicked.connect(self._refresh_game_list)
-        game_row.addWidget(refresh_btn)
-        quick_cc_btn = QPushButton("Quick ColdClient")
-        quick_cc_btn.setToolTip("Open Fix Game tab with ColdClient mode pre-filled for the selected game")
-        quick_cc_btn.clicked.connect(self._quick_coldclient)
-        game_row.addWidget(quick_cc_btn)
-        game_row.addStretch()
-        path_layout.addLayout(game_row)
-        outside_row = QHBoxLayout()
-        self._outside_name_label = QLabel("Game name:")
-        outside_row.addWidget(self._outside_name_label)
-        self.outside_name_edit = QLineEdit()
-        self.outside_name_edit.setPlaceholderText("For search (e.g. online-fix.me)")
-        outside_row.addWidget(self.outside_name_edit)
-        self._outside_appid_label = QLabel("App ID:")
-        outside_row.addWidget(self._outside_appid_label)
-        self.outside_appid_edit = QLineEdit()
-        self.outside_appid_edit.setPlaceholderText("Optional")
-        self.outside_appid_edit.setMaximumWidth(80)
-        outside_row.addWidget(self.outside_appid_edit)
-        outside_row.addStretch()
-        path_layout.addLayout(outside_row)
-        for w in (self._outside_name_label, self.outside_name_edit, self._outside_appid_label, self.outside_appid_edit):
-            w.setVisible(False)
-        layout.addWidget(path_group)
-        game_actions_group = QGroupBox(T("Game Actions"))
-        ga_layout = QVBoxLayout(game_actions_group)
-        ga_layout.setSpacing(6)
-        _TOOLTIPS = {
-            T("Crack game (gbe_fork)"): "Replace steam_api DLLs with Goldberg Emulator. Breaks Steam achievements and cloud saves.",
-            T("Remove SteamStub (Steamless)"): "Strip Valve's SteamStub DRM from a game executable. Achievements stay working.",
-            T("DLC check"): "See which DLCs exist and which are unlocked",
-            T("Multiplayer fix"): "Apply online-fix.me multiplayer patches",
-            T("Fixes & Bypasses"): "Apply community-maintained fixes and bypasses (CrakFiles repo). Achievement-safe.",
-            T("DLC Unlockers"): "Manage CreamAPI / SmokeAPI / other DLC unlocker DLLs",
-            T("SteamAutoCrack"): "Run the SteamAutoCrack CLI tool on this game. Breaks Steam achievements and cloud saves.",
-        }
-        row1 = QHBoxLayout()
-        row1.setSpacing(4)
-        for label, choice in [
-            (T("Crack game (gbe_fork)"), MainMenu.CRACK_GAME),
-            (T("Remove SteamStub (Steamless)"), MainMenu.REMOVE_DRM),
-            (T("DLC check"), MainMenu.DLC_CHECK),
-        ]:
-            btn = QPushButton(label)
-            btn.setToolTip(_TOOLTIPS.get(label, ""))
-            btn.clicked.connect(lambda checked=False, c=choice: self._run_game_action(c))
-            row1.addWidget(btn)
-        row1.addStretch()
-        ga_layout.addLayout(row1)
-        row2 = QHBoxLayout()
-        row2.setSpacing(4)
-        for label, choice in [
-            (T("Multiplayer fix"), MainMenu.MULTIPLAYER_FIX),
-            (T("Fixes & Bypasses"), MainMenu.CRACK_FIX),
-            (T("DLC Unlockers"), MainMenu.MANAGE_DLC_UNLOCKERS),
-            (T("SteamAutoCrack"), None),
-        ]:
-            btn = QPushButton(label)
-            btn.setToolTip(_TOOLTIPS.get(label, ""))
-            if choice is not None:
-                btn.clicked.connect(lambda checked=False, c=choice: self._run_game_action(c))
-            elif label == T("SteamAutoCrack"):
-                btn.clicked.connect(self._run_steam_auto_gui)
-            row2.addWidget(btn)
-        row2.addStretch()
-        ga_layout.addLayout(row2)
-        layout.addWidget(game_actions_group)
-        lua_group = QGroupBox(T("Lua / Manifest Processing"))
-        lua_layout = QVBoxLayout(lua_group)
-        lua_row = QHBoxLayout()
-        for label, func in [
-            (T("Download Games"), lambda: self.ui.process_lua_full()),
-            (T("Download manifests only"), lambda: self.ui.process_lua_minimal()),
-            (T("Recent .lua files"), lambda: self.ui.recent_files_menu()),
-            (T("Update all manifests"), lambda: self.ui.update_all_manifests()),
-        ]:
-            btn = QPushButton(label)
-            btn.clicked.connect(lambda checked=False, f=func: self._run_tool(f))
-            lua_row.addWidget(btn)
-        lua_row.addStretch()
-        lua_layout.addLayout(lua_row)
-        layout.addWidget(lua_group)
-        tools_group = QGroupBox(T("Library & Steam Tools"))
-        tools_layout = QVBoxLayout(tools_group)
-        tools_row1 = QHBoxLayout()
-        for label, func in [
-            (T("Manage Injection Profiles"), lambda: self.ui.injection_menu()),
-        ]:
-            btn = QPushButton(label)
-            btn.clicked.connect(lambda checked=False, f=func: self._run_tool(f))
-            tools_row1.addWidget(btn)
-        self._mute_btn = QPushButton("Mute")
-        self._mute_btn.clicked.connect(self._toggle_mute)
-        tools_row1.addWidget(self._mute_btn)
-        tools_row1.addStretch()
-        tools_layout.addLayout(tools_row1)
-        if sys.platform == "win32":
-            tools_row2 = QHBoxLayout()
-            for label, func in [
-                (T("Remove game from library"), lambda: self.ui.remove_game_menu()),
-                (T("Context menu"), lambda: self.ui.manage_context_menu()),
-            ]:
-                btn = QPushButton(label)
-                btn.clicked.connect(lambda checked=False, f=func: self._run_tool(f))
-                tools_row2.addWidget(btn)
-            tools_row2.addStretch()
-            tools_layout.addLayout(tools_row2)
-        layout.addWidget(tools_group)
-        if sys.platform == "win32":
-            lc_group = QGroupBox(T("LumaCore Setup"))
-            lc_layout = QVBoxLayout(lc_group)
-            lc_row1 = QHBoxLayout()
-            lc_row1.setSpacing(4)
-            lc_install_btn = QPushButton(T("Install / Update LumaCore"))
-            lc_install_btn.setToolTip(T("Download the latest LumaCore release and install it into the Steam folder."))
-            lc_install_btn.clicked.connect(self._install_lumacore_gui)
-            lc_row1.addWidget(lc_install_btn)
-            lc_deact_btn = QPushButton(T("Deactivate LumaCore"))
-            lc_deact_btn.setToolTip(T("Close Steam and remove the LumaCore DLLs."))
-            lc_deact_btn.clicked.connect(self._deactivate_lumacore_gui)
-            lc_row1.addWidget(lc_deact_btn)
-            lc_ver_btn = QPushButton(T("Check Version"))
-            lc_ver_btn.setToolTip(T("Compare the installed LumaCore version with the latest release."))
-            lc_ver_btn.clicked.connect(self._check_lumacore_version_gui)
-            lc_row1.addWidget(lc_ver_btn)
-            lc_row1.addStretch()
-            lc_layout.addLayout(lc_row1)
-            lc_row2 = QHBoxLayout()
-            lc_row2.setSpacing(4)
-            lc_onlinefix_btn = QPushButton(T("LC Online Fix (selected game)"))
-            lc_onlinefix_btn.setToolTip(T("Toggle the -onlinefix launch flag for the selected game."))
-            lc_onlinefix_btn.clicked.connect(self._toggle_online_fix_gui)
-            lc_row2.addWidget(lc_onlinefix_btn)
-            lc_row2.addStretch()
-            lc_layout.addLayout(lc_row2)
-            layout.addWidget(lc_group)
-        log_group = QGroupBox(T("Log"))
-        log_layout = QVBoxLayout(log_group)
-        self.log_text = QPlainTextEdit()
-        self.log_text.setReadOnly(True)
-        self.log_text.setMaximumBlockCount(5000)
-        self.log_text.setMinimumHeight(160)
-        log_layout.addWidget(self.log_text)
-        clear_btn = QPushButton(T("Clear log"))
-        clear_btn.clicked.connect(self.log_text.clear)
-        log_layout.addWidget(clear_btn)
-        layout.addWidget(log_group)
-
-        menubar = self.menuBar()
-        settings_action = menubar.addAction(T("Settings"))
-        settings_action.triggered.connect(self._show_settings)
-        theme_menu = menubar.addMenu(T("Theme"))
-        for key, (name, _) in THEMES.items():
-            action = theme_menu.addAction(name)
-            action.triggered.connect(lambda checked=False, k=key: self._set_theme(k))
-        help_menu = menubar.addMenu(T("Help"))
-        help_menu.addAction(T("About")).triggered.connect(self._show_about)
-        help_menu.addAction(T("Check for updates")).triggered.connect(
-            lambda: self._run_tool(lambda: self.ui.check_updates(self.ui.os_type))
-        )
-        help_menu.addAction(T("Scan game library")).triggered.connect(
-            lambda: self._run_tool(lambda: self.ui.scan_library_menu())
-        )
-        help_menu.addAction(T("Analytics dashboard")).triggered.connect(
-            lambda: self._run_tool(lambda: self.ui.analytics_dashboard_menu())
-        )
-        logs_action = menubar.addAction("Logs")
-        logs_action.triggered.connect(self._show_log_window)
-
-        switch_btn = QPushButton(T("Switch to Modern UI"))
-        switch_btn.setStyleSheet(
-            "QPushButton { background: rgba(44,44,44,185); color: #f4f4f4;"
-            " border: 1px solid rgba(255,255,255,55); border-radius: 4px;"
-            " padding: 4px 10px; font-size: 12px; }"
-            "QPushButton:hover { background: rgba(65,65,65,225);"
-            " border-color: rgba(255,255,255,95); }"
-        )
-        switch_btn.clicked.connect(self._toggle_web_ui)
-        self.tabs.setCornerWidget(switch_btn, Qt.Corner.TopRightCorner)
 
     def _surface_stale_updater_log(self):
         try:
@@ -736,111 +399,20 @@ class SFFMainWindow(QMainWindow):
         except Exception:
             logger.debug("_surface_stale_updater_log crashed", exc_info=True)
 
-    # ── Path / game source helpers ───────────────────────────────
-
-    def _browse_path(self):
-        path = QFileDialog.getExistingDirectory(self, "Select game folder")
-        if path:
-            self.path_edit.setText(path)
-            if self.radio_outside.isChecked() and not self.outside_name_edit.text().strip():
-                self.outside_name_edit.setText(Path(path).name)
-
-    def _on_source_changed(self):
-        from_steam = self.radio_steam.isChecked()
-        self.game_combo.setEnabled(from_steam)
-        self.path_edit.setEnabled(not from_steam)
-        for w in (
-            self._outside_name_label,
-            self.outside_name_edit,
-            self._outside_appid_label,
-            self.outside_appid_edit,
-        ):
-            w.setVisible(not from_steam)
-
-    def _refresh_game_list(self):
-        from sff.game.game_specific import GameHandler
-        from sff.core.storage.vdf import get_steam_libs
-        self.game_combo.clear()
-        self._game_list = []
-        injection = self.ui.app_list_man or self.ui.sls_man
-        if not injection:
-            self.game_combo.addItem("(Unsupported on this OS)", None)
+    def _set_ui_mode(self, mode):
+        """Persist a UI mode and apply it to the already-loaded page."""
+        if mode not in ("simple", "advanced"):
+            logger.warning("Ignoring unknown UI mode %r", mode)
             return
-        steam_libs = get_steam_libs(self.steam_path)
-        lib_path = steam_libs[0] if steam_libs else self.steam_path
-        handler = GameHandler(self.steam_path, lib_path, self.ui.provider, injection)
-        self._game_list = handler.get_game_list()
-        if not self._game_list:
-            self.game_combo.addItem("(No games found)", None)
-            return
-        for name, acf in self._game_list:
-            self.game_combo.addItem(name, acf)
-
-    def _quick_coldclient(self):
-        """Switch to Fix Game tab with ColdClient mode pre-filled from the selected game."""
-        from sff.game.fix_game.service import EmuMode
-        acf = self._get_selected_acf()
-        if acf is None:
-            from PyQt6.QtWidgets import QMessageBox
-            QMessageBox.warning(self, "No Game Selected",
-                                "Please select a game from the dropdown first.")
-            return
-        game_path = str(getattr(acf, "path", "") or "")
-        app_id = str(getattr(acf, "app_id", "") or "")
-        self.fix_game_tab.prefill(game_path, app_id, EmuMode.COLDCLIENT_SIMPLE)
-        # switch to Fix Game tab
-        for i in range(self.tabs.count()):
-            if self.tabs.tabText(i) == "Fix Game":
-                self.tabs.setCurrentIndex(i)
-                break
-
-    def _get_selected_acf(self):
-        from sff.game.game_specific import ACFInfo
-        if self.radio_steam.isChecked():
-            return self.game_combo.currentData()
-        path_str = self.path_edit.text().strip()
-        if not path_str:
-            return None
-        path = Path(path_str).resolve()
-        if not path.is_dir():
-            return None
-        name = self.outside_name_edit.text().strip() or path.name
-        app_id = self.outside_appid_edit.text().strip() or "0"
-        return ACFInfo(app_id, path)
-
-    # ── Web UI toggle ────────────────────────────────────────────
-
-    def _toggle_web_ui(self):
-        self._web_ui_active = not self._web_ui_active
+        self._ui_mode = mode
         from sff.core.storage.settings import set_setting
         from sff.core.structs import Settings as _S
-        set_setting(_S.USE_MODERN_UI, self._web_ui_active)
-
-        if self._web_ui_active:
-            if self._web_view_freed:
-                self._load_web_ui()
-                self._web_view_freed = False
-                self._web_ui_loaded = True
-            elif not self._web_ui_loaded:
-                self._load_web_ui()
-                self._web_ui_loaded = True
-            else:
-                if self._web_index_path:
-                    self._web_view.page().load(QUrl.fromLocalFile(str(self._web_index_path)))
-            self.tabs.setVisible(False)
-            self.tabs.setUpdatesEnabled(False)
-            self.tabs.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-            self._web_view.setVisible(True)
-            self.menuBar().setVisible(False)
-        else:
-            self._build_classic_ui(self.steam_path)
-            self.tabs.setVisible(True)
-            self.tabs.setUpdatesEnabled(True)
-            self.tabs.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, False)
-            self._web_view.setVisible(False)
-            self._web_view.setUrl(QUrl("about:blank"))
-            self._web_view_freed = True
-            self.menuBar().setVisible(True)
+        set_setting(_S.UI_MODE, mode)
+        script = "window.SimpleUI && window.SimpleUI.syncUIMode({})".format(
+            "'advanced'" if mode == "advanced" else "'simple'"
+        )
+        self._web_view.page().runJavaScript(script)
+        logger.debug("UI mode set to %s", mode)
 
     def _load_web_ui(self):
         """Load index.html into the QWebEngineView."""
@@ -935,7 +507,7 @@ class SFFMainWindow(QMainWindow):
                 "align-items:center;justify-content:center;height:100vh;"
                 "font-family:sans-serif;text-align:center'>"
                 "<div><h2 style='color:#f0c040'>NeoMidra UI failed to load</h2>"
-                "<p>Try restarting or switching to Classic UI in Settings.</p></div>"
+                "<p>Try restarting NeoMidra.</p></div>"
                 "</body></html>"
             )
         self.dismiss_splash()
@@ -1094,14 +666,33 @@ class SFFMainWindow(QMainWindow):
         banner = getattr(self, "_lumacore_banner", None)
         return bool(banner is not None and banner.isVisible())
 
+    def _simple_mode(self) -> bool:
+        return getattr(self, "_ui_mode", "simple") == "simple"
+
+    def _notify_simple(self, message: str) -> None:
+        """Surface a would-be modal as a non-blocking Simple UI notice."""
+        bridge = getattr(self, "_web_bridge", None)
+        if bridge is None:
+            return
+        try:
+            bridge.simple_notice.emit(str(message))
+        except Exception:
+            logger.debug("could not emit Simple UI notice", exc_info=True)
+
     def ask_restart_steam_for_patterns(self) -> None:
         """Modal prompt after a startup pattern prewarm filled the cache while
         the warning banner was up. restart_steam kills Steam, so a game
         downloading through Steam right now would be interrupted; the dialog
         text says to pause it rather than silently deferring the offer."""
+        bridge = getattr(self, "_web_bridge", None)
+        if self._simple_mode():
+            self._notify_simple(
+                "LumaCore patterns downloaded. Restart Steam to apply them. "
+                "Pause any download first."
+            )
+            return
         from PyQt6.QtWidgets import QMessageBox
 
-        bridge = getattr(self, "_web_bridge", None)
         reply = QMessageBox.question(
             self,
             "Restart Steam?",
@@ -1136,6 +727,12 @@ class SFFMainWindow(QMainWindow):
             return
 
         bridge = getattr(self, "_web_bridge", None)
+        if self._simple_mode():
+            self._notify_simple(
+                "LumaCore has no pattern for this Steam build. Steam updates "
+                "were re-enabled — restart Steam to update."
+            )
+            return
         reply = QMessageBox.question(
             self,
             "Steam update required",
@@ -1263,50 +860,6 @@ class SFFMainWindow(QMainWindow):
 
         self._start_worker(_runner, "Remove SteamStub (Steamless)", on_done=_show_result)
 
-    def _run_game_action(self, choice):
-        from sff.core.structs import MainMenu
-        acf = self._get_selected_acf()
-        if acf is None:
-            QMessageBox.warning(
-                self,
-                "No game selected",
-                "Select a Steam game from the list or set a path for a game outside of Steam.",
-            )
-            return
-        label = str(getattr(choice, "value", choice))
-        # Steamless: ask user to pick the exe directly so we never touch the Steam API
-        # on a background thread (that's what causes WinError 2)
-        if choice == MainMenu.REMOVE_DRM:
-            exe_path_str, _ = QFileDialog.getOpenFileName(
-                self,
-                "Select game executable",
-                str(acf.path),
-                "Executables (*.exe)",
-            )
-            if not exe_path_str:
-                return
-            exe_path = Path(exe_path_str)
-            # Capture the (success, message) tuple from apply_steamless via a
-            # closure-stashed dict, then surface the result in a Qt popup so
-            # users don't have to dig through the log panel.
-            result_box: dict = {}
-            def _runner():
-                result_box["result"] = self.ui.run_steamless_direct(acf, exe_path)
-            def _show_result():
-                tup = result_box.get("result")
-                if not tup:
-                    return
-                ok, msg = tup
-                if ok:
-                    QMessageBox.information(self, "Remove SteamStub (Steamless)", msg)
-                else:
-                    QMessageBox.warning(self, "Remove SteamStub (Steamless)", msg)
-            self._start_worker(_runner, label, on_done=_show_result)
-            return
-        self._start_worker(
-            lambda: self.ui.run_game_action_with_selection(choice, acf), label
-        )
-
     def _ask_steamauto_mode(self) -> str | None:
         """Ask the user whether to run SteamAutoCrack in full mode
         (Goldberg + Steamless, breaks Steam achievements) or Steamless-only
@@ -1350,35 +903,6 @@ class SFFMainWindow(QMainWindow):
             return "steamless_only"
         return None
 
-    def _run_steam_auto_gui(self):
-        from sff.game.steamauto import get_steamauto_cli_path, run_steamauto
-        if get_steamauto_cli_path() is None:
-            QMessageBox.critical(
-                self,
-                "SteamAutoCrack not found",
-                "SteamAutoCrack CLI is missing. Place the Steam-auto-crack repo in "
-                "third_party/SteamAutoCrack and build the CLI into third_party/SteamAutoCrack/cli/.",
-            )
-            return
-        acf = self._get_selected_acf()
-        if acf is None:
-            QMessageBox.warning(
-                self,
-                "No game selected",
-                "Select a Steam game from the list or set a path for a game outside of Steam.",
-            )
-            return
-        mode = self._ask_steamauto_mode()
-        if mode is None:
-            return
-        game_path = acf.path
-        app_id = acf.app_id or "0"
-        def _job():
-            code = run_steamauto(game_path, app_id, mode=mode, print_func=print)
-            if code != 0:
-                raise RuntimeError(f"SteamAutoCrack ({mode}) failed with exit code {code}")
-        self._start_worker(_job, label=f"SteamAutoCrack ({mode})")
-
     def _run_steam_auto_with_acf(self, acf, mode: str | None = None):
         """Web UI entry point — ACF already resolved, runs on main thread via _start_worker.
 
@@ -1418,11 +942,6 @@ class SFFMainWindow(QMainWindow):
         self._start_worker(func, label)
 
     # ── Log ──────────────────────────────────────────────────────
-
-    def _show_log_window(self):
-        self._log_window.show()
-        self._log_window.raise_()
-        self._log_window.activateWindow()
 
     def _append_log(self, text):
         text = _ANSI_RE.sub("", text)
@@ -1646,159 +1165,6 @@ class SFFMainWindow(QMainWindow):
         self._mute_btn.setText("Unmute" if self._music_muted else "Mute")
 
     # ── Settings dialog ──────────────────────────────────────────
-
-    def _show_settings(self):
-        from sff.core.storage.settings import (
-            clear_setting,
-            export_settings,
-            get_setting,
-            import_settings,
-            load_all_settings,
-            set_setting,
-        )
-        from sff.core.structs import SettingCustomTypes, Settings
-        dlg = QDialog(self)
-        dlg.setWindowTitle("Settings")
-        dlg.setMinimumSize(620, 500)
-        layout = QVBoxLayout(dlg)
-        layout.addWidget(QLabel("Double-click a setting to edit. Select and press Delete to clear."))
-        win_only: set[Settings] = set()
-        linux_only = {Settings.SLS_CONFIG_LOCATION}
-        skip: set[Settings] = set()
-        if sys.platform == "win32":
-            skip = linux_only
-        elif sys.platform == "linux":
-            skip = win_only
-        lw = QListWidget()
-        saved = load_all_settings()
-        settings_order: list[Settings] = [s for s in Settings if s not in skip]
-        def _refresh_list():
-            nonlocal saved
-            saved = load_all_settings()
-            lw.clear()
-            for s in settings_order:
-                raw = saved.get(s.key_name)
-                if raw is None:
-                    val_str = "(unset)"
-                elif s.hidden:
-                    val_str = "[ENCRYPTED]"
-                elif s.type == dict:
-                    val_str = "(managed internally)"
-                else:
-                    val_str = str(raw)
-                item = QListWidgetItem(f"{s.clean_name}: {val_str}")
-                item.setData(Qt.ItemDataRole.UserRole, s)
-                lw.addItem(item)
-        from PyQt6.QtCore import Qt
-        _refresh_list()
-        layout.addWidget(lw)
-        btn_row = QHBoxLayout()
-        edit_btn = QPushButton("Edit")
-        delete_btn = QPushButton("Delete")
-        export_btn = QPushButton("Export")
-        import_btn = QPushButton("Import")
-        btn_row.addWidget(edit_btn)
-        btn_row.addWidget(delete_btn)
-        btn_row.addStretch()
-        btn_row.addWidget(export_btn)
-        btn_row.addWidget(import_btn)
-        layout.addLayout(btn_row)
-        close_btn = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        close_btn.rejected.connect(dlg.reject)
-        layout.addWidget(close_btn)
-        def _edit_setting():
-            item = lw.currentItem()
-            if not item:
-                return
-            s: Settings = item.data(Qt.ItemDataRole.UserRole)
-            if s.type == dict:
-                QMessageBox.information(dlg, "Info", f"{s.clean_name} is managed automatically.")
-                return
-            if s.type == bool:
-                cur = get_setting(s)
-                new_val = QMessageBox.question(
-                    dlg,
-                    s.clean_name,
-                    f"Enable {s.clean_name}?",
-                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                    QMessageBox.StandardButton.Yes if cur else QMessageBox.StandardButton.No,
-                ) == QMessageBox.StandardButton.Yes
-                set_setting(s, new_val)
-            elif isinstance(s.type, list):
-                names = [e.value for e in s.type]
-                chosen, ok = QInputDialog.getItem(dlg, s.clean_name, "Select:", names, 0, False)
-                if ok and chosen:
-                    set_setting(s, chosen)
-            elif s.type == SettingCustomTypes.DIR:
-                path = QFileDialog.getExistingDirectory(dlg, s.clean_name)
-                if path:
-                    set_setting(s, str(Path(path).resolve()))
-            elif s.type == SettingCustomTypes.FILE:
-                path, _ = QFileDialog.getOpenFileName(dlg, s.clean_name)
-                if path:
-                    set_setting(s, str(Path(path).resolve()))
-            elif s.type == str:
-                if s.hidden:
-                    val, ok = QInputDialog.getText(
-                        dlg, s.clean_name, f"Enter {s.clean_name}:", QLineEdit.EchoMode.Password,
-                    )
-                else:
-                    cur_val = get_setting(s) or ""
-                    val, ok = QInputDialog.getText(
-                        dlg, s.clean_name, f"Enter {s.clean_name}:", QLineEdit.EchoMode.Normal, str(cur_val),
-                    )
-                if ok:
-                    set_setting(s, val)
-            else:
-                cur_val = get_setting(s) or ""
-                val, ok = QInputDialog.getText(
-                    dlg, s.clean_name, f"Enter {s.clean_name}:", QLineEdit.EchoMode.Normal, str(cur_val),
-                )
-                if ok:
-                    set_setting(s, val)
-            _refresh_list()
-            self._apply_setting_live(s, dlg)
-        def _delete_setting():
-            item = lw.currentItem()
-            if not item:
-                return
-            s: Settings = item.data(Qt.ItemDataRole.UserRole)
-            if QMessageBox.question(
-                dlg, "Delete", f"Clear {s.clean_name}?",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            ) == QMessageBox.StandardButton.Yes:
-                clear_setting(s)
-                _refresh_list()
-                self._apply_setting_live(s, dlg)
-        def _export():
-            path, _ = QFileDialog.getSaveFileName(dlg, "Export settings", "settings_export.json", "JSON (*.json)")
-            if path:
-                ok = export_settings(Path(path), include_sensitive=False)
-                if ok:
-                    QMessageBox.information(dlg, "Exported", f"Settings exported to {path}")
-                else:
-                    QMessageBox.warning(dlg, "Error", "Failed to export settings.")
-        def _import():
-            path, _ = QFileDialog.getOpenFileName(dlg, "Import settings", "", "JSON (*.json)")
-            if not path:
-                return
-            if QMessageBox.question(
-                dlg, "Import", "This will overwrite existing settings. Continue?",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            ) != QMessageBox.StandardButton.Yes:
-                return
-            ok, msg = import_settings(Path(path))
-            if ok:
-                QMessageBox.information(dlg, "Imported", msg)
-                _refresh_list()
-            else:
-                QMessageBox.warning(dlg, "Error", msg)
-        edit_btn.clicked.connect(_edit_setting)
-        lw.itemDoubleClicked.connect(lambda _: _edit_setting())
-        delete_btn.clicked.connect(_delete_setting)
-        export_btn.clicked.connect(_export)
-        import_btn.clicked.connect(_import)
-        dlg.exec()
 
     def _apply_setting_live(self, s, parent_widget=None):
         from sff.core.structs import Settings
@@ -2082,17 +1448,6 @@ class SFFMainWindow(QMainWindow):
 
     # ── About ────────────────────────────────────────────────────
 
-    def _show_about(self):
-        from sff.core.strings import VERSION
-        QMessageBox.about(
-            self,
-            "About NeoMidra",
-            f"NeoMidra\nVersion {VERSION}\n\n"
-            "https://github.com/drappula/NeoMidra/releases",
-        )
-
-    # ── LumaCore Setup helpers ────────────────────────────────────
-
     def _check_lumacore_update_on_startup(self):
         if sys.platform != "win32" or getattr(self, "_quitting", False):
             return
@@ -2125,6 +1480,15 @@ class SFFMainWindow(QMainWindow):
         self._warned_lumacore_pair = pair
         logger.warning("LumaCore is outdated: installed=%s latest=%s", installed, latest)
 
+        if self._simple_mode():
+            self._notify_simple(
+                "LumaCore is outdated (installed {installed}, latest {latest}). "
+                "Use Auto LC Setup to install the latest version.".format(
+                    installed=installed, latest=latest
+                )
+            )
+            return
+
         if self._lumacore_update_dlg is None:
             dlg = QMessageBox(self)
             dlg.setWindowTitle(T("LumaCore is outdated"))
@@ -2147,97 +1511,3 @@ class SFFMainWindow(QMainWindow):
         )
         self._lumacore_update_dlg.open()
 
-    def _install_lumacore_gui(self):
-        reply = QMessageBox.question(
-            self,
-            T("Install / Update LumaCore"),
-            T("Steam will be closed and LumaCore will be installed into your Steam folder.\n\nContinue?"),
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
-            QMessageBox.StandardButton.Cancel,
-        )
-        if reply != QMessageBox.StandardButton.Yes:
-            return
-        steam_path = self.steam_path
-        if not steam_path or not Path(steam_path).is_dir():
-            QMessageBox.warning(self, T("LumaCore Setup"), T("Steam path not found or invalid."))
-            return
-
-        def _job():
-            from sff.lumacore.lumacore_setup import install_lumacore
-            install_lumacore(Path(steam_path), progress_callback=print)
-
-        self._start_worker(_job, label="Install LumaCore")
-
-    def _deactivate_lumacore_gui(self):
-        reply = QMessageBox.warning(
-            self,
-            T("Deactivate LumaCore"),
-            T("Steam will be closed and the LumaCore DLLs will be removed.\n\nContinue?"),
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
-            QMessageBox.StandardButton.Cancel,
-        )
-        if reply != QMessageBox.StandardButton.Yes:
-            return
-        steam_path = self.steam_path
-        if not steam_path or not Path(steam_path).is_dir():
-            QMessageBox.warning(self, T("LumaCore Setup"), T("Steam path not found or invalid."))
-            return
-
-        def _job():
-            from sff.lumacore.lumacore_setup import deactivate_lumacore
-            deactivate_lumacore(Path(steam_path), progress_callback=print)
-
-        self._start_worker(_job, label="Deactivate LumaCore")
-
-    def _check_lumacore_version_gui(self):
-        steam_path = self.steam_path
-        if not steam_path or not Path(steam_path).is_dir():
-            QMessageBox.warning(self, T("LumaCore Version"), T("Steam path not found or invalid."))
-            return
-        result_box: dict = {}
-
-        def _job():
-            from sff.lumacore.lumacore_setup import check_for_lumacore_update
-            result_box["result"] = check_for_lumacore_update(Path(steam_path), force=True)
-
-        def _show():
-            result = result_box.get("result")
-            if not isinstance(result, dict):
-                QMessageBox.warning(self, T("LumaCore Version"), T("Version check failed."))
-                return
-            installed = result.get("installed") or T("not installed")
-            latest = result.get("latest") or T("unknown")
-            if result.get("update_available", False):
-                self._show_lumacore_update_warning(result, force=True)
-                return
-            else:
-                msg = T(f"LumaCore is up to date.\n\nInstalled: {installed}\nLatest: {latest}")
-            QMessageBox.information(self, T("LumaCore Version"), msg)
-
-        self._start_worker(_job, label="Check LumaCore Version", on_done=_show)
-
-    def _toggle_online_fix_gui(self):
-        acf = self._get_selected_acf()
-        if acf is None:
-            QMessageBox.warning(
-                self,
-                T("LC Online Fix"),
-                T("Select a Steam game from the list first."),
-            )
-            return
-        app_id = str(getattr(acf, "app_id", "") or "")
-        if not app_id:
-            QMessageBox.warning(self, T("LC Online Fix"), T("Could not determine the game's App ID."))
-            return
-        steam_path = self.steam_path
-        if not steam_path or not Path(steam_path).is_dir():
-            QMessageBox.warning(self, T("LC Online Fix"), T("Steam path not found or invalid."))
-            return
-
-        def _job():
-            from sff.game.launch_options import toggle_online_fix
-            ok, msg = toggle_online_fix(Path(steam_path), app_id)
-            print(msg)
-            return ok
-
-        self._start_worker(_job, label=f"LC Online Fix ({app_id})")

@@ -47,6 +47,8 @@ logger = logging.getLogger(__name__)
 # the dialog just explained the situation.
 NOT_FOUND = "not-found"
 POPUP_SHOWN = ""
+# Silent mode for UI flows that handle a catalog miss themselves.
+SILENT_NOT_FOUND = "silent-not-found"
 
 
 def popup_free_not_found():
@@ -486,7 +488,7 @@ _MH_BRANCH_REPOS = (
 )
 
 
-def _trionine_depotkeys(max_age: float = 24 * 3600) -> dict[str, str]:
+def _trionine_depotkeys(max_age: float = 24 * 3600, timeout: float = 60) -> dict[str, str]:
     import time
     from sff.lua.provider import cache_dir
     path = cache_dir() / "trionine_depotkeys.json"
@@ -498,7 +500,7 @@ def _trionine_depotkeys(max_age: float = 24 * 3600) -> dict[str, str]:
     except Exception:
         logger.debug("trionine key cache read failed", exc_info=True)
     try:
-        resp = httpx.get(_TRIONINE_KEYS_URL, timeout=60, follow_redirects=True)
+        resp = httpx.get(_TRIONINE_KEYS_URL, timeout=timeout, follow_redirects=True)
         if resp.status_code != 200:
             return {}
         data = resp.json()
@@ -515,11 +517,11 @@ def _trionine_depotkeys(max_age: float = 24 * 3600) -> dict[str, str]:
     return out
 
 
-def _steamcmd_appinfo(app_id):
+def _steamcmd_appinfo(app_id, timeout: float = 30):
     try:
         resp = httpx.get(
             f"https://api.steamcmd.net/v1/info/{app_id}",
-            timeout=30, follow_redirects=True,
+            timeout=timeout, follow_redirects=True,
         )
         if resp.status_code != 200:
             return None
@@ -667,12 +669,35 @@ def get_freelua(dest, app_id, depotcache=None):
         print(Fore.YELLOW + f"Cached Lua for {app_id} is incomplete ({reason}), refetching..." + Style.RESET_ALL)
         logger.debug("freelua %s: cached lua incomplete (%s), refetching", app_id, reason)
 
+    # All keyless sources are independent. Run them together so a game that
+    # isn't on any of them costs one timeout, not the sum of four.
+    from concurrent.futures import ThreadPoolExecutor
+
+    def _get(url, timeout=12):
+        try:
+            return httpx.get(url, timeout=timeout, follow_redirects=True)
+        except Exception as exc:
+            logger.debug("freelua %s: fetch failed for %s (%s)", app_id, url, type(exc).__name__)
+            return None
+
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        info_future = pool.submit(_steamcmd_appinfo, app_id, 8)
+        keys_future = pool.submit(_trionine_depotkeys, 24 * 3600, 10)
+        rev_future = pool.submit(_get, f"https://api.luagen.revobd.club/{app_id}.zip", 8)
+        mh_futures = [
+            pool.submit(_get, f"https://raw.githubusercontent.com/{repo}/{app_id}/{app_id}.lua", 8)
+            for repo, _label in _MH_BRANCH_REPOS
+        ]
+        info = info_future.result()
+        keys = keys_future.result()
+        rev = rev_future.result()
+        mh_responses = [future.result() for future in mh_futures]
+
     # 1) trionine: depot keys from the shared dump, live gids from steamcmd
-    info = _steamcmd_appinfo(app_id)
     if info:
         depots_info = info.get("depots") or {}
         depots = sorted(str(d) for d in depots_info if str(d).isdigit())
-        keys = _trionine_depotkeys() if depots else {}
+        keys = keys or {}
         # The bundled/local key DB (fallback_depotkeys.json + contributed
         # keys) covers games the shared dump is missing.
         if depots and any(not keys.get(d) for d in depots):
@@ -709,30 +734,16 @@ def get_freelua(dest, app_id, depotcache=None):
             return lua_path
 
     # 3) revobd: pre-built zip with the lua + real manifest files
-    try:
-        resp = httpx.get(
-            f"https://api.luagen.revobd.club/{app_id}.zip",
-            timeout=30, follow_redirects=True,
-        )
-        if resp.status_code == 200 and resp.content:
-            text = read_lua_from_zip(io.BytesIO(resp.content), decode=True, depotcache=depotcache)
-            if text:
-                lua_path.write_text(text, encoding="utf-8")
-                print(Fore.GREEN + f"[OK] Free Providers: revobd bundle for {app_id} (manifests included)" + Style.RESET_ALL)
-                return lua_path
-    except Exception as e:
-        print(Fore.YELLOW + f"revobd bundle unreachable ({e})." + Style.RESET_ALL)
+    if rev is not None and rev.status_code == 200 and rev.content:
+        text = read_lua_from_zip(io.BytesIO(rev.content), decode=True, depotcache=depotcache)
+        if text:
+            lua_path.write_text(text, encoding="utf-8")
+            print(Fore.GREEN + f"[OK] Free Providers: revobd bundle for {app_id} (manifests included)" + Style.RESET_ALL)
+            return lua_path
 
     # 4+5) ManifestHub / ManifestHub3: one branch per app id with lua + key.vdf
-    for repo, label in _MH_BRANCH_REPOS:
-        try:
-            resp = httpx.get(
-                f"https://raw.githubusercontent.com/{repo}/{app_id}/{app_id}.lua",
-                timeout=20, follow_redirects=True,
-            )
-        except Exception:
-            continue
-        if resp.status_code != 200 or not resp.text.lstrip().startswith("addappid"):
+    for (repo, label), resp in zip(_MH_BRANCH_REPOS, mh_responses):
+        if resp is None or resp.status_code != 200 or not resp.text.lstrip().startswith("addappid"):
             continue
         lua_path.write_text(resp.text, encoding="utf-8")
         _update_fallback_depotkeys(resp.text.encode("utf-8", errors="ignore"))

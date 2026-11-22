@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+import gzip
 import json
 import logging
 import os
@@ -74,7 +75,7 @@ _SCAN_GATE_P4 = bytes([101, 115, 111, 119, 66, 114, 120])
 
 
 def bundled_provider_path() -> Path:
-    return Path(__file__).resolve().parent / "fallback_depotkeys.json"
+    return Path(__file__).resolve().parent / "fallback_depotkeys.json.gz"
 
 
 def installed_provider_path() -> Path:
@@ -82,9 +83,9 @@ def installed_provider_path() -> Path:
 
     In source/dev this points at <repo>/_internal/... and usually does not
     exist. In a PyInstaller one-dir build it points at:
-      <exe_dir>/_internal/sff/lua/fallback_depotkeys.json
+      <exe_dir>/_internal/sff/lua/fallback_depotkeys.json.gz
     """
-    return sff_data_dir() / "_internal" / "sff" / "lua" / "fallback_depotkeys.json"
+    return sff_data_dir() / "_internal" / "sff" / "lua" / "fallback_depotkeys.json.gz"
 
 
 def provider_file_candidates() -> list[Path]:
@@ -105,14 +106,15 @@ def cache_dir() -> Path:
 
 
 def cache_path() -> Path:
-    dest = cache_dir() / "fallback_depotkeys.json"
-    bundled = bundled_provider_path()
-    if not dest.exists() and bundled.exists() and dest != bundled:
-        try:
-            dest.write_bytes(bundled.read_bytes())
-        except OSError:
-            pass
-    return dest
+    return cache_dir() / "fallback_depotkeys.json"
+
+
+def read_provider_data(path: Path):
+    """Load the key DB from either the shipped .gz or a plain writable cache."""
+    if path.suffix == ".gz":
+        with gzip.open(path, "rt", encoding="utf-8") as f:
+            return json.load(f)
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def state_path() -> Path:
@@ -185,7 +187,7 @@ def validate_provider_data(data) -> dict[str, dict]:
 
 
 def load_provider_file(path: Path) -> dict[str, dict]:
-    data = json.loads(path.read_text(encoding="utf-8"))
+    data = read_provider_data(path)
     return validate_provider_data(data)
 
 
@@ -279,13 +281,8 @@ def atomic_save_provider(data: dict[str, dict], path: Path | None = None) -> Pat
 
 
 def _writable_provider_update_targets() -> list[Path]:
-    targets = [cache_path()]
-    for path in (bundled_provider_path(), installed_provider_path()):
-        if path in targets:
-            continue
-        if path.exists() or path.parent.exists():
-            targets.append(path)
-    return targets
+    # The shipped .gz stays read-only; updates land in the plain cache file.
+    return [cache_path()]
 
 
 def _provider_epoch(value) -> int:

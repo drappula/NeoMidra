@@ -46,6 +46,7 @@ all_games.txt
 flat_file_repair_last_check
 sff/lua/contributor_state.json
 sff/lua/fallback_depotkeys.json
+sff/lua/fallback_depotkeys.json.gz
 store_metadata/topselling.json
 
 # Test / temp folders

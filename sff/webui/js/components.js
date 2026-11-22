@@ -11,6 +11,8 @@ window.Components = (function() {
     // A short fallback chain avoids issuing a dozen failed requests for every
     // delisted title while still covering Steam's current asset layouts.
     var _CDN = [
+        'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/{id}/header.jpg',
+        'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/{id}/capsule_616x353.jpg',
         'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{id}/library_600x900.jpg',
         'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{id}/header.jpg',
         'https://shared.steamstatic.com/store_item_assets/steam/apps/{id}/capsule_616x353.jpg',
@@ -283,16 +285,27 @@ window.Components = (function() {
 
     // Show a toast notification
     function showToast(type, message) {
-        var container = document.getElementById('toast-container');
+        var simple = document.documentElement.getAttribute('data-ui-mode') === 'simple';
+        var container = document.getElementById(simple ? 'simple-toasts' : 'toast-container');
         if (!container) return;
 
         var toast = document.createElement('div');
-        toast.className = 'toast toast-' + (type || 'info');
+        toast.className = simple
+            ? 'simple-toast ' + (type || 'info')
+            : 'toast toast-' + (type || 'info');
         toast.textContent = message;
         container.appendChild(toast);
 
         setTimeout(function() {
-            if (toast.parentNode) toast.parentNode.removeChild(toast);
+            if (!toast.parentNode) return;
+            if (!simple) {
+                toast.parentNode.removeChild(toast);
+                return;
+            }
+            toast.classList.add('leaving');
+            setTimeout(function() {
+                if (toast.parentNode) toast.parentNode.removeChild(toast);
+            }, 190);
         }, 4000);
     }
 
@@ -315,6 +328,9 @@ window.Components = (function() {
 
     // Show download modal for a specific game
     function showDownloadModal(appId, gameName, platform) {
+        // Paint the dialog before any bridge work: a cold metadata lookup
+        // can block the GUI thread and would otherwise delay the modal.
+        showModal('download-modal');
         var modal = document.getElementById('download-modal');
         var title = document.getElementById('download-modal-title');
         if (title) title.textContent = 'Download: ' + gameName + ' (' + appId + ')';
@@ -359,8 +375,6 @@ window.Components = (function() {
         var crackBanner = document.getElementById('dl-crack-banner');
         if (crackBanner) crackBanner.style.display = 'none';
         _loadCrackBanner(appId, gameName, 1);
-
-        showModal('download-modal');
     }
 
     function _loadCrackBanner(appId, gameName, attempt) {
@@ -480,6 +494,21 @@ window.Components = (function() {
                 var current = dlOlder ? dlOlder.dataset.appid : '';
                 if (String(p.app_id) !== String(current)) return;
                 _populateRyuuBranches(JSON.stringify(p.branches || []));
+            } catch (e) {}
+        });
+
+        // Platform lookup backfill: the slot returns cached tags only, so a
+        // cold result lands here and refreshes the OS dropdown in place.
+        Bridge.on('game_platforms_ready', function(json) {
+            try {
+                var p = JSON.parse(json || '{}');
+                if (!p.tags || !p.tags.length) return;
+                var modal = document.getElementById('download-modal');
+                if (!modal || modal.classList.contains('hidden')) return;
+                var dlFastest = document.getElementById('dl-fastest');
+                var current = dlFastest ? dlFastest.dataset.appid : '';
+                if (String(p.app_id) !== String(current)) return;
+                _populateDepotOsOptions('dl-target-os', String(p.app_id));
             } catch (e) {}
         });
     }

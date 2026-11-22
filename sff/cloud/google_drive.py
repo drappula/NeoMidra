@@ -30,6 +30,8 @@ _TOKEN_PATH = sff_data_dir() / "gdrive_token.json"
 _AUTH_URI = "https://accounts.google.com/o/oauth2/auth"
 _TOKEN_URI = "https://oauth2.googleapis.com/token"
 
+_MODULES_AVAILABLE = None
+
 
 def _client_config():
     # sff/core/_gc.py is gitignored, so release builds ship without it. Fall
@@ -62,22 +64,26 @@ def _client_config():
 
 
 def is_available():
-    try:
-        import google.auth  # noqa: F401
-        import google_auth_oauthlib  # noqa: F401
-        import googleapiclient  # noqa: F401
-        return _client_config() is not None
-    except ImportError:
-        return False
+    global _MODULES_AVAILABLE
+    if _MODULES_AVAILABLE is None:
+        try:
+            from importlib.util import find_spec
+
+            _MODULES_AVAILABLE = all(
+                find_spec(name) is not None
+                for name in ("google.auth", "google_auth_oauthlib", "googleapiclient")
+            )
+        except (ImportError, ValueError):
+            _MODULES_AVAILABLE = False
+    return _MODULES_AVAILABLE and _client_config() is not None
 
 
 def is_authenticated():
     if not _TOKEN_PATH.exists():
         return False
     try:
-        from google.oauth2.credentials import Credentials
-        creds = Credentials.from_authorized_user_file(str(_TOKEN_PATH), _SCOPES)
-        return creds is not None and creds.refresh_token is not None
+        token = json.loads(_TOKEN_PATH.read_text(encoding="utf-8"))
+        return bool(token.get("refresh_token"))
     except Exception:
         return False
 

@@ -1,8 +1,12 @@
 # NeoMidra User Guide
 
-## Modern UI
+## Simple UI and Advanced UI
 
-NeoMidra 5.5.0 introduced a new browser-based interface built with QWebEngine. It launches by default alongside the classic interface. Navigate using the sidebar on the left.
+NeoMidra opens in **Simple UI**: a large centered wordmark above a search field. Results appear live from the Steam store as you type — pick one to add it with the usual download options. Setup is shown only when LumaCore is missing, and the cog in the bottom-right corner opens compact settings. **Advanced UI** opens the full browser-based interface built with QWebEngine. The choice is remembered across launches.
+
+## Advanced UI
+
+Navigate using the sidebar on the left.
 
 ### Tabs
 

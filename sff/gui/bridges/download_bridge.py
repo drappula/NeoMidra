@@ -188,7 +188,7 @@ def _bridge_download_game_fastest(bridge, app_id):
     bridge._run_async(_do, on_done=_on_done)
 
 
-def _bridge_download_game_with_source(bridge, app_id, source, request_update='0', lua_path='', manifest_folder='', branch='', file_type=''):
+def _bridge_download_game_with_source(bridge, app_id, source, request_update='0', lua_path='', manifest_folder='', branch='', file_type='', suppress_popups=False):
     """Fastest download with explicit source choice ('hubcap', 'freelua', 'ryuu', or 'local').
     Emits download_progress + task_finished signals.
     When source='local', lua_path is required (path to .lua/.zip/.rar/.7z),
@@ -215,7 +215,7 @@ def _bridge_download_game_with_source(bridge, app_id, source, request_update='0'
         if sys.platform == "win32":
             return _bridge_run_windows_fastest(
                 bridge, app_id, source=source, request_update=(request_update == '1'),
-                branch=branch, file_type=file_type,
+                branch=branch, file_type=file_type, suppress_popups=suppress_popups,
             )
         return _bridge_run_linux_fastest(
             bridge, app_id, source=source, request_update=(request_update == '1'),
@@ -246,6 +246,13 @@ def _bridge_download_game_with_source(bridge, app_id, source, request_update='0'
         )
 
     bridge._run_async(_do, on_done=_on_done)
+
+
+def _bridge_simple_download(bridge, app_id, source):
+    """Simple UI download: a catalog miss is an inline choice, never a popup."""
+    return _bridge_download_game_with_source(
+        bridge, app_id, source, suppress_popups=True,
+    )
 
 
 # ── Internal pipeline helpers ─────────────────────────────────────────
@@ -368,14 +375,14 @@ def _bridge_run_local_import(bridge, app_id, lua_path, manifest_folder=''):
         return False
 
 
-def _bridge_run_windows_fastest(bridge, app_id, source='', request_update=False, branch='', file_type=''):
+def _bridge_run_windows_fastest(bridge, app_id, source='', request_update=False, branch='', file_type='', suppress_popups=False):
     """Prompt-free LumaCore handoff for Windows: NeoMidra registers the
     game (lua, depot keys, plugin install, library entry) and Steam itself
     downloads the files. This is the preferred Windows path; the native
     downloader is the Linux one."""
     try:
         from sff.lua.choices import download_lua_direct
-        from sff.lua.endpoints import POPUP_SHOWN
+        from sff.lua.endpoints import POPUP_SHOWN, SILENT_NOT_FOUND
         from sff.lua.manager import parse_lua_contents
         from sff.lua.writer import ACFWriter, ConfigVDFWriter
         from sff.steam_tools_compat import install_lua_to_steam
@@ -414,7 +421,12 @@ def _bridge_run_windows_fastest(bridge, app_id, source='', request_update=False,
             request_update=request_update,
             branch=branch,
             file_type=file_type,
+            suppress_popups=suppress_popups,
         )
+        if lua_path == SILENT_NOT_FOUND:
+            # Simple UI handles the catalog miss itself with inline provider
+            # choices; no native dialog and no second source picker.
+            return "source_empty"
         if lua_path == POPUP_SHOWN:
             # The not-found dialog already offered the free fallback; the
             # "Pick Source" modal below would just talk over it.
@@ -805,9 +817,10 @@ def _bridge_download_dlc_free(bridge, dlc_appid, parent_appid):
                 "app_id": dlc_appid, "status": "Loading depot keys", "progress": 0
             }))
             try:
-                local_db = _Path(__file__).parent.parent.parent / "lua" / "fallback_depotkeys.json"
+                from sff.lua.provider import bundled_provider_path, read_provider_data
+                local_db = bundled_provider_path()
                 if local_db.exists():
-                    keys_dict = _json.loads(local_db.read_text(encoding="utf-8"))
+                    keys_dict = read_provider_data(local_db)
                     if keys_dict:
                         _flat = {}
                         for _dk, _dv in keys_dict.items():
@@ -1866,8 +1879,8 @@ def _bridge_fetch_depot_filetree(bridge, app_id, depot_id, lua_path=''):
                 continue
         if not key:
             try:
-                _fdb = _P(__file__).parent.parent.parent / "lua" / "fallback_depotkeys.json"
-                entry = json.loads(_fdb.read_text(encoding="utf-8")).get(did)
+                from sff.lua.provider import bundled_provider_path, read_provider_data
+                entry = read_provider_data(bundled_provider_path()).get(did)
                 if isinstance(entry, dict):
                     key = str(entry.get("key", "") or "")
                 elif isinstance(entry, str):

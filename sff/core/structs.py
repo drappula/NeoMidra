@@ -383,11 +383,11 @@ class Settings(Enum):
         False,
         str,
     )
-    USE_MODERN_UI = SettingItem(
-        "use_modern_ui",
-        "Use Modern Web UI",
-        False,
-        bool,
+    UI_MODE = SettingItem(
+        "ui_mode",
+        "UI mode (simple or advanced)",
+        "simple",
+        str,
     )
     # Older-version browser headless mode. Default false so the browser
     # window is visible. Set true to suppress QMessageBox warnings.

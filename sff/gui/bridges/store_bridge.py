@@ -1062,17 +1062,57 @@ def _bridge_get_cover_urls(bridge, app_ids_json):
     return json.dumps(out)
 
 
+def _cached_platform_tags(app_id):
+    meta = _STEAM_PLATFORM_CACHE.get(app_id)
+    if not isinstance(meta, dict):
+        return []
+    return sorted(t for t in (meta.get("platforms") or set()) if t != "_unknown")
+
+
 def _bridge_get_game_platforms(bridge, app_id):
-    """JSON list of lowercase OS tags for one appid ("windows", "macos",
-    "linux"). Empty list when Steam has no platform data, so the UI keeps
-    every option instead of guessing."""
+    """Return cached OS tags immediately; fetch in the background otherwise.
+
+    A cold lookup can take seconds, so doing it on the GUI thread froze the
+    download dialog. The web UI gets the result through game_platforms_ready.
+    """
     try:
         aid = int(app_id)
     except (TypeError, ValueError):
         return "[]"
-    meta = _fetch_steam_platforms([aid]).get(aid) or {}
-    tags = meta.get("platforms") or set()
-    return json.dumps(sorted(t for t in tags if t != "_unknown"))
+    tags = _cached_platform_tags(aid)
+    if tags:
+        return json.dumps(tags)
+    inflight = getattr(bridge, "_platform_prefetch_inflight", None)
+    if inflight is None:
+        inflight = set()
+        bridge._platform_prefetch_inflight = inflight
+    if aid in inflight:
+        return "[]"
+    inflight.add(aid)
+
+    def _fetch():
+        try:
+            _fetch_steam_platforms([aid])
+            found = _cached_platform_tags(aid)
+        except Exception as exc:
+            logger.debug("platform prefetch failed for %s: %s", aid, exc)
+            found = []
+        finally:
+            try:
+                inflight.discard(aid)
+            except Exception:
+                pass
+        bridge.game_platforms_ready.emit(json.dumps({
+            "app_id": str(aid), "tags": found,
+        }))
+
+    try:
+        import threading as _threading
+        _threading.Thread(target=_fetch, name="sff-game-platforms", daemon=True).start()
+    except Exception as exc:
+        logger.debug("platform prefetch thread failed for %s: %s", aid, exc)
+        inflight.discard(aid)
+    return "[]"
 
 
 def _bridge_get_app_depots(bridge, app_id):
@@ -1223,6 +1263,70 @@ def _bridge_warm_store_metadata(bridge):
         bridge._store_metadata_warming = False
 
     bridge._run_async(_do, on_done=_finished, on_error=_finished)
+
+
+def _spawn_platform_prefetch(ids):
+    """Warm platform metadata off the GUI thread for games on screen."""
+    ids = [int(aid) for aid in ids if str(aid).isdigit()]
+    if not ids:
+        return
+    try:
+        import threading as _threading
+        _threading.Thread(
+            target=lambda: _fetch_steam_platforms(ids),
+            name="sff-simple-search-platforms",
+            daemon=True,
+        ).start()
+    except Exception as exc:
+        logger.debug("simple search platform prefetch skipped: %s", exc)
+
+
+def _bridge_simple_search(bridge, query):
+    """Live Steam Store suggestions for the Simple UI search field."""
+    query = str(query or "").strip()
+    if not query:
+        bridge.simple_search_results.emit(json.dumps({"query": "", "results": []}))
+        return
+    # Typing outruns the network; keep one worker and honor only the
+    # newest intent so stale results cannot overwrite fresh ones.
+    if getattr(bridge, "_simple_search_in_flight", False):
+        bridge._pending_simple_search = query
+        return
+    bridge._simple_search_in_flight = True
+
+    def _do():
+        from sff.network.steam_search import search_suggestions
+        results = search_suggestions(query, limit=10)
+        try:
+            from sff.game_list_fallback import get_game_drm
+            for item in results:
+                try:
+                    item["drm"] = bool(get_game_drm(int(item["app_id"])))
+                except (TypeError, ValueError):
+                    item["drm"] = False
+        except Exception as exc:
+            logger.debug("simple search DRM flags skipped: %s", exc)
+        # The download modal asks for platform metadata synchronously on
+        # the GUI thread. Warm that cache here so clicking a result is
+        # instant even when Steam's metadata endpoint is cold.
+        _spawn_platform_prefetch([item.get("app_id") for item in results])
+        return results
+
+    def _finish(results):
+        bridge._simple_search_in_flight = False
+        bridge.simple_search_results.emit(
+            json.dumps({"query": query, "results": results or [], "source": "steam"})
+        )
+        pending = getattr(bridge, "_pending_simple_search", None)
+        bridge._pending_simple_search = None
+        if pending and pending != query:
+            _bridge_simple_search(bridge, pending)
+
+    def _error(error):
+        logger.warning("Simple search bridge failed: %s", error)
+        _finish([])
+
+    bridge._run_async(_do, on_done=_finish, on_error=_error)
 
 
 def _bridge_search_games(bridge, query, offset, per_page, sort_by='updated', tag='', request_id=''):

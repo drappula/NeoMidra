@@ -65,15 +65,10 @@ lua_dir = os.path.join(spec_root, 'sff', 'lua')
 if os.path.exists(lua_dir):
     datas.append((lua_dir, 'sff/lua'))
 
-# Include fallback depot keys database
-fallback_db = os.path.join(spec_root, 'sff', 'lua', 'fallback_depotkeys.json')
+# Include the compressed fallback depot keys database
+fallback_db = os.path.join(spec_root, 'sff', 'lua', 'fallback_depotkeys.json.gz')
 if os.path.exists(fallback_db):
     datas.append((fallback_db, 'sff/lua'))
-
-# Include all_games.txt for offline game name resolution in Cloud Saves
-all_games_txt = os.path.join(spec_root, 'all_games.txt')
-if os.path.exists(all_games_txt):
-    datas.append((all_games_txt, '.'))
 
 # Bundle the offline store catalog (SteamTools GameList + steamappidlist
 # name maps). Without this a fresh install has an empty Store until the
@@ -99,6 +94,67 @@ if win10toast_data:
 
 from PyInstaller.utils.hooks import collect_data_files
 datas.extend(collect_data_files("rich", include_py_files=False))
+
+
+_QT_LOCALES = frozenset({
+    "ar", "cs", "de", "en", "es", "fr", "id", "it", "ja", "ko",
+    "pl", "pt", "ru", "th", "tr", "uk", "vi", "zh_CN", "zh_TW",
+})
+_CHROMIUM_LOCALES = frozenset({
+    "ar", "cs", "de", "en-US", "en-GB", "es", "es-419", "fr", "id",
+    "it", "ja", "ko", "pl", "pt-BR", "pt-PT", "ru", "th", "tr", "uk",
+    "vi", "zh-CN", "zh-TW",
+})
+
+
+def _drop_unused_bundle_files(toc):
+    """Trim files a Windows user install cannot use.
+
+    PyInstaller gathers every Google API schema, Qt's debug and locale
+    resources, and Selenium managers for other operating systems.
+    """
+    docs_prefix = "googleapiclient/discovery_cache/documents/"
+    kept = []
+    for entry in toc:
+        name = entry[0]
+        if not isinstance(name, str):
+            kept.append(entry)
+            continue
+        name = name.replace("\\", "/")
+        if name == "sff/lua/fallback_depotkeys.json":
+            continue
+        if name.startswith("third_party/gbe_fork/lobby_connect_"):
+            continue
+        if name.endswith(".pdb"):
+            continue
+        if name.startswith(docs_prefix) and not name.rsplit("/", 1)[-1].startswith("drive"):
+            continue
+        if name.startswith("PyQt6/Qt6/") and ".debug." in name:
+            continue
+        if name == "PyQt6/Qt6/resources/qtwebengine_devtools_resources.pak":
+            continue
+        if name.startswith("PyQt6/Qt6/translations/qtwebengine_locales/"):
+            if name.rsplit("/", 1)[-1].rsplit(".", 1)[0] not in _CHROMIUM_LOCALES:
+                continue
+        if name.startswith("PyQt6/Qt6/translations/") and name.endswith(".qm"):
+            stem = name.rsplit("/", 1)[-1][:-3]
+            locale = ""
+            for prefix in ("qtbase_", "qtwebengine_", "qtdeclarative_", "qtlocation_", "qt_"):
+                if stem.startswith(prefix):
+                    locale = stem[len(prefix):]
+                    break
+            if locale not in _QT_LOCALES:
+                continue
+        if name.startswith(("PyQt6/Qt6/qml/QtQuick/", "PyQt6/Qt6/qml/QtQuick3D/")):
+            continue
+        if sys.platform == "win32" and (
+            name.startswith("selenium/webdriver/common/macos/")
+            or name.startswith("selenium/webdriver/common/linux/")
+        ):
+            continue
+        kept.append(entry)
+    toc[:] = kept
+
 
 a = Analysis(
     ['Main_gui.py'],
@@ -213,6 +269,9 @@ a = Analysis(
     cipher=block_cipher,
     noarchive=False,
 )
+
+_drop_unused_bundle_files(a.datas)
+_drop_unused_bundle_files(a.binaries)
 
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 

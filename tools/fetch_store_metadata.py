@@ -43,7 +43,22 @@ FILES = {
     "dlc_appid.json": [
         "https://cdn.jsdelivr.net/gh/jsnli/steamappidlist@master/data/dlc_appid.json",
     ],
+    "ryuu_flags.json": [
+        "https://generator.ryuu.lol/files/games.json",
+    ],
 }
+
+
+def _compact_ryuu_flags(data):
+    """Ryuu's 50 MB dump is only needed here for two booleans per appid."""
+    return {
+        str(item["appid"]): [bool(item.get("drm")), bool(item.get("nsfw"))]
+        for item in data
+        if isinstance(item, dict) and item.get("appid")
+    }
+
+
+TRANSFORMS = {"ryuu_flags.json": _compact_ryuu_flags}
 
 
 def main() -> int:
@@ -60,7 +75,9 @@ def main() -> int:
                 req = urllib.request.Request(url, headers={"User-Agent": "NeoMidra/6.6"})
                 with urllib.request.urlopen(req, timeout=60) as resp:
                     data = resp.read()
-                json.loads(data)  # reject HTML error pages saved as .json
+                parsed = json.loads(data)  # reject HTML error pages saved as .json
+                if name in TRANSFORMS:
+                    data = json.dumps(TRANSFORMS[name](parsed), separators=(",", ":")).encode("utf-8")
                 tmp = dest.with_suffix(".tmp")
                 tmp.write_bytes(data)
                 tmp.replace(dest)

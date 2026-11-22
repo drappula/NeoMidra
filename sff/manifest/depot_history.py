@@ -356,7 +356,8 @@ def _load_local_fallbacks():
     dk_ids = frozenset()
     tokens = {}
     try:
-        dk = json.loads((lua_dir / "fallback_depotkeys.json").read_text(encoding="utf-8"))
+        from sff.lua.provider import bundled_provider_path, read_provider_data
+        dk = read_provider_data(bundled_provider_path())
         dk_ids = frozenset(dk.keys())
     except Exception as exc:
         logger.debug("fallback_depotkeys load error: %s", exc)

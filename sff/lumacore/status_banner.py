@@ -53,6 +53,15 @@ class StatusBannerPoller(QObject):
         if self._last_good == payload:
             return
 
+        # A build id of 0 means Steam hasn't reported a real build yet —
+        # there is nothing meaningful to warn about in that state.
+        build_id = payload.get("build_id")
+        if build_id in (0, "0"):
+            self._last_good = payload
+            self.cleared.emit()
+            logger.debug("LumaCore banner suppressed: Steam build id is 0")
+            return
+
         self._last_good = payload
 
         toml_ok = (
