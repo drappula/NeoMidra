@@ -22,7 +22,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from sff.core.storage import settings as settings_module
-from sff.migration import paths, state
+from sff.migration import discover, paths, state
 
 
 class MigrationWizardTests(unittest.TestCase):
@@ -55,6 +55,34 @@ class MigrationWizardTests(unittest.TestCase):
         self.assertTrue(state.is_dismissed())
         state.mark_completed()
         self.assertTrue(state.is_completed())
+
+    def test_discover_local_marks_existing_destination_as_conflict(self):
+        old = self.root / "SteaMidra"
+        new = self.root / "NeoMidra"
+        old.mkdir()
+        new.mkdir()
+        (old / "settings.bin").write_bytes(b"old")
+        (new / "settings.bin").write_bytes(b"new")
+        found = discover.discover_local(old, new)
+        item = next(f for f in found if f.id == "settings.bin")
+        self.assertEqual(item.state, "conflict")
+
+    def test_discover_rclone_reads_parent_setting_and_appends_leaf(self):
+        with patch("sff.migration.discover._remote_has_folder", return_value=True):
+            found = discover.discover_rclone("mega:SteaMidra/Saves", "rclone.exe")
+        self.assertEqual(found[0].source, "mega:SteaMidra/Saves/SteaMidraAllSaves")
+        self.assertEqual(found[0].destination, "mega:SteaMidra/Saves/NeoMidraAllSaves")
+
+    def test_discover_drive_without_service_is_needs_credentials(self):
+        found = discover.discover_drive(None)
+        self.assertEqual(found[0].state, "needs-credentials")
+
+    def test_discover_markers_finds_old_marker_in_fake_library(self):
+        lib = self.root / "steamapps" / "common" / "Some Game"
+        (lib / ".steamidra_exe_backups").mkdir(parents=True)
+        found = discover.discover_markers([self.root / "steamapps"])
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0].apply_kind, "rename")
 
 
 if __name__ == "__main__":
