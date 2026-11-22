@@ -637,6 +637,16 @@ def main():
 
     QTimer.singleShot(2000, _trigger_self_update)
 
+    # Offer the one-time SteaMidra migration wizard. Discovery runs on a
+    # daemon thread; the Qt dialog is created only when something is found.
+    def _trigger_migration():
+        try:
+            window._maybe_offer_migration()
+        except Exception:
+            pass
+
+    QTimer.singleShot(2000, _trigger_migration)
+
     # Fill missing LumaCore pattern cache for the current Steam build on
     # startup (Steam client updates after install leave the cache empty).
     if sys.platform == "win32":

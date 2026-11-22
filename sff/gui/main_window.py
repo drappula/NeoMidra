@@ -575,6 +575,18 @@ class SFFMainWindow(QMainWindow):
             daemon=True,
         ).start()
 
+    def _maybe_offer_migration(self):
+        """Offer the SteaMidra migration wizard once at launch."""
+        if getattr(self, "_migration_offer_checked", False):
+            return
+        self._migration_offer_checked = True
+        try:
+            from sff.gui.dialogs.migration_dialog import offer_if_needed
+
+            offer_if_needed(self)
+        except Exception:
+            logger.warning("Could not start migration discovery", exc_info=True)
+
     def _self_update_enabled(self):
         try:
             from sff.core.storage.settings import get_setting

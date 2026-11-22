@@ -187,6 +187,30 @@ class MigrationWizardTests(unittest.TestCase):
         self.assertFalse(results[0].ok)
         self.assertIn("sign in", results[0].message.lower())
 
+    def test_selected_ids_keeps_settings_pair_together(self):
+        from sff.gui.dialogs.migration_dialog import selected_ids
+
+        findings = [
+            discover.Finding("settings.bin", "data-file", "a", "b", "", "ready", "copy"),
+            discover.Finding(".sff_encryption_key", "data-file", "c", "d", "", "ready", "copy"),
+            discover.Finding("gdrive_token.json", "data-file", "e", "f", "", "ready", "copy"),
+        ]
+        self.assertEqual(
+            selected_ids(findings, {"settings.bin"}),
+            ["settings.bin", ".sff_encryption_key"],
+        )
+
+    def test_startup_hook_does_nothing_when_completed(self):
+        from types import SimpleNamespace
+
+        from sff.gui.dialogs import migration_dialog
+
+        window = SimpleNamespace()
+        with patch("sff.migration.state.is_completed", return_value=True), \
+             patch.object(migration_dialog, "MigrationDialog") as dialog:
+            migration_dialog.offer_if_needed(window)
+        dialog.assert_not_called()
+
     def test_settings_pair_is_atomic(self):
         self.assertEqual(
             local_data.settings_pair_ids,
