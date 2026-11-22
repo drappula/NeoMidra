@@ -29,7 +29,7 @@ _NEW_ROOT = "NeoMidra Backups"
 
 
 def rename_folder(service, folder_id: str, name: str) -> bool:
-    """One Drive metadata update — atomic, no duplicate storage."""
+    """A single Drive metadata update moves the folder without duplicating storage."""
     service.files().update(fileId=folder_id, body={"name": name}).execute()
     return True
 

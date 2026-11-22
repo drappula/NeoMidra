@@ -63,17 +63,20 @@ def _remote_has_folder(rclone_exe: str, path: str) -> bool:
 
 
 def discover_local(old_dir: Path, new_dir: Path) -> list[Finding]:
+    from sff.migration.local_data import LOCAL_ALLOWLIST
+
     findings: list[Finding] = []
-    for item in sorted(old_dir.iterdir()):
-        if not item.is_file():
+    for relative in LOCAL_ALLOWLIST:
+        item = old_dir / relative
+        if not item.exists():
             continue
-        target = new_dir / item.name
+        target = new_dir / relative
         findings.append(Finding(
-            id=item.name,
-            kind="data-file",
+            id=relative,
+            kind="data-file" if item.is_file() else "local-backup",
             source=str(item),
             destination=str(target),
-            summary=f"{item.name} -> {new_dir.name}",
+            summary=f"{relative} -> {new_dir.name}",
             state="conflict" if target.exists() else "ready",
             apply_kind="copy",
         ))

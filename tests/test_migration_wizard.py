@@ -76,6 +76,16 @@ class MigrationWizardTests(unittest.TestCase):
         item = next(f for f in found if f.id == "settings.bin")
         self.assertEqual(item.state, "conflict")
 
+    def test_discover_local_includes_allowlisted_directories(self):
+        old = self.root / "SteaMidra"
+        new = self.root / "NeoMidra"
+        (old / "saved_lua").mkdir(parents=True)
+        (old / "saved_lua" / "123.lua").write_text("addappid(123)")
+        found = discover.discover_local(old, new)
+        item = next(f for f in found if f.id == "saved_lua")
+        self.assertEqual(item.kind, "local-backup")
+        self.assertEqual(item.state, "ready")
+
     def test_discover_rclone_reads_parent_setting_and_appends_leaf(self):
         with patch("sff.migration.discover._remote_has_folder", return_value=True):
             found = discover.discover_rclone("mega:SteaMidra/Saves", "rclone.exe")

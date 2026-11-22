@@ -111,7 +111,7 @@ def run(
 
 def write_report(results: list[Result], report_path: Path) -> None:
     lines = [
-        f"NeoMidra migration report — {datetime.now().isoformat(timespec='seconds')}",
+        f"NeoMidra migration report at {datetime.now().isoformat(timespec='seconds')}",
         "",
     ]
     for result in results:

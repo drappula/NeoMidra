@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- A startup wizard moves settings, cloud saves and game markers from an old SteaMidra install into the locations NeoMidra reads. It copies user data only, previews each step, and uses a server-side rename for cloud backups where the provider supports it.
+
 ### Fixed
 
 - The redundant "Already submitted" toast no longer appears after a provider-key submission; the inline status still reports the result.
@@ -14,7 +18,7 @@
 - Switching providers mid-search now slides the "Searching …" label to the next provider instead of replaying the whole page transition.
 - Free provider lookups run their sources concurrently with shorter timeouts, so a game absent from all of them resolves in seconds instead of over a minute.
 - Simple UI no longer offers a Skip provider button while a provider is being searched.
-- Renamed the app to NeoMidra. UI, docs, installer, executables and release assets use the new name; the `sff` package, saved Lua and Steam-side files are unchanged. Existing SteaMidra installs are not migrated — install NeoMidra fresh and copy `settings.bin` across.
+- Renamed the app to NeoMidra. UI, docs, installer, executables and release assets use the new name; the `sff` package, saved Lua and Steam-side files are unchanged.
 - New Gold theme: warm charcoal surfaces with gold accents across the web UI, Qt chrome and title bar. New installs start on it; existing picks are kept.
 - Modernized the web UI with a tighter type hierarchy, calmer cards and inputs, consistent radii and subtle motion. Accent tints now follow the active theme instead of the old hardcoded blue.
 - Decluttered Home: secondary tools now live in a collapsed "More tools" section, troubleshooting is a one-line disclosure, and the live log is hidden until toggled. Primary actions are compact rows instead of large cards; no features were removed.
