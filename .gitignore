@@ -125,3 +125,6 @@ store_metadata/
 fix_game_cache/
 steam_settings/
 steam_appid.txt
+
+# Local-only AI planning and design notes — never shipped or committed
+docs/superpowers/
