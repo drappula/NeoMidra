@@ -4,7 +4,7 @@
 !define APPNAME    "NeoMidra"
 !define COMPANY    "Midrags"
 !ifndef VERSION
-  !define VERSION  "6.6.7"
+  !define VERSION  "6.11.0"
 !endif
 !define EXENAME    "NeoMidra_GUI.exe"
 !define PUBLISHER  "Midrags"

@@ -229,7 +229,8 @@ window.App = (function() {
                         navigateTo('linuxguide');
                         return;
                     }
-                    if (result.message) {
+                    if (result.message &&
+                        !(result.task === 'provider_contribute' && result.already_submitted)) {
                         Components.showToast(
                             result.success ? 'success' : 'error',
                             result.message

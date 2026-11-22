@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- The redundant "Already submitted" toast no longer appears after a provider-key submission; the inline status still reports the result.
 - The native "Source unavailable" dialog no longer appears in Simple UI when a result arrives after leaving the add-game flow.
 - A provider whose catalog miss is reported inline is now marked unavailable immediately, and availability results refresh the choice rows without replaying the page transition.
 
