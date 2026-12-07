@@ -23,9 +23,17 @@
 :root {
     --simple-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --simple-bg: #0e1113;
-    --simple-surface: #15191c;
-    --simple-surface-hover: #1b2024;
-    --simple-border: #272e33;
+    /* Surfaces are glass: translucent fills that blur the ambient field
+       behind them. Opaque values would lose the frost entirely. */
+    --simple-surface: rgba(26, 31, 35, 0.52);
+    /* Opaque fill for surfaces the glass treatment made hard to read. */
+    --simple-surface-solid: #15191c;
+    --simple-surface-solid-hover: #1b2024;
+    --simple-surface-hover: rgba(38, 46, 52, 0.66);
+    --simple-border: rgba(150, 168, 180, 0.18);
+    --simple-glass-blur: blur(24px) saturate(150%);
+    --simple-glass-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    --simple-glass-shadow: 0 22px 55px rgba(0, 0, 0, 0.42);
     --simple-fg: #edf1f3;
     --simple-muted: #98a4ac;
     --simple-accent: #d7b46a;
@@ -36,8 +44,6 @@
     --simple-danger: #ff4d4f;
     --simple-danger-soft: rgba(255, 77, 79, 0.12);
     --simple-on-danger: #ffffff;
-    --simple-scrollbar: #39434a;
-    --simple-scrollbar-hover: #58656e;
 }
 
 [data-ui-mode="simple"] #sidebar,
@@ -84,7 +90,35 @@ html {
     box-sizing: border-box;
 }
 
+/* Ambient light field the glass surfaces refract. Without something behind
+   them, blur() has nothing to soften and the UI reads as flat grey. */
+.simple-ui::before {
+    content: '';
+    position: absolute;
+    inset: -14%;
+    z-index: 0;
+    background:
+        radial-gradient(34% 44% at 20% 16%, rgba(215, 180, 106, 0.22), transparent 70%),
+        radial-gradient(38% 46% at 84% 10%, rgba(86, 141, 176, 0.20), transparent 72%),
+        radial-gradient(48% 52% at 62% 96%, rgba(124, 88, 152, 0.16), transparent 74%);
+    filter: blur(14px);
+    pointer-events: none;
+}
+
+/* Fine grain keeps large flat areas from banding once they are frosted. */
+.simple-ui::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    opacity: 0.04;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+    pointer-events: none;
+}
+
 .simple-shell {
+    position: relative;
+    z-index: 2;
     width: min(640px, 100%);
     display: flex;
     flex-direction: column;
@@ -156,7 +190,7 @@ html {
     font: inherit;
     font-size: 16px;
     caret-color: var(--simple-accent);
-    background: var(--simple-surface);
+    background: var(--simple-surface-solid);
     border: 1px solid var(--simple-border);
     border-radius: 12px;
     box-shadow: none;
@@ -207,7 +241,7 @@ html {
 .simple-input:focus-visible {
     outline: none;
     box-shadow: none;
-    background: var(--simple-surface-hover);
+    background: var(--simple-surface-solid-hover);
 }
 
 .simple-notice-close:focus-visible,
@@ -244,29 +278,41 @@ html {
 .simple-dropdown,
 .simple-panel {
     scrollbar-width: thin;
-    scrollbar-color: var(--simple-scrollbar) transparent;
+    scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
 }
 
+/* Same scrollbar language as the Advanced UI: a slim inset pill that stays
+   quiet until the surface is hovered. */
 .simple-dropdown::-webkit-scrollbar,
 .simple-panel::-webkit-scrollbar {
-    width: 6px;
+    width: 8px;
 }
 
 .simple-dropdown::-webkit-scrollbar-track,
 .simple-panel::-webkit-scrollbar-track {
+    margin: 10px 0;
     background: transparent;
 }
 
 .simple-dropdown::-webkit-scrollbar-thumb,
 .simple-panel::-webkit-scrollbar-thumb {
-    background: var(--simple-scrollbar);
+    background: rgba(255, 255, 255, 0.16);
+    background-clip: padding-box;
+    border: 2px solid transparent;
     border-radius: 999px;
     transition: background 240ms ease;
 }
 
+.simple-dropdown:hover::-webkit-scrollbar-thumb,
+.simple-panel:hover::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.26);
+    background-clip: padding-box;
+}
+
 .simple-dropdown::-webkit-scrollbar-thumb:hover,
 .simple-panel::-webkit-scrollbar-thumb:hover {
-    background: var(--simple-scrollbar-hover);
+    background: var(--simple-accent);
+    background-clip: padding-box;
 }
 
 .simple-loading {
@@ -586,6 +632,7 @@ html {
     bottom: 28px;
     left: 0;
     right: 0;
+    z-index: 4;
     display: flex;
     justify-content: center;
     transition: opacity 240ms ease;
@@ -614,15 +661,19 @@ html {
     position: absolute;
     right: 28px;
     bottom: 22px;
+    z-index: 4;
     width: 44px;
     height: 44px;
     display: grid;
     place-items: center;
     color: var(--simple-muted);
     cursor: pointer;
-    background: none;
+    background: rgba(255, 255, 255, 0.05);
     border: 1px solid var(--simple-border);
     border-radius: 50%;
+    backdrop-filter: var(--simple-glass-blur);
+    -webkit-backdrop-filter: var(--simple-glass-blur);
+    box-shadow: var(--simple-glass-sheen);
     transition: color 240ms ease, border-color 240ms ease, opacity 240ms ease;
 }
 
@@ -641,17 +692,41 @@ html {
     stroke-linejoin: round;
 }
 
+/* Fixes sits directly above the settings cog, Library above that. */
+.simple-cog-fixes {
+    bottom: 76px;
+}
+
+.simple-cog-library {
+    bottom: 130px;
+}
+
+/* Discord mirrors the cog in the opposite corner. */
+.simple-cog-discord {
+    top: 22px;
+    bottom: auto;
+}
+
+.simple-cog-discord svg {
+    fill: currentColor;
+    stroke: none;
+    width: 18px;
+    height: 18px;
+}
+
 /* ── Focused settings panel ─────────────────────────────────────── */
 
 .simple-panel {
     scroll-behavior: smooth;
     position: absolute;
     inset: 0;
-    z-index: 2;
+    z-index: 3;
     /* Match the home column's vertical start so pages don't jump upward. */
     padding: clamp(72px, 18vh, 168px) 24px;
     overflow-y: auto;
-    background: var(--simple-bg);
+    background: rgba(12, 15, 18, 0.68);
+    backdrop-filter: var(--simple-glass-blur);
+    -webkit-backdrop-filter: var(--simple-glass-blur);
 }
 
 .simple-panel.hidden {
@@ -1434,6 +1509,140 @@ html {
     color: var(--simple-muted);
 }
 
+/* ── Fixes list ───────────────────────────────────────── */
+
+.fixes-list {
+    margin-top: 12px;
+    border: 1px solid var(--simple-border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.fixes-list .simple-result:first-child {
+    margin-top: 0;
+    padding-top: 7px;
+}
+
+.fixes-list .simple-chevron {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    color: var(--simple-muted);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.fixes-row-muted {
+    opacity: 0.55;
+    filter: grayscale(1);
+}
+
+.fixes-row-muted:hover {
+    opacity: 0.75;
+}
+
+.simple-trash {
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    color: var(--simple-muted);
+    cursor: pointer;
+    background: none;
+    border: 0;
+    border-radius: 8px;
+    transition: color 200ms ease, background 200ms ease;
+}
+
+.simple-trash svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.simple-trash:hover {
+    color: var(--simple-danger);
+    background: var(--simple-danger-soft);
+}
+
+.simple-trash:focus-visible {
+    outline: 2px solid var(--simple-accent);
+    outline-offset: 2px;
+}
+
+
+.fixes-status {
+    margin-top: 18px;
+}
+
+.fixes-progress {
+    height: 4px;
+    margin-top: 10px;
+    overflow: hidden;
+    background: var(--simple-border);
+    border-radius: 999px;
+}
+
+.fixes-progress span {
+    display: block;
+    height: 100%;
+    background: var(--simple-accent);
+    transition: width 300ms ease;
+}
+
+/* ── Frosted glass ───────────────────────────────────────
+   Every raised surface blurs the ambient field instead of covering it.
+   Filled surfaces get a hairline sheen so the edge reads as glass. */
+
+.simple-dropdown,
+.simple-action,
+.simple-secondary,
+.simple-back,
+.simple-toggle-row,
+.simple-notice,
+.simple-toast,
+.simple-steps,
+.provider-choices,
+.simple-faq,
+.fixes-list {
+    backdrop-filter: var(--simple-glass-blur);
+    -webkit-backdrop-filter: var(--simple-glass-blur);
+    box-shadow: var(--simple-glass-sheen);
+}
+
+.simple-dropdown {
+    box-shadow: var(--simple-glass-sheen), var(--simple-glass-shadow);
+}
+
+.simple-notice,
+.simple-toast {
+    box-shadow: var(--simple-glass-sheen), var(--simple-glass-shadow);
+}
+
+/* The result rows sit inside an already-blurred surface, so they only tint. */
+.simple-result:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.simple-result-cover {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: var(--simple-border);
+}
+
+.simple-primary {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 60%), var(--simple-accent);
+    box-shadow: 0 10px 26px rgba(215, 180, 106, 0.22);
+}
+
 @keyframes simple-result-in {
     from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: translateY(0); }
@@ -1445,6 +1654,9 @@ html {
     .simple-action { min-height: 72px; padding: 14px 16px; gap: 14px; }
     .simple-action-icon { width: 38px; height: 38px; }
     .simple-cog { right: 16px; bottom: 16px; }
+    .simple-cog-fixes { bottom: 70px; }
+    .simple-cog-library { bottom: 124px; }
+    .simple-cog-discord { top: 16px; bottom: auto; }
     .simple-bottom { bottom: 22px; }
 }
 

@@ -50,7 +50,8 @@ window.Bridge = (function() {
             'simple_key_check',
             'hubcap_availability_ready',
             'download_queue_state',
-            'depot_filetree_results'
+            'depot_filetree_results',
+            'fixes_progress'
         ];
         signalNames.forEach(function(name) {
             if (_py[name] && typeof _py[name].connect === 'function') {

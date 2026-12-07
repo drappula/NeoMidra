@@ -3012,6 +3012,10 @@ def _bridge_refresh_library(bridge):
 def _bridge_delete_game(bridge, app_id, game_path, mode):
     """Remove a game from the library and optionally delete its files.
     mode='applist' removes the stplug-in Lua only.
+    mode='manifests' also drops the ACF and this game's .manifest files; the
+    game folder stays on disk.
+    mode='files' deletes the game folder and its ACF, so Steam lists the game
+    as not installed; the Lua and manifest files stay.
     mode='full' also deletes the ACF manifest and the game folder from disk.
     """
     def _do():
@@ -3022,6 +3026,35 @@ def _bridge_delete_game(bridge, app_id, game_path, mode):
         # The post-delete library refresh reads get_installed_games, which
         # serves a 1h cache; without this the removed game stays listed.
         bridge._installed_games_cache = None
+
+        if mode == "files":
+            if not game_path:
+                return (False, "No install folder is recorded for this game")
+            folder = Path(game_path)
+            if not folder.is_dir():
+                return (True, "Game files were already gone; manifests and the Steam entry are untouched.")
+            try:
+                shutil.rmtree(folder)
+            except Exception as e:
+                logger.warning("delete_game: folder removal failed: %s", e)
+                return (False, f"Could not delete the game folder: {e}")
+            # Dropping the ACF is what makes Steam show the game as not
+            # installed instead of claiming files it no longer has. The Lua
+            # and the manifests stay, so installing again reuses them.
+            try:
+                from sff.core.storage.vdf import get_steam_libs
+                for lib in get_steam_libs(bridge._steam_path):
+                    acf = lib / "steamapps" / f"appmanifest_{app_id_int}.acf"
+                    if acf.exists():
+                        acf.unlink()
+                        break
+            except Exception as e:
+                logger.warning("delete_game: ACF removal failed: %s", e)
+            return (
+                True,
+                "Game files deleted and Steam now lists the game as not installed. "
+                "Manifests are kept, so installing it again reuses them.",
+            )
 
         # Lua deletion is the primary remove step in both modes. When
         # LumaCore is loaded, its DirWatch fires on the .lua delete
@@ -3048,7 +3081,7 @@ def _bridge_delete_game(bridge, app_id, game_path, mode):
                 except Exception:
                     pass
 
-        if mode != "full":
+        if mode == "applist":
             if lua_removed:
                 return (True, "Removed from library. If the game still shows in Steam, restart Steam (or run Auto LC Setup if you haven't yet).")
             return (True, "Removed from library")
@@ -3073,6 +3106,7 @@ def _bridge_delete_game(bridge, app_id, game_path, mode):
         # re-add kept reading the old-gid manifest and the game never saw
         # updates. Staging first, so a watcher can't refill depotcache
         # mid-delete.
+        manifest_purged = 0
         try:
             from sff.core.utils import manifests_staging_dir
             from sff.lua.manager import parse_lua_contents as _plc
@@ -3098,6 +3132,7 @@ def _bridge_delete_game(bridge, app_id, game_path, mode):
                         except OSError:
                             pass
             if purged:
+                manifest_purged = purged
                 logger.info("delete_game: purged %d manifest file(s) for %s", purged, app_id_int)
         except Exception as e:
             logger.warning("delete_game: manifest purge failed: %s", e)
@@ -3115,6 +3150,13 @@ def _bridge_delete_game(bridge, app_id, game_path, mode):
                         break
             except Exception as e:
                 logger.warning("delete_game: ACF removal failed: %s", e)
+
+        if mode == "manifests":
+            return (
+                True,
+                f"Removed from Steam and deleted {manifest_purged} manifest file(s). "
+                "The game files are still on disk.",
+            )
 
         if game_path:
             p = Path(game_path)

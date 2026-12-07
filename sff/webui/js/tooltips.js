@@ -8,6 +8,7 @@ window.Tooltips = (function() {
 
     var _tooltip = null;
     var _showTimeout = null;
+    var _activeEl = null;
     var SHOW_DELAY = 600;
 
     function init() {
@@ -22,10 +23,33 @@ window.Tooltips = (function() {
 
         document.addEventListener('mouseover', _onMouseOver);
         document.addEventListener('mouseout', _onMouseOut);
+        // A re-rendered list removes the hovered node without ever firing
+        // mouseout, which used to leave the popup on screen for good.
+        document.addEventListener('pointerdown', _hide, true);
+        document.addEventListener('click', _hide, true);
+        document.addEventListener('keydown', _onKeyDown, true);
+        document.addEventListener('scroll', _hide, true);
+        document.addEventListener('mousemove', _guardDetached, true);
+    }
+
+    function _hide() {
+        clearTimeout(_showTimeout);
+        _activeEl = null;
+        if (_tooltip) _tooltip.style.opacity = '0';
+    }
+
+    function _onKeyDown(e) {
+        if (e.key === 'Escape') _hide();
+    }
+
+    function _guardDetached() {
+        if (_activeEl && !_activeEl.isConnected) _hide();
     }
 
     function _onMouseOver(e) {
         var el = e.target.closest('[data-tooltip]');
+        // Moving onto another target retires the previous popup first.
+        if (el !== _activeEl) _hide();
         if (!el) return;
 
         var text = el.getAttribute('data-tooltip');
@@ -33,6 +57,8 @@ window.Tooltips = (function() {
 
         clearTimeout(_showTimeout);
         _showTimeout = setTimeout(function() {
+            if (!el.isConnected) return;
+            _activeEl = el;
             _tooltip.textContent = text;
             _tooltip.style.opacity = '1';
             _positionTooltip(el);
@@ -42,8 +68,7 @@ window.Tooltips = (function() {
     function _onMouseOut(e) {
         var el = e.target.closest('[data-tooltip]');
         if (!el) return;
-        clearTimeout(_showTimeout);
-        _tooltip.style.opacity = '0';
+        _hide();
     }
 
     function _positionTooltip(el) {

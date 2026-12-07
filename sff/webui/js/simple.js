@@ -1205,6 +1205,18 @@ window.SimpleUI = (function() {
         });
         var settings = document.getElementById('simple-settings');
         if (settings) settings.addEventListener('click', function() { openPanel('simple-panel-settings'); });
+        var fixes = document.getElementById('simple-fixes');
+        if (fixes) fixes.addEventListener('click', function() {
+            if (window.FixesUI) FixesUI.open();
+        });
+        var discord = document.getElementById('simple-discord');
+        if (discord) discord.addEventListener('click', function() {
+            Bridge.call('open_url', 'https://discord.gg/steamidra');
+        });
+        var library = document.getElementById('simple-library');
+        if (library) library.addEventListener('click', function() {
+            if (window.LibraryUI) LibraryUI.open();
+        });
         var advanced = document.getElementById('simple-advanced');
         if (advanced) advanced.addEventListener('click', function() { goAdvanced(); });
         var simpleBtn = document.getElementById('btn-simple-ui');
@@ -1297,6 +1309,8 @@ window.SimpleUI = (function() {
         syncUIMode: syncUIMode,
         isProviderActive: isProviderActive,
         goAdvanced: goAdvanced,
-        goSimple: goSimple
+        goSimple: goSimple,
+        openPanel: openPanel,
+        closePanel: closePanel
     };
 })();

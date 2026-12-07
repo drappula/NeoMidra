@@ -87,6 +87,14 @@ from sff.gui.bridges.download_bridge import (
     _bridge_track_download,
     _bridge_unlock_steam_readonly
 )
+from sff.gui.bridges.fixes_bridge import (
+    _bridge_fixes_cancel,
+    _bridge_fixes_list_games,
+    _bridge_fixes_open_download,
+    _bridge_fixes_start,
+    _bridge_fixes_supply_file,
+    _bridge_library_list_games,
+)
 from sff.gui.bridges.game_bridge import (
     _bridge_create_start_menu_entry,
     _bridge_extract_vdf_keys,
@@ -585,6 +593,7 @@ class WebBridge(QObject):
     lc_version_checked = pyqtSignal(str)
     provider_key_dead = pyqtSignal(list)
     manifest_runtime_ready = pyqtSignal(str)
+    fixes_progress = pyqtSignal(str)
 
     def __init__(self, ui, steam_path, parent=None):
         super().__init__(parent)
@@ -667,6 +676,12 @@ class WebBridge(QObject):
         self._memory_timer.start()
         self._library_image_cache: "_OrderedDict[str, str]" = _OrderedDict()
         self._LIBRARY_IMAGE_CACHE_MAX = 500
+        # Community fix flow: index cache, per-app cancel flags, and files
+        # the user hands over by hand when no direct link is available.
+        self._fixes_index_cache = None
+        self._fixes_cancel: dict[str, object] = {}
+        self._fixes_supplied: dict[str, str] = {}
+        self._fixes_running: set[str] = set()
 
         # Pre-cache installed games on a background thread so
         # get_installed_games (a sync @pyqtSlot) never blocks the main thread.
@@ -2647,6 +2662,30 @@ class WebBridge(QObject):
     @pyqtSlot(str, result=str)
     def get_installed_games_for(self, app_ids_json):
         return _bridge_get_installed_games_for(self, app_ids_json)
+
+    @pyqtSlot(result=str)
+    def fixes_list_games(self):
+        return _bridge_fixes_list_games(self)
+
+    @pyqtSlot(result=str)
+    def library_list_games(self):
+        return _bridge_library_list_games(self)
+
+    @pyqtSlot(str)
+    def fixes_start(self, app_id):
+        return _bridge_fixes_start(self, app_id)
+
+    @pyqtSlot(str)
+    def fixes_cancel(self, app_id):
+        return _bridge_fixes_cancel(self, app_id)
+
+    @pyqtSlot(str)
+    def fixes_open_download(self, app_id):
+        return _bridge_fixes_open_download(self, app_id)
+
+    @pyqtSlot(str, str, result=str)
+    def fixes_supply_file(self, app_id, path):
+        return _bridge_fixes_supply_file(self, app_id, path)
     @pyqtSlot(result=str)
     def get_fix_game_list(self):
         return _bridge_get_fix_game_list(self)

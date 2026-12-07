@@ -231,10 +231,20 @@ window.App = (function() {
                     }
                     if (result.message &&
                         !(result.task === 'provider_contribute' && result.already_submitted)) {
-                        Components.showToast(
-                            result.success ? 'success' : 'error',
-                            result.message
-                        );
+                        // Tasks with their own toast below would otherwise show
+                        // the same outcome twice.
+                        var _selfToasting =
+                            result.task === 'community_fixes' ||
+                            result.task === 'auto_lc_deactivate' ||
+                            result.task === 'ryuu_request_branch' ||
+                            result.task === 'update_games_file' ||
+                            (result.task === 'download_fastest' && result.success);
+                        if (!_selfToasting) {
+                            Components.showToast(
+                                result.success ? 'success' : 'error',
+                                result.message
+                            );
+                        }
                     }
                     if (result.task === 'download_fastest' && result.success) {
                         var addedKey = 'Download completed. The game is in your library.';

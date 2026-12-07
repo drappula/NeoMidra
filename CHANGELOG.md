@@ -4,16 +4,21 @@
 
 ### Added
 
+- Simple UI has a Fixes screen next to Settings: it lists the games NeoMidra added that have a community fix, greys out the ones Steam has not finished downloading, refreshes the manifests a fix needs, and extracts the fix over the install folder. Games without a fix are hidden; when none qualify it points to the Discord server.
+- Simple UI has a Library screen listing every game added through NeoMidra; a row starts the game, or opens its Steam download when Steam has not finished it. A Discord button sits in the top-right corner. Each row carries a trash button offering three removals: everything (game files, manifests and the Steam entry), manifests only (Steam entry and manifest files, game files kept) or game files only (folder plus Steam's ACF, manifests kept so a reinstall reuses them). Games Steam has not finished downloading are shown greyed.
 - A startup wizard moves settings, cloud saves and game markers from an old SteaMidra install into the locations NeoMidra reads. It copies user data only, previews each step, and uses a server-side rename for cloud backups where the provider supports it.
 
 ### Fixed
 
+- Task outcomes that already have their own toast no longer also fire the generic message toast, so a finished action reports once instead of twice.
+- A hover tooltip no longer stays on screen after the element it belongs to is re-rendered or clicked away.
 - The redundant "Already submitted" toast no longer appears after a provider-key submission; the inline status still reports the result.
 - The native "Source unavailable" dialog no longer appears in Simple UI when a result arrives after leaving the add-game flow.
 - A provider whose catalog miss is reported inline is now marked unavailable immediately, and availability results refresh the choice rows without replaying the page transition.
 
 ### Changed
 
+- Simple UI surfaces are frosted glass over a soft colour field, and its scrollbars use the same slim inset style as the rest of the app.
 - Windows installs drop unused Google API schemas, Qt debug and locale resources, non-Windows Selenium helpers, unused Goldberg and lobby tools, and the all-games list; the depot key database and store catalog ship compressed, and rclone is fetched on first use. The package drops by roughly 420 MB, and opening Cloud Saves no longer loads the Google Drive client libraries until an account is connected.
 - Switching providers mid-search now slides the "Searching …" label to the next provider instead of replaying the whole page transition.
 - Free provider lookups run their sources concurrently with shorter timeouts, so a game absent from all of them resolves in seconds instead of over a minute.
