@@ -150,49 +150,6 @@ window.SimpleUI = (function() {
         applyUIMode('simple');
     }
 
-    function enableSmoothWheel(element) {
-        if (!element || element._smoothWheel) return;
-        element._smoothWheel = true;
-        var target = 0;
-        var animating = false;
-
-        function maxScroll() {
-            return Math.max(0, element.scrollHeight - element.clientHeight);
-        }
-        function step() {
-            var current = element.scrollTop;
-            var delta = target - current;
-            if (Math.abs(delta) < 0.5) {
-                element.scrollTop = target;
-                animating = false;
-                return;
-            }
-            element.scrollTop = current + delta * 0.18;
-            requestAnimationFrame(step);
-        }
-
-        element.addEventListener('wheel', function(ev) {
-            var limit = maxScroll();
-            if (!limit) return;
-            ev.preventDefault();
-            var amount = ev.deltaY;
-            if (ev.deltaMode === 1) amount *= 18;
-            else if (ev.deltaMode === 2) amount *= element.clientHeight;
-            if (!animating) target = element.scrollTop;
-            target = Math.max(0, Math.min(limit, target + amount));
-            if (!animating) {
-                animating = true;
-                requestAnimationFrame(step);
-            }
-        }, { passive: false });
-
-        // Dragging the native scrollbar or using the keyboard should not
-        // fight an idle animation target.
-        element.addEventListener('scroll', function() {
-            if (!animating) target = element.scrollTop;
-        });
-    }
-
     function setDropdown(open) {
         var dropdown = document.getElementById('simple-dropdown');
         var input = document.getElementById('simple-search-input');
@@ -1169,8 +1126,6 @@ window.SimpleUI = (function() {
     function init() {
         var root = document.getElementById('simple-ui');
         if (!root) return;
-        enableSmoothWheel(document.getElementById('simple-dropdown'));
-        enableSmoothWheel(document.getElementById('simple-panel-settings'));
 
         var platform = window.App && App.getPlatform ? App.getPlatform() : 'win32';
         var searchField = document.getElementById('simple-search-field');
