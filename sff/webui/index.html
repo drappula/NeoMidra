@@ -135,38 +135,34 @@
             <section class="simple-section">
                 <h3 class="simple-section-title">Behaviour</h3>
                 <div class="simple-settings-list">
-                    <label class="simple-toggle-row">
+                    <div class="simple-toggle-row">
                         <span class="simple-toggle-text">
                             <span class="simple-toggle-label">Check for updates on startup</span>
                             <span class="simple-toggle-desc">Look for a newer NeoMidra build when the app opens.</span>
                         </span>
-                        <input type="checkbox" class="simple-toggle" data-setting="auto_update_check" data-default-on="true">
-                        <span class="simple-switch" aria-hidden="true"></span>
-                    </label>
-                    <label class="simple-toggle-row">
+                        <button type="button" class="simple-switch" role="switch" aria-checked="false" data-setting="auto_update_check" data-default-on="true" aria-label="Toggle setting"><span class="simple-switch-knob"></span></button>
+                    </div>
+                    <div class="simple-toggle-row">
                         <span class="simple-toggle-text">
                             <span class="simple-toggle-label">Close to system tray</span>
                             <span class="simple-toggle-desc">Closing the window keeps downloads running in the background.</span>
                         </span>
-                        <input type="checkbox" class="simple-toggle" data-setting="close_to_tray" data-default-on="true">
-                        <span class="simple-switch" aria-hidden="true"></span>
-                    </label>
-                    <label class="simple-toggle-row">
+                        <button type="button" class="simple-switch" role="switch" aria-checked="false" data-setting="close_to_tray" data-default-on="true" aria-label="Toggle setting"><span class="simple-switch-knob"></span></button>
+                    </div>
+                    <div class="simple-toggle-row">
                         <span class="simple-toggle-text">
                             <span class="simple-toggle-label">Hide store cover images</span>
                             <span class="simple-toggle-desc">Search results show text only, which loads faster.</span>
                         </span>
-                        <input type="checkbox" class="simple-toggle" data-setting="hide_store_images">
-                        <span class="simple-switch" aria-hidden="true"></span>
-                    </label>
-                    <label class="simple-toggle-row">
+                        <button type="button" class="simple-switch" role="switch" aria-checked="false" data-setting="hide_store_images" aria-label="Toggle setting"><span class="simple-switch-knob"></span></button>
+                    </div>
+                    <div class="simple-toggle-row">
                         <span class="simple-toggle-text">
                             <span class="simple-toggle-label">Show adult games in search</span>
                             <span class="simple-toggle-desc">Adult-only titles appear in store and search results.</span>
                         </span>
-                        <input type="checkbox" class="simple-toggle" data-setting="store_block_nsfw" data-invert="true" data-default-on="true">
-                        <span class="simple-switch" aria-hidden="true"></span>
-                    </label>
+                        <button type="button" class="simple-switch" role="switch" aria-checked="false" data-setting="store_block_nsfw" data-default-on="true" data-invert="true" aria-label="Toggle setting"><span class="simple-switch-knob"></span></button>
+                    </div>
                 </div>
             </section>
 

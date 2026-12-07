@@ -1738,7 +1738,7 @@ html {
     gap: 18px;
     min-height: 64px;
     padding: 14px 18px;
-    cursor: pointer;
+    cursor: default;
     /* Flat inside the card: no sheen, no shadow, no frost per row. */
     background: none;
     border: 0;
@@ -1776,29 +1776,19 @@ html {
     color: var(--simple-muted);
 }
 
-/* The checkbox itself is never painted: QtWebEngine falls back to a native
-   control (and its own accent colour) whenever a form widget is styled this
-   far, so the input is only the state holder and .simple-switch draws the
-   control. Keeps the checked colour under our control on every platform. */
-.simple-toggle {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
-    appearance: none;
-    -webkit-appearance: none;
-}
-
+/* The switch is a button the stylesheet fully owns: no form control, no
+   platform painting, no :checked dependency. The knob is a child element and
+   its side comes from flex alignment, so state is a layout change rather than
+   a pseudo-element paint. */
 .simple-switch {
-    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
     flex: 0 0 auto;
     width: 42px;
     height: 24px;
+    padding: 2px;
+    cursor: pointer;
     background-color: rgba(255, 255, 255, 0.10);
     border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: 999px;
@@ -1806,19 +1796,18 @@ html {
     transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
 }
 
-.simple-switch::after {
-    content: '';
+.simple-switch-knob {
     display: block;
     width: 18px;
     height: 18px;
-    margin: 2px;
     background: #d3dade;
     border-radius: 50%;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-    transition: transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1), background 200ms ease;
+    transition: background-color 200ms ease;
 }
 
-.simple-toggle:checked + .simple-switch {
+.simple-switch.is-on {
+    justify-content: flex-end;
     background-color: var(--simple-accent);
     border-color: rgba(255, 255, 255, 0.38);
     box-shadow:
@@ -1827,12 +1816,11 @@ html {
         0 0 0 3px rgba(242, 200, 138, 0.14);
 }
 
-.simple-toggle:checked + .simple-switch::after {
-    transform: translateX(18px);
+.simple-switch.is-on .simple-switch-knob {
     background: #f4ead9;
 }
 
-.simple-toggle:focus-visible + .simple-switch {
+.simple-switch:focus-visible {
     outline: 2px solid var(--simple-accent);
     outline-offset: 3px;
 }

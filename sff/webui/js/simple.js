@@ -1122,16 +1122,21 @@ window.SimpleUI = (function() {
         }
     }
 
+    function setSwitchState(sw, on) {
+        sw.classList.toggle('is-on', !!on);
+        sw.setAttribute('aria-checked', on ? 'true' : 'false');
+    }
+
     function loadSettings() {
         refreshKeyStates();
         if (_settingsLoaded) return;
         _settingsLoaded = true;
-        document.querySelectorAll('.simple-toggle').forEach(function(input) {
-            var key = input.dataset.setting;
-            var defaultOn = input.dataset.defaultOn === 'true';
+        document.querySelectorAll('.simple-switch[data-setting]').forEach(function(sw) {
+            var key = sw.dataset.setting;
+            var defaultOn = sw.dataset.defaultOn === 'true';
             Bridge.callWithCallback('get_setting', key, function(value) {
                 var on = (value === '' || value == null) ? defaultOn : value === 'True';
-                input.checked = input.dataset.invert === 'true' ? !on : on;
+                setSwitchState(sw, sw.dataset.invert === 'true' ? !on : on);
             });
         });
     }
@@ -1248,11 +1253,12 @@ window.SimpleUI = (function() {
             getKey.addEventListener('click', function() { openKeyGuide(getKey.dataset.getKey); });
         });
 
-        document.querySelectorAll('.simple-toggle').forEach(function(toggle) {
-            toggle.addEventListener('change', function() {
-                var on = toggle.checked;
-                if (toggle.dataset.invert === 'true') on = !on;
-                Bridge.call('set_setting', toggle.dataset.setting, on ? 'True' : 'False');
+        document.querySelectorAll('.simple-switch[data-setting]').forEach(function(sw) {
+            sw.addEventListener('click', function() {
+                var on = !sw.classList.contains('is-on');
+                setSwitchState(sw, on);
+                if (sw.dataset.invert === 'true') on = !on;
+                Bridge.call('set_setting', sw.dataset.setting, on ? 'True' : 'False');
             });
         });
 
