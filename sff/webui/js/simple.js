@@ -1253,12 +1253,17 @@ window.SimpleUI = (function() {
             getKey.addEventListener('click', function() { openKeyGuide(getKey.dataset.getKey); });
         });
 
-        document.querySelectorAll('.simple-switch[data-setting]').forEach(function(sw) {
-            sw.addEventListener('click', function() {
+        // The whole row is the hit target. The switch has no handler of its
+        // own: its click bubbles here, so one click never toggles twice.
+        document.querySelectorAll('.simple-toggle-row').forEach(function(row) {
+            var sw = row.querySelector('.simple-switch[data-setting]');
+            if (!sw) return;
+            row.addEventListener('click', function() {
                 var on = !sw.classList.contains('is-on');
                 setSwitchState(sw, on);
-                if (sw.dataset.invert === 'true') on = !on;
-                Bridge.call('set_setting', sw.dataset.setting, on ? 'True' : 'False');
+                var value = on;
+                if (sw.dataset.invert === 'true') value = !value;
+                Bridge.call('set_setting', sw.dataset.setting, value ? 'True' : 'False');
             });
         });
 
