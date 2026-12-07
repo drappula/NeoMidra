@@ -54,8 +54,8 @@
         0 2px 8px rgba(0, 0, 0, 0.28);
     --simple-fg: #edf1f3;
     --simple-muted: #98a4ac;
-    --simple-accent: #f4d9a0;
-    --simple-accent-soft: rgba(244, 217, 160, 0.14);
+    --simple-accent: #f2c88a;
+    --simple-accent-soft: rgba(242, 200, 138, 0.14);
     --simple-on-accent: #1b1608;
     --simple-success: #5fd08a;
     --simple-success-soft: rgba(95, 208, 138, 0.12);
@@ -161,7 +161,7 @@ html {
     text-align: center;
     /* Sampled from the NeoMidra logo, then lifted towards champagne so it
        sits in the same light range as the glass surfaces. */
-    background: linear-gradient(100deg, #fdf1d3 0%, #f4d9a0 46%, #cfa168 100%);
+    background: linear-gradient(100deg, #fdeac4 0%, #f2c88a 46%, #c99660 100%);
     background-size: 200% 200%;
     -webkit-background-clip: text;
     background-clip: text;
@@ -1682,8 +1682,8 @@ html {
 }
 
 .simple-step.active {
-    background-image: linear-gradient(120deg, rgba(244, 217, 160, 0.18), rgba(244, 217, 160, 0.04));
-    box-shadow: inset 0 0 0 1px rgba(244, 217, 160, 0.28);
+    background-image: linear-gradient(120deg, rgba(242, 200, 138, 0.18), rgba(242, 200, 138, 0.04));
+    box-shadow: inset 0 0 0 1px rgba(242, 200, 138, 0.28);
 }
 
 /* Inputs (and the switch knob) are handled by the well and switch rules
@@ -1694,7 +1694,7 @@ html {
     border: 1px solid rgba(255, 255, 255, 0.28);
     box-shadow:
         inset 0 -1px 0 rgba(0, 0, 0, 0.18),
-        0 12px 28px rgba(244, 217, 160, 0.24);
+        0 12px 28px rgba(242, 200, 138, 0.24);
 }
 
 /* ── Settings ────────────────────────────────────────────
@@ -1781,14 +1781,16 @@ html {
     height: 24px;
     margin: 0;
     padding: 0;
+    /* No native platform painting: the track colour is the only state cue. */
     appearance: none;
     -webkit-appearance: none;
+    accent-color: transparent;
     cursor: pointer;
-    background: rgba(255, 255, 255, 0.10);
+    background-color: rgba(255, 255, 255, 0.10);
     border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: 999px;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
-    transition: background 200ms ease, border-color 200ms ease;
+    transition: background-color 200ms ease, border-color 200ms ease;
 }
 
 .simple-toggle::after {
@@ -1804,9 +1806,12 @@ html {
 }
 
 .simple-toggle:checked {
-    background: var(--simple-accent);
-    border-color: rgba(255, 255, 255, 0.35);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.20), 0 0 0 3px rgba(244, 217, 160, 0.16);
+    background-color: var(--simple-accent);
+    border-color: rgba(255, 255, 255, 0.38);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.30),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+        0 0 0 3px rgba(242, 200, 138, 0.14);
 }
 
 .simple-toggle:checked::after {
@@ -1865,9 +1870,9 @@ html {
 }
 
 .simple-api-key-input:focus {
-    border-color: rgba(244, 217, 160, 0.55);
+    border-color: rgba(242, 200, 138, 0.55);
     outline: none;
-    box-shadow: 0 0 0 3px rgba(244, 217, 160, 0.14);
+    box-shadow: 0 0 0 3px rgba(242, 200, 138, 0.14);
 }
 
 .simple-api-key-actions {
@@ -1950,10 +1955,10 @@ html {
 .simple-ui .simple-api-key-input:focus {
     outline: none;
     background-color: var(--simple-surface-solid-hover);
-    border-color: rgba(244, 217, 160, 0.55);
+    border-color: rgba(242, 200, 138, 0.55);
     box-shadow:
         inset 0 1px 2px rgba(0, 0, 0, 0.35),
-        0 0 0 3px rgba(244, 217, 160, 0.14);
+        0 0 0 3px rgba(242, 200, 138, 0.14);
 }
 
 .simple-ui .simple-input::placeholder,
