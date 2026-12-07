@@ -21,7 +21,7 @@
 
 ### Changed
 
-- Simple UI surfaces are frosted glass over a soft colour field, and its scrollbars use the same slim inset style as the rest of the app.
+- Simple UI surfaces are frosted glass over one soft, colourless backdrop, and its scrollbars use the same slim inset style as the rest of the app.
 - Simple UI settings are rebuilt around labelled sections with two-line rows, real switch controls and grouped provider-key cards, so the page uses the same glass cards and spacing as the rest of the app. Games Steam has not finished downloading are drained of colour and dimmed in the Library and Fixes lists, and carry a status chip instead of a plain line of text.
 - Windows installs drop unused Google API schemas, Qt debug and locale resources, non-Windows Selenium helpers, unused Goldberg and lobby tools, and the all-games list; the depot key database and store catalog ship compressed, and rclone is fetched on first use. The package drops by roughly 420 MB, and opening Cloud Saves no longer loads the Google Drive client libraries until an account is connected.
 - Switching providers mid-search now slides the "Searching …" label to the next provider instead of replaying the whole page transition.
