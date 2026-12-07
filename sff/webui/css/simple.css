@@ -1601,7 +1601,6 @@ html {
 .simple-action,
 .simple-secondary,
 .simple-back,
-.simple-toggle-row,
 .simple-notice,
 .simple-toast,
 .simple-steps,
@@ -1740,10 +1739,14 @@ html {
     min-height: 64px;
     padding: 14px 18px;
     cursor: pointer;
+    /* Flat inside the card: no sheen, no shadow, no frost per row. */
     background: none;
     border: 0;
     border-bottom: 1px solid rgba(255, 255, 255, 0.055);
     border-radius: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     transition: background 200ms ease;
 }
 
@@ -1752,7 +1755,7 @@ html {
 }
 
 .simple-toggle-row:hover {
-    background: rgba(255, 255, 255, 0.04);
+    background: rgba(255, 255, 255, 0.025);
 }
 
 .simple-toggle-text {
