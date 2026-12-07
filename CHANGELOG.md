@@ -5,7 +5,7 @@
 ### Added
 
 - Simple UI has a Fixes screen next to Settings: it lists the games NeoMidra added that have a community fix, greys out the ones Steam has not finished downloading, refreshes the manifests a fix needs, and extracts the fix over the install folder. Games without a fix are hidden; when none qualify it points to the Discord server.
-- Simple UI has a Library screen listing every game added through NeoMidra; a row starts the game, or opens its Steam download when Steam has not finished it. A Discord button sits in the top-right corner. Each row carries a trash button offering three removals: everything (game files, manifests and the Steam entry), manifests only (Steam entry and manifest files, game files kept) or game files only (folder plus Steam's ACF, manifests kept so a reinstall reuses them). Games Steam has not finished downloading are shown greyed.
+- Simple UI has a Library screen listing every game added through NeoMidra, with the state Steam reports for each. A Discord button sits in the top-right corner. Each row carries a trash button offering three removals: everything (game files, manifests and the Steam entry), manifests only (Steam entry and manifest files, game files kept) or game files only (folder plus Steam's ACF, manifests kept so a reinstall reuses them). Games Steam has not finished downloading are shown greyed.
 - A startup wizard moves settings, cloud saves and game markers from an old SteaMidra install into the locations NeoMidra reads. It copies user data only, previews each step, and uses a server-side rename for cloud backups where the provider supports it.
 
 ### Fixed

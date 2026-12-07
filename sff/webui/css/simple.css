@@ -1491,6 +1491,12 @@ html {
 
 /* Games Steam has not finished are drained of colour and dimmed, so a
    downloaded row is obvious at a glance. */
+/* Library rows are read-only: the bin is the only control on them. */
+.library-row,
+.library-row:hover {
+    cursor: default;
+}
+
 .fixes-row-muted {
     opacity: 0.78;
     filter: grayscale(1) brightness(0.62) contrast(0.92);

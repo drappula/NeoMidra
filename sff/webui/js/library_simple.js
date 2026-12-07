@@ -101,8 +101,8 @@ window.LibraryUI = (function() {
             return;
         }
         var rows = _games.map(function(game) {
-            var classes = 'simple-result fixes-row' + (game.ready ? '' : ' fixes-row-muted');
-            return '<div class="' + classes + '" role="button" tabindex="0" data-app="' + escapeHtml(game.app_id) + '">' +
+            var classes = 'simple-result fixes-row library-row' + (game.ready ? '' : ' fixes-row-muted');
+            return '<div class="' + classes + '" data-app="' + escapeHtml(game.app_id) + '">' +
                 '<span class="simple-result-cover"><img alt=""></span>' +
                 '<span class="simple-result-text">' +
                     '<span class="simple-result-name">' + escapeHtml(game.name) + '</span>' +
@@ -112,12 +112,11 @@ window.LibraryUI = (function() {
                     'aria-label="Remove ' + escapeHtml(game.name) + '" data-tooltip="Remove game">' +
                     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/></svg>' +
                 '</button>' +
-                '<svg class="simple-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>' +
             '</div>';
         }).join('');
         host.innerHTML = header +
-            '<p class="simple-provider-message">Click a game to start it. Games Steam has not finished ' +
-            'downloading open their download instead.</p>' +
+            '<p class="simple-provider-message">Games Steam has not finished downloading are greyed out. ' +
+            'Use the bin to remove one.</p>' +
             '<div class="simple-results fixes-list">' + rows + '</div>';
         bindBack();
         bindRows();
@@ -132,18 +131,6 @@ window.LibraryUI = (function() {
             var game = null;
             _games.forEach(function(candidate) {
                 if (candidate.app_id === row.dataset.app) game = candidate;
-            });
-            function activate() {
-                if (!game) return;
-                if (game.ready) Bridge.call('launch_game', game.app_id);
-                else Bridge.call('open_steam_install', game.app_id);
-            }
-            row.addEventListener('click', activate);
-            row.addEventListener('keydown', function(event) {
-                if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    activate();
-                }
             });
             var trash = row.querySelector('[data-remove]');
             if (trash) trash.addEventListener('click', function(event) {
