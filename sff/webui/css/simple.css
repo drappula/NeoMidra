@@ -26,9 +26,10 @@
     /* Surfaces are glass: translucent fills that blur the ambient field
        behind them. Opaque values would lose the frost entirely. */
     --simple-surface: rgba(24, 29, 33, 0.30);
-    /* Opaque fill for surfaces the glass treatment made hard to read. */
-    --simple-surface-solid: #15191c;
-    --simple-surface-solid-hover: #1b2024;
+    /* Opaque-era fill kept for inputs, now a recessed well: darker than the
+       glass around it so it reads as cut into the card. */
+    --simple-surface-solid: rgba(8, 11, 13, 0.55);
+    --simple-surface-solid-hover: rgba(10, 14, 16, 0.68);
     --simple-surface-hover: rgba(46, 55, 62, 0.58);
     --simple-border: rgba(150, 168, 180, 0.16);
 
@@ -1344,36 +1345,6 @@ html {
     color: var(--simple-success);
 }
 
-.simple-api-key-input {
-    width: 100%;
-    min-height: 48px;
-    padding: 0 16px;
-    color: var(--simple-fg);
-    font: inherit;
-    font-size: 14px;
-    background: var(--simple-bg);
-    border: 1px solid var(--simple-border);
-    border-radius: 10px;
-    caret-color: var(--simple-accent);
-    transition: border-color 240ms ease;
-}
-
-.simple-api-key-input::placeholder {
-    color: var(--simple-muted);
-}
-
-.simple-api-key-input:focus {
-    border-color: var(--simple-accent);
-    outline: none;
-}
-
-.simple-api-key-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 4px;
-    margin-top: 6px;
-}
-
 .simple-key-guide-viewport {
     position: relative;
     height: 360px;
@@ -1726,23 +1697,8 @@ html {
     box-shadow: inset 0 0 0 1px rgba(215, 180, 106, 0.28);
 }
 
-/* The one opaque surface, by request: the search field keeps a solid fill
-   and borrows only the edge highlight from the glass recipe. */
-.simple-input {
-    border-color: rgba(255, 255, 255, 0.12);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.06),
-        0 12px 30px rgba(0, 0, 0, 0.30);
-}
-
-.simple-input:focus-visible {
-    border-color: rgba(215, 180, 106, 0.55);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.08),
-        0 0 0 3px rgba(215, 180, 106, 0.14),
-        0 12px 30px rgba(0, 0, 0, 0.32);
-}
-
+/* Inputs (and the switch knob) are handled by the well and switch rules
+   further down. */
 .simple-primary {
     background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 62%);
     background-color: var(--simple-accent);
@@ -1852,7 +1808,7 @@ html {
     width: 18px;
     height: 18px;
     margin: 2px;
-    background: #d7dde1;
+    background: #eef2f4;
     border-radius: 50%;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
     transition: transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1), background 200ms ease;
@@ -1866,7 +1822,8 @@ html {
 
 .simple-toggle:checked::after {
     transform: translateX(18px);
-    background: #1a1509;
+    background: #fff8ea;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 }
 
 .simple-toggle:focus-visible {
@@ -1976,6 +1933,44 @@ html {
     stroke-width: 1.6;
     stroke-linecap: round;
     stroke-linejoin: round;
+}
+
+/* Inputs share one well treatment: a darker translucent fill, a pressed
+   inner shadow and a faint edge, so search fields and key inputs sit in the
+   same visual family as the glass cards around them. */
+.simple-ui .simple-input,
+.simple-ui .simple-provider-input,
+.simple-ui .simple-api-key-input {
+    background-color: var(--simple-surface-solid);
+    background-image: linear-gradient(180deg, rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0) 62%);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    transition: border-color 200ms ease, box-shadow 200ms ease, background-color 200ms ease;
+}
+
+.simple-ui .simple-input:hover,
+.simple-ui .simple-provider-input:hover,
+.simple-ui .simple-api-key-input:hover {
+    border-color: rgba(255, 255, 255, 0.16);
+}
+
+.simple-ui .simple-input:focus-visible,
+.simple-ui .simple-provider-input:focus,
+.simple-ui .simple-api-key-input:focus {
+    outline: none;
+    background-color: var(--simple-surface-solid-hover);
+    border-color: rgba(215, 180, 106, 0.55);
+    box-shadow:
+        inset 0 1px 2px rgba(0, 0, 0, 0.35),
+        0 0 0 3px rgba(215, 180, 106, 0.14);
+}
+
+.simple-ui .simple-input::placeholder,
+.simple-ui .simple-provider-input::placeholder,
+.simple-ui .simple-api-key-input::placeholder {
+    color: rgba(154, 166, 174, 0.92);
 }
 
 @keyframes simple-result-in {

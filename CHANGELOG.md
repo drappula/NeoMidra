@@ -10,6 +10,8 @@
 
 ### Fixed
 
+- Simple UI inputs were picking up the Advanced UI's `input[type=…]` colours, which left them flat grey against the glass cards; search and key fields now share one recessed well treatment.
+- The switch knob stays light when a setting is on instead of turning dark against the gold track.
 - The dark disc the glass restyle drew over the Simple UI title is gone.
 - Task outcomes that already have their own toast no longer also fire the generic message toast, so a finished action reports once instead of twice.
 - A hover tooltip no longer stays on screen after the element it belongs to is re-rendered or clicked away.
