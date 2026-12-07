@@ -125,16 +125,9 @@ html {
     pointer-events: none;
 }
 
-/* A vignette over the field so the glow sits behind the content rather
-   than washing it out. */
-.simple-ui > .simple-shell::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    background: radial-gradient(120% 90% at 50% 40%, transparent 42%, rgba(6, 8, 10, 0.40) 100%);
-    pointer-events: none;
-}
+/* The field is already darkest at the edges: the blobs fade out into
+   --simple-bg, so no extra vignette layer is needed (one drawn inside the
+   shell painted a visible dark disc over the title). */
 
 @keyframes simple-field-drift {
     from { transform: translate3d(-1.5%, -1%, 0) scale(1.02); }
@@ -846,43 +839,6 @@ html {
     border-color: var(--simple-accent);
 }
 
-.simple-settings-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.simple-toggle-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    min-height: 58px;
-    padding: 10px 16px;
-    cursor: pointer;
-    background: var(--simple-surface);
-    border: 1px solid var(--simple-border);
-    border-radius: 10px;
-}
-
-.simple-toggle-label {
-    font-size: 14px;
-}
-
-.simple-toggle {
-    flex: 0 0 auto;
-    width: 18px;
-    height: 18px;
-    margin: 0;
-    accent-color: var(--simple-accent);
-    cursor: pointer;
-}
-
-.simple-all-settings {
-    display: flex;
-    width: fit-content;
-    margin: 22px auto 0;
-}
 
 /* ── Add-game / provider flow ────────────────────────────────────── */
 
@@ -1571,13 +1527,54 @@ html {
     stroke-linejoin: round;
 }
 
+/* Games Steam has not finished are drained of colour and dimmed, so a
+   downloaded row is obvious at a glance. */
 .fixes-row-muted {
-    opacity: 0.55;
-    filter: grayscale(1);
+    opacity: 0.78;
+    filter: grayscale(1) brightness(0.62) contrast(0.92);
 }
 
 .fixes-row-muted:hover {
-    opacity: 0.75;
+    opacity: 0.92;
+    filter: grayscale(1) brightness(0.82) contrast(0.95);
+}
+
+.fixes-row-muted .simple-result-name {
+    color: var(--simple-muted);
+    font-weight: 500;
+}
+
+.fixes-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    margin-top: 3px;
+    padding: 2px 9px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    border-radius: 999px;
+}
+
+.fixes-chip::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.fixes-chip.is-ready {
+    color: var(--simple-success);
+    background: var(--simple-success-soft);
+    border: 1px solid rgba(95, 208, 138, 0.35);
+}
+
+.fixes-chip.is-waiting {
+    color: var(--simple-muted);
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.10);
 }
 
 .simple-trash {
@@ -1703,7 +1700,7 @@ html {
 
 /* Full-screen panels frost the whole field, so they carry the heaviest blur. */
 .simple-panel {
-    background-color: rgba(11, 14, 17, 0.48);
+    background-color: rgba(11, 14, 17, 0.78);
     background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 220px);
     backdrop-filter: blur(42px) saturate(180%);
     -webkit-backdrop-filter: blur(42px) saturate(180%);
@@ -1753,6 +1750,232 @@ html {
     box-shadow:
         inset 0 -1px 0 rgba(0, 0, 0, 0.18),
         0 12px 28px rgba(215, 180, 106, 0.24);
+}
+
+/* ── Settings ────────────────────────────────────────────
+   Sections group related rows, each row is a two-line statement with its
+   control on the right, and every card uses the same glass recipe as the
+   rest of the Simple UI. */
+
+.simple-section {
+    margin-top: 26px;
+}
+
+.simple-section:first-of-type {
+    margin-top: 6px;
+}
+
+.simple-section-title {
+    margin: 0 0 10px 2px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--simple-muted);
+}
+
+.simple-settings-list {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: var(--simple-surface);
+    background-image: var(--simple-glass-fill);
+    border: 1px solid var(--simple-glass-edge);
+    border-radius: 14px;
+    backdrop-filter: var(--simple-glass-blur);
+    -webkit-backdrop-filter: var(--simple-glass-blur);
+    box-shadow: var(--simple-glass-sheen), var(--simple-glass-shadow);
+}
+
+.simple-toggle-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 18px;
+    min-height: 64px;
+    padding: 14px 18px;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+    border-radius: 0;
+    transition: background 200ms ease;
+}
+
+.simple-toggle-row:last-child {
+    border-bottom: 0;
+}
+
+.simple-toggle-row:hover {
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.simple-toggle-text {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.simple-toggle-label {
+    font-size: 14px;
+    color: var(--simple-fg);
+}
+
+.simple-toggle-desc {
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--simple-muted);
+}
+
+/* Real switch rather than a checkbox: the accent fill only appears when
+   the setting is on, which reads at a glance. */
+.simple-toggle {
+    flex: 0 0 auto;
+    width: 42px;
+    height: 24px;
+    margin: 0;
+    padding: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+    transition: background 200ms ease, border-color 200ms ease;
+}
+
+.simple-toggle::after {
+    content: '';
+    display: block;
+    width: 18px;
+    height: 18px;
+    margin: 2px;
+    background: #d7dde1;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+    transition: transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1), background 200ms ease;
+}
+
+.simple-toggle:checked {
+    background: var(--simple-accent);
+    border-color: rgba(255, 255, 255, 0.35);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.20), 0 0 0 3px rgba(215, 180, 106, 0.16);
+}
+
+.simple-toggle:checked::after {
+    transform: translateX(18px);
+    background: #1a1509;
+}
+
+.simple-toggle:focus-visible {
+    outline: 2px solid var(--simple-accent);
+    outline-offset: 3px;
+}
+
+/* Provider key cards */
+.simple-api-keys {
+    display: flex;
+    flex-direction: column;
+    margin-top: 0;
+    overflow: hidden;
+    background-color: var(--simple-surface);
+    background-image: var(--simple-glass-fill);
+    border: 1px solid var(--simple-glass-edge);
+    border-radius: 14px;
+    backdrop-filter: var(--simple-glass-blur);
+    -webkit-backdrop-filter: var(--simple-glass-blur);
+    box-shadow: var(--simple-glass-sheen), var(--simple-glass-shadow);
+}
+
+.simple-api-key-row {
+    padding: 16px 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+}
+
+.simple-api-key-row:last-child {
+    border-bottom: 0;
+}
+
+.simple-api-key-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--simple-fg);
+}
+
+.simple-api-key-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 14px;
+    color: var(--simple-fg);
+    font: inherit;
+    font-size: 14px;
+    background-color: var(--simple-surface-solid);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 10px;
+    caret-color: var(--simple-accent);
+    transition: border-color 240ms ease, box-shadow 240ms ease;
+}
+
+.simple-api-key-input:focus {
+    border-color: rgba(215, 180, 106, 0.55);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(215, 180, 106, 0.14);
+}
+
+.simple-api-key-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.simple-key-action {
+    min-height: 36px;
+    padding: 0 14px;
+    font-size: 13px;
+    border-radius: 9px;
+}
+
+/* Footer row that hands the rest of the settings to the Advanced UI. */
+.simple-more-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    max-width: 640px;
+    margin: 26px auto 0;
+    padding: 14px 18px;
+    text-align: left;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    background-color: var(--simple-surface);
+    background-image: var(--simple-glass-fill);
+    border: 1px solid var(--simple-glass-edge);
+    border-radius: 14px;
+    backdrop-filter: var(--simple-glass-blur);
+    -webkit-backdrop-filter: var(--simple-glass-blur);
+    box-shadow: var(--simple-glass-sheen), var(--simple-glass-shadow);
+    transition: border-color 200ms ease, transform 200ms ease;
+}
+
+.simple-more-row:hover {
+    border-color: rgba(255, 255, 255, 0.24);
+    transform: translateY(-1px);
+}
+
+.simple-more-row .simple-chevron {
+    width: 16px;
+    height: 16px;
+    color: var(--simple-muted);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 @keyframes simple-result-in {

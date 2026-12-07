@@ -86,7 +86,12 @@ window.FixesUI = (function() {
 
     function statusLine(game) {
         if (!game.ready) return REASON_LABEL[game.reason] || 'Not ready';
-        return 'Fix available';
+        return game.has_fix === false ? 'No fix yet' : 'Fix available';
+    }
+
+    function statusChip(game) {
+        return '<span class="fixes-chip ' + (game.ready ? 'is-ready' : 'is-waiting') + '">' +
+            escapeHtml(statusLine(game)) + '</span>';
     }
 
     var DISCORD_URL = 'https://discord.gg/steamidra';
@@ -120,7 +125,7 @@ window.FixesUI = (function() {
                 '<span class="simple-result-cover"><img alt=""></span>' +
                 '<span class="simple-result-text">' +
                     '<span class="simple-result-name">' + escapeHtml(game.name) + '</span>' +
-                    '<span class="simple-result-id">' + escapeHtml(statusLine(game)) + '</span>' +
+                    statusChip(game) +
                 '</span>' +
                 '<svg class="simple-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>' +
             '</div>';

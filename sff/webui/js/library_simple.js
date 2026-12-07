@@ -70,6 +70,11 @@ window.LibraryUI = (function() {
         return REASON_LABEL[game.reason] || 'Not ready';
     }
 
+    function statusChip(game) {
+        return '<span class="fixes-chip ' + (game.ready ? 'is-ready' : 'is-waiting') + '">' +
+            escapeHtml(rowLabel(game)) + '</span>';
+    }
+
     function head(title) {
         return '<header class="simple-panel-head">' +
             '<button class="simple-back" id="simple-library-back" type="button">' +
@@ -101,7 +106,7 @@ window.LibraryUI = (function() {
                 '<span class="simple-result-cover"><img alt=""></span>' +
                 '<span class="simple-result-text">' +
                     '<span class="simple-result-name">' + escapeHtml(game.name) + '</span>' +
-                    '<span class="simple-result-id">' + escapeHtml(rowLabel(game)) + '</span>' +
+                    statusChip(game) +
                 '</span>' +
                 '<button type="button" class="simple-trash" data-remove="' + escapeHtml(game.app_id) + '" ' +
                     'aria-label="Remove ' + escapeHtml(game.name) + '" data-tooltip="Remove game">' +

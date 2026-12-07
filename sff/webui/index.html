@@ -131,55 +131,82 @@
                 </button>
                 <h2>Settings</h2>
             </header>
-            <div class="simple-settings-list">
-                <label class="simple-toggle-row">
-                    <span class="simple-toggle-label">Check for updates on startup</span>
-                    <input type="checkbox" class="simple-toggle" data-setting="auto_update_check" data-default-on="true">
-                </label>
-                <label class="simple-toggle-row">
-                    <span class="simple-toggle-label">Close to system tray</span>
-                    <input type="checkbox" class="simple-toggle" data-setting="close_to_tray" data-default-on="true">
-                </label>
-                <label class="simple-toggle-row">
-                    <span class="simple-toggle-label">Hide store cover images</span>
-                    <input type="checkbox" class="simple-toggle" data-setting="hide_store_images">
-                </label>
-                <label class="simple-toggle-row">
-                    <span class="simple-toggle-label">Show adult games in search</span>
-                    <input type="checkbox" class="simple-toggle" data-setting="store_block_nsfw" data-invert="true" data-default-on="true">
-                </label>
-            </div>
-            <div class="simple-api-keys">
-                <div class="simple-api-key-row">
-                    <div class="simple-api-key-head">
-                        <span class="simple-toggle-label">Hubcap API key</span>
-                        <span class="simple-key-actions">
-                            <span class="simple-key-state" id="simple-hubcap-key-state">Not set</span>
-                            <button class="simple-get-key" type="button" data-get-key="hubcap">Get key</button>
+
+            <section class="simple-section">
+                <h3 class="simple-section-title">Behaviour</h3>
+                <div class="simple-settings-list">
+                    <label class="simple-toggle-row">
+                        <span class="simple-toggle-text">
+                            <span class="simple-toggle-label">Check for updates on startup</span>
+                            <span class="simple-toggle-desc">Look for a newer NeoMidra build when the app opens.</span>
                         </span>
+                        <input type="checkbox" class="simple-toggle" data-setting="auto_update_check" data-default-on="true">
+                    </label>
+                    <label class="simple-toggle-row">
+                        <span class="simple-toggle-text">
+                            <span class="simple-toggle-label">Close to system tray</span>
+                            <span class="simple-toggle-desc">Closing the window keeps downloads running in the background.</span>
+                        </span>
+                        <input type="checkbox" class="simple-toggle" data-setting="close_to_tray" data-default-on="true">
+                    </label>
+                    <label class="simple-toggle-row">
+                        <span class="simple-toggle-text">
+                            <span class="simple-toggle-label">Hide store cover images</span>
+                            <span class="simple-toggle-desc">Search results show text only, which loads faster.</span>
+                        </span>
+                        <input type="checkbox" class="simple-toggle" data-setting="hide_store_images">
+                    </label>
+                    <label class="simple-toggle-row">
+                        <span class="simple-toggle-text">
+                            <span class="simple-toggle-label">Show adult games in search</span>
+                            <span class="simple-toggle-desc">Adult-only titles appear in store and search results.</span>
+                        </span>
+                        <input type="checkbox" class="simple-toggle" data-setting="store_block_nsfw" data-invert="true" data-default-on="true">
+                    </label>
+                </div>
+            </section>
+
+            <section class="simple-section">
+                <h3 class="simple-section-title">Provider keys</h3>
+                <div class="simple-api-keys">
+                    <div class="simple-api-key-row">
+                        <div class="simple-api-key-head">
+                            <span class="simple-api-key-name">Hubcap</span>
+                            <span class="simple-key-actions">
+                                <span class="simple-key-state" id="simple-hubcap-key-state">Not set</span>
+                                <button class="simple-get-key" type="button" data-get-key="hubcap">Get key</button>
+                            </span>
+                        </div>
+                        <input class="simple-api-key-input" id="simple-hubcap-key-input" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Hubcap key">
+                        <div class="simple-api-key-actions">
+                            <button class="simple-secondary simple-key-action" id="simple-hubcap-key-add" type="button">Save key</button>
+                            <button class="simple-secondary simple-key-action" id="simple-hubcap-key-remove" type="button">Remove</button>
+                        </div>
                     </div>
-                    <input class="simple-api-key-input" id="simple-hubcap-key-input" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Hubcap key">
-                    <div class="simple-api-key-actions">
-                        <button class="simple-text-button" id="simple-hubcap-key-add" type="button">Save key</button>
-                        <button class="simple-text-button" id="simple-hubcap-key-remove" type="button">Remove key</button>
+                    <div class="simple-api-key-row">
+                        <div class="simple-api-key-head">
+                            <span class="simple-api-key-name">Ryuu</span>
+                            <span class="simple-key-actions">
+                                <span class="simple-key-state" id="simple-ryuu-key-state">Not set</span>
+                                <button class="simple-get-key" type="button" data-get-key="ryuu">Get key</button>
+                            </span>
+                        </div>
+                        <input class="simple-api-key-input" id="simple-ryuu-key-input" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Ryuu key">
+                        <div class="simple-api-key-actions">
+                            <button class="simple-secondary simple-key-action" id="simple-ryuu-key-add" type="button">Save key</button>
+                            <button class="simple-secondary simple-key-action" id="simple-ryuu-key-remove" type="button">Remove</button>
+                        </div>
                     </div>
                 </div>
-                <div class="simple-api-key-row">
-                    <div class="simple-api-key-head">
-                        <span class="simple-toggle-label">Ryuu API key</span>
-                        <span class="simple-key-actions">
-                            <span class="simple-key-state" id="simple-ryuu-key-state">Not set</span>
-                            <button class="simple-get-key" type="button" data-get-key="ryuu">Get key</button>
-                        </span>
-                    </div>
-                    <input class="simple-api-key-input" id="simple-ryuu-key-input" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Ryuu key">
-                    <div class="simple-api-key-actions">
-                        <button class="simple-text-button" id="simple-ryuu-key-add" type="button">Save key</button>
-                        <button class="simple-text-button" id="simple-ryuu-key-remove" type="button">Remove key</button>
-                    </div>
-                </div>
-            </div>
-            <button class="simple-text-button simple-all-settings" id="simple-all-settings" type="button">All settings in Advanced UI <svg class="simple-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+            </section>
+
+            <button class="simple-more-row" id="simple-all-settings" type="button">
+                <span class="simple-toggle-text">
+                    <span class="simple-toggle-label">All settings in Advanced UI</span>
+                    <span class="simple-toggle-desc">Themes, Steam path, download options and the rest.</span>
+                </span>
+                <svg class="simple-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </button>
         </section>
 
         <div class="simple-notice hidden" id="simple-notice" role="status">
