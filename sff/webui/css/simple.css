@@ -22,18 +22,35 @@
    into the default view. */
 :root {
     --simple-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    --simple-bg: #0e1113;
+    --simple-bg: #0b0e10;
     /* Surfaces are glass: translucent fills that blur the ambient field
        behind them. Opaque values would lose the frost entirely. */
-    --simple-surface: rgba(26, 31, 35, 0.52);
+    --simple-surface: rgba(24, 29, 33, 0.30);
     /* Opaque fill for surfaces the glass treatment made hard to read. */
     --simple-surface-solid: #15191c;
     --simple-surface-solid-hover: #1b2024;
-    --simple-surface-hover: rgba(38, 46, 52, 0.66);
-    --simple-border: rgba(150, 168, 180, 0.18);
-    --simple-glass-blur: blur(24px) saturate(150%);
-    --simple-glass-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.07);
-    --simple-glass-shadow: 0 22px 55px rgba(0, 0, 0, 0.42);
+    --simple-surface-hover: rgba(46, 55, 62, 0.58);
+    --simple-border: rgba(150, 168, 180, 0.16);
+
+    /* Glass recipe. The fill is a soft top-left highlight fading into a
+       darker body, the edge is a light hairline, and the sheen is a pair
+       of inner shadows that catch light along the top and seat the bottom. */
+    --simple-glass-blur: blur(28px) saturate(175%);
+    --simple-glass-fill: linear-gradient(
+        155deg,
+        rgba(255, 255, 255, 0.16) 0%,
+        rgba(255, 255, 255, 0.05) 40%,
+        rgba(255, 255, 255, 0.015) 66%,
+        rgba(255, 255, 255, 0.08) 100%
+    );
+    --simple-glass-edge: rgba(255, 255, 255, 0.18);
+    --simple-glass-sheen:
+        inset 0 1px 0 rgba(255, 255, 255, 0.26),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.30),
+        inset 0 0 24px rgba(255, 255, 255, 0.035);
+    --simple-glass-shadow:
+        0 22px 50px rgba(0, 0, 0, 0.44),
+        0 2px 8px rgba(0, 0, 0, 0.28);
     --simple-fg: #edf1f3;
     --simple-muted: #98a4ac;
     --simple-accent: #d7b46a;
@@ -95,14 +112,33 @@ html {
 .simple-ui::before {
     content: '';
     position: absolute;
-    inset: -14%;
+    inset: -18%;
     z-index: 0;
     background:
-        radial-gradient(34% 44% at 20% 16%, rgba(215, 180, 106, 0.22), transparent 70%),
-        radial-gradient(38% 46% at 84% 10%, rgba(86, 141, 176, 0.20), transparent 72%),
-        radial-gradient(48% 52% at 62% 96%, rgba(124, 88, 152, 0.16), transparent 74%);
-    filter: blur(14px);
+        radial-gradient(38% 42% at 22% 22%, rgba(236, 192, 110, 0.55), transparent 62%),
+        radial-gradient(34% 40% at 78% 18%, rgba(88, 168, 224, 0.44), transparent 64%),
+        radial-gradient(30% 36% at 70% 88%, rgba(168, 116, 214, 0.42), transparent 66%),
+        radial-gradient(24% 28% at 93% 86%, rgba(128, 148, 232, 0.42), transparent 70%),
+        radial-gradient(26% 30% at 36% 84%, rgba(72, 196, 168, 0.30), transparent 68%);
+    filter: blur(24px);
+    animation: simple-field-drift 32s ease-in-out infinite alternate;
     pointer-events: none;
+}
+
+/* A vignette over the field so the glow sits behind the content rather
+   than washing it out. */
+.simple-ui > .simple-shell::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(120% 90% at 50% 40%, transparent 42%, rgba(6, 8, 10, 0.40) 100%);
+    pointer-events: none;
+}
+
+@keyframes simple-field-drift {
+    from { transform: translate3d(-1.5%, -1%, 0) scale(1.02); }
+    to { transform: translate3d(1.5%, 1.5%, 0) scale(1.06); }
 }
 
 /* Fine grain keeps large flat areas from banding once they are frosted. */
@@ -1599,9 +1635,10 @@ html {
     transition: width 300ms ease;
 }
 
-/* ── Frosted glass ───────────────────────────────────────
-   Every raised surface blurs the ambient field instead of covering it.
-   Filled surfaces get a hairline sheen so the edge reads as glass. */
+/* ── Glassmorphism ──────────────────────────────────────
+   One recipe for every raised surface: blur the ambient field, lay a
+   translucent highlight gradient over it, light the edge with a hairline
+   and an inner sheen, then seat it with a soft two-step shadow. */
 
 .simple-dropdown,
 .simple-action,
@@ -1613,34 +1650,109 @@ html {
 .simple-steps,
 .provider-choices,
 .simple-faq,
-.fixes-list {
+.fixes-list,
+.simple-cog {
+    background-color: var(--simple-surface);
+    background-image: var(--simple-glass-fill);
+    border: 1px solid var(--simple-glass-edge);
     backdrop-filter: var(--simple-glass-blur);
     -webkit-backdrop-filter: var(--simple-glass-blur);
-    box-shadow: var(--simple-glass-sheen);
-}
-
-.simple-dropdown {
     box-shadow: var(--simple-glass-sheen), var(--simple-glass-shadow);
 }
 
+/* Floating layers sit over content, so they need more frost than inline
+   surfaces to keep the text underneath from bleeding through. */
+.simple-dropdown,
 .simple-notice,
 .simple-toast {
-    box-shadow: var(--simple-glass-sheen), var(--simple-glass-shadow);
+    background-color: rgba(20, 24, 28, 0.50);
+    backdrop-filter: blur(34px) saturate(190%);
+    -webkit-backdrop-filter: blur(34px) saturate(190%);
 }
 
-/* The result rows sit inside an already-blurred surface, so they only tint. */
+.simple-action:hover,
+.simple-secondary:hover,
+.simple-back:hover {
+    border-color: rgba(255, 255, 255, 0.24);
+}
+
+/* Circular glass, lifted off the field. */
+.simple-cog:hover {
+    background-color: rgba(255, 255, 255, 0.10);
+    border-color: var(--simple-accent);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        0 12px 30px rgba(0, 0, 0, 0.45);
+    transform: translateY(-1px);
+}
+
+.simple-cog {
+    background-color: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.22);
+    /* Directional rim: brightest along the top arc, seated underneath. */
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.34),
+        inset 1px 0 0 rgba(255, 255, 255, 0.10),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+        0 12px 28px rgba(0, 0, 0, 0.40);
+    backdrop-filter: blur(34px) saturate(200%);
+    -webkit-backdrop-filter: blur(34px) saturate(200%);
+    transition: color 240ms ease, border-color 240ms ease, opacity 240ms ease,
+                transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 240ms ease;
+}
+
+/* Full-screen panels frost the whole field, so they carry the heaviest blur. */
+.simple-panel {
+    background-color: rgba(11, 14, 17, 0.48);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 220px);
+    backdrop-filter: blur(42px) saturate(180%);
+    -webkit-backdrop-filter: blur(42px) saturate(180%);
+}
+
+/* Rows are already inside a frosted container: tint only, never a second blur. */
 .simple-result:hover {
-    background: rgba(255, 255, 255, 0.05);
+    background: rgba(255, 255, 255, 0.06);
 }
 
 .simple-result-cover {
-    background: rgba(255, 255, 255, 0.04);
-    border-color: var(--simple-border);
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.10);
+}
+
+.simple-step {
+    background-color: transparent;
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0));
+}
+
+.simple-step.active {
+    background-image: linear-gradient(120deg, rgba(215, 180, 106, 0.18), rgba(215, 180, 106, 0.04));
+    box-shadow: inset 0 0 0 1px rgba(215, 180, 106, 0.28);
+}
+
+/* The one opaque surface, by request: the search field keeps a solid fill
+   and borrows only the edge highlight from the glass recipe. */
+.simple-input {
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.06),
+        0 12px 30px rgba(0, 0, 0, 0.30);
+}
+
+.simple-input:focus-visible {
+    border-color: rgba(215, 180, 106, 0.55);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        0 0 0 3px rgba(215, 180, 106, 0.14),
+        0 12px 30px rgba(0, 0, 0, 0.32);
 }
 
 .simple-primary {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 60%), var(--simple-accent);
-    box-shadow: 0 10px 26px rgba(215, 180, 106, 0.22);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 62%);
+    background-color: var(--simple-accent);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow:
+        inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+        0 12px 28px rgba(215, 180, 106, 0.24);
 }
 
 @keyframes simple-result-in {
