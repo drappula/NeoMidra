@@ -1123,9 +1123,58 @@ window.SimpleUI = (function() {
         });
     }
 
+    // Wheel easing done right: one rAF loop that keeps a single target, so
+    // repeated wheel events extend the same animation instead of restarting
+    // it. The scrollers use scroll-behavior: auto, so these writes are
+    // instant and nothing fights the loop.
+    function enableSmoothWheel(element) {
+        if (!element || element._smoothWheel) return;
+        element._smoothWheel = true;
+        var target = null;
+        var rafId = 0;
+        var MAX_STEP = 96;
+
+        function limit() {
+            return Math.max(0, element.scrollHeight - element.clientHeight);
+        }
+
+        function animate() {
+            var current = element.scrollTop;
+            var delta = target - current;
+            if (Math.abs(delta) < 0.6) {
+                element.scrollTop = target;
+                rafId = 0;
+                return;
+            }
+            element.scrollTop = current + delta * 0.22;
+            rafId = requestAnimationFrame(animate);
+        }
+
+        element.addEventListener('wheel', function(ev) {
+            if (ev.ctrlKey) return; // pinch-zoom is not ours
+            var max = limit();
+            if (max <= 0) return;
+            ev.preventDefault();
+            var amount = ev.deltaY;
+            if (ev.deltaMode === 1) amount *= 16;
+            else if (ev.deltaMode === 2) amount *= element.clientHeight;
+            amount = Math.max(-MAX_STEP, Math.min(MAX_STEP, amount));
+            if (!rafId) target = element.scrollTop;
+            target = Math.max(0, Math.min(max, target + amount));
+            if (!rafId) rafId = requestAnimationFrame(animate);
+        }, { passive: false });
+
+        element.addEventListener('scroll', function() {
+            if (!rafId) target = element.scrollTop;
+        });
+    }
+
     function init() {
         var root = document.getElementById('simple-ui');
         if (!root) return;
+
+        enableSmoothWheel(document.getElementById('simple-dropdown'));
+        document.querySelectorAll('.simple-panel').forEach(enableSmoothWheel);
 
         var platform = window.App && App.getPlatform ? App.getPlatform() : 'win32';
         var searchField = document.getElementById('simple-search-field');

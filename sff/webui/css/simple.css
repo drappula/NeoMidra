@@ -1783,37 +1783,42 @@ html {
 }
 
 /* The switch is a button the stylesheet fully owns: no form control, no
-   platform painting, no :checked dependency. The knob is a child element and
-   its side comes from flex alignment, so state is a layout change rather than
-   a pseudo-element paint. */
+   platform painting, no :checked dependency. JS sets .is-on; the knob slides
+   on transform so the change animates instead of jumping sides. */
 .simple-switch {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
+    position: relative;
     flex: 0 0 auto;
     width: 42px;
     height: 24px;
-    padding: 2px;
+    padding: 0;
     cursor: pointer;
     background-color: rgba(255, 255, 255, 0.10);
     border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: 999px;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
-    transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+    transition:
+        background-color 220ms ease,
+        border-color 220ms ease,
+        box-shadow 220ms ease;
 }
 
 .simple-switch-knob {
-    display: block;
+    position: absolute;
+    top: 2px;
+    left: 2px;
     width: 18px;
     height: 18px;
     background: #d3dade;
     border-radius: 50%;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-    transition: background-color 200ms ease;
+    transform: translateX(0);
+    transition:
+        transform 260ms cubic-bezier(0.22, 0.75, 0.2, 1),
+        background-color 220ms ease,
+        box-shadow 220ms ease;
 }
 
 .simple-switch.is-on {
-    justify-content: flex-end;
     background-color: var(--simple-accent);
     border-color: rgba(255, 255, 255, 0.38);
     box-shadow:
@@ -1823,7 +1828,13 @@ html {
 }
 
 .simple-switch.is-on .simple-switch-knob {
+    transform: translateX(18px);
     background: #f4ead9;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.simple-switch:active .simple-switch-knob {
+    width: 22px;
 }
 
 .simple-switch:focus-visible {
