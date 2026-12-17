@@ -248,6 +248,12 @@ html {
     transform: scale(0.98);
 }
 
+.simple-primary.is-danger {
+    background-color: var(--simple-danger);
+    border-color: var(--simple-danger);
+    color: var(--simple-on-danger);
+}
+
 .simple-ui input:focus,
 .simple-ui select:focus {
     border-color: var(--simple-accent);
@@ -1545,7 +1551,27 @@ html {
     border: 1px solid rgba(255, 255, 255, 0.10);
 }
 
-.simple-trash {
+.fixes-chip.is-ready::before {
+    content: none;
+}
+
+.fixes-chip.is-not-downloaded::before {
+    content: none;
+}
+
+.fixes-chip svg {
+    flex: 0 0 auto;
+    width: 10px;
+    height: 10px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+}
+
+.simple-trash,
+.simple-install,
+.simple-play {
     flex: 0 0 auto;
     width: 28px;
     height: 28px;
@@ -1560,7 +1586,9 @@ html {
     transition: color 200ms ease, background 200ms ease;
 }
 
-.simple-trash svg {
+.simple-trash svg,
+.simple-install svg,
+.simple-play svg {
     width: 16px;
     height: 16px;
     fill: none;
@@ -1570,12 +1598,66 @@ html {
     stroke-linejoin: round;
 }
 
+/* Library row: -onlinefix toggle. Text label stays visible; the pressed state
+   is the only thing that changes, so the row does not need a second legend. */
+.simple-onlinefix {
+    flex: 0 0 auto;
+    padding: 6px 10px;
+    color: var(--simple-muted);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    background: none;
+    border: 1px solid var(--simple-border);
+    border-radius: 8px;
+    transition: color 200ms ease, background 200ms ease, border-color 200ms ease;
+}
+
+.simple-onlinefix:hover {
+    color: var(--simple-fg);
+    border-color: var(--simple-muted);
+}
+
+.simple-onlinefix.is-busy {
+    opacity: 0.55;
+    cursor: progress;
+}
+
+.simple-onlinefix.is-on {
+    color: var(--simple-accent);
+    background: var(--simple-accent-soft);
+    border-color: var(--simple-accent);
+}
+
 .simple-trash:hover {
     color: var(--simple-danger);
     background: var(--simple-danger-soft);
 }
 
-.simple-trash:focus-visible {
+.simple-install:hover {
+    color: var(--simple-accent);
+    background: var(--simple-accent-soft);
+}
+
+.simple-play {
+    color: var(--simple-success);
+}
+
+.simple-play svg path {
+    fill: currentColor;
+    stroke: none;
+}
+
+.simple-play:hover {
+    color: var(--simple-success);
+    background: var(--simple-success-soft);
+}
+
+.simple-trash:focus-visible,
+.simple-install:focus-visible,
+.simple-play:focus-visible {
     outline: 2px solid var(--simple-accent);
     outline-offset: 2px;
 }

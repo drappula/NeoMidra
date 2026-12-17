@@ -8,6 +8,7 @@ window.Settings = (function() {
 
     var _initialized = false;
     var _themeFilter = 'all';
+    var SAVED_MASK = '••••••••••';
     var THEMES = [
         { id: 'gold', name: 'Gold', bg: '#14110a', accent: '#e3b341', kind: 'Gold' },
         { id: 'dark', name: 'Dark', bg: '#2d2d2d', accent: '#4a9eff' },
@@ -297,8 +298,7 @@ window.Settings = (function() {
             'setting-hubcap-save': { input: 'setting-hubcap-key', key: 'morrenus_key', label: 'Hubcap API key', useConnect: true },
             'setting-steam-web-api-save': { input: 'setting-steam-web-api-key', key: 'steam_web_api_key', label: 'Steam Web API Key' },
             'setting-manifesthub-save': { input: 'setting-manifesthub-key', key: 'manifesthub_api_key', label: 'ManifestHub API Key' },
-            'setting-ryuu-save': { input: 'setting-ryuu-key', label: 'Ryuu Reseller Key', useRyuuConnect: true },
-            'setting-ryuu-api-save': { input: 'setting-ryuu-api-key', key: 'ryuu_api_key', label: 'Ryuu Premium API Key' },
+            'setting-ryuu-api-save': { input: 'setting-ryuu-api-key', key: 'ryuu_api_key', label: 'Ryuu API Key' },
             'setting-depotbox-save': { input: 'setting-depotbox-key', key: 'depotbox_key', label: 'DepotBox API Key' },
         };
         Object.keys(apiSaveMap).forEach(function(btnId) {
@@ -308,12 +308,10 @@ window.Settings = (function() {
                     var cfg = apiSaveMap[btnId];
                     var input = document.getElementById(cfg.input);
                     var val = input ? input.value.trim() : '';
+                    if (val === SAVED_MASK) { Components.showToast('info', cfg.label + ' already saved'); return; }
                     if (!val) { Components.showToast('warning', 'Please enter a value'); return; }
                     if (cfg.useConnect) {
                         Bridge.call('connect_store', val);
-                    } else if (cfg.useRyuuConnect) {
-                        Bridge.call('save_ryuu_key', val);
-                        setTimeout(function() { Bridge.call('test_ryuu_key'); }, 500);
                     } else {
                         Bridge.call('set_setting', cfg.key, val);
                     }
@@ -322,22 +320,7 @@ window.Settings = (function() {
             }
         });
 
-        // Test Ryuu Key — probes the test/refresh endpoint with appid=440.
-        // Result lands in the existing task_finished signal handler below.
-        var ryuuTestBtn = document.getElementById('setting-ryuu-test');
-        if (ryuuTestBtn) {
-            ryuuTestBtn.addEventListener('click', function() {
-                if (ryuuTestBtn.disabled) return;
-                ryuuTestBtn.disabled = true;
-                if (!ryuuTestBtn.dataset.originalText) {
-                    ryuuTestBtn.dataset.originalText = ryuuTestBtn.textContent;
-                }
-                ryuuTestBtn.textContent = 'Testing...';
-                Bridge.call('test_ryuu_key');
-            });
-        }
-
-        // Test Ryuu Premium Key
+        // Test Ryuu API Key
         var ryuuApiTestBtn = document.getElementById('setting-ryuu-api-test');
         if (ryuuApiTestBtn) {
             ryuuApiTestBtn.addEventListener('click', function() {
@@ -459,28 +442,6 @@ window.Settings = (function() {
                             });
                         }
                     }
-                } else if (data.task === 'test_ryuu_key') {
-                    var rbtn = document.getElementById('setting-ryuu-test');
-                    if (rbtn) {
-                        rbtn.disabled = false;
-                        rbtn.textContent = rbtn.dataset.originalText || 'Test Ryuu Key';
-                    }
-                    if (data.ok) {
-                        Components.showToast('success', 'Ryuu key works (200 OK)');
-                    } else if (data.reason === 'no_api_key') {
-                        Components.showToast('warning', 'No Ryuu API key configured');
-                    } else if (data.reason === 'appid not in db') {
-                        Components.showToast('warning', 'Ryuu key accepted but appid 440 not in db');
-                    } else if (data.error) {
-                        Components.showToast('error', 'Ryuu test failed: ' + data.error);
-                    } else {
-                        var bodySnippet = (data.body || '').slice(0, 200);
-                        Components.showToast(
-                            'error',
-                            'Ryuu rejected: ' + (data.status || '?') +
-                            (bodySnippet ? ' — ' + bodySnippet : '')
-                        );
-                    }
                 } else if (data.task === 'test_ryuu_api_key') {
                     var rbtn2 = document.getElementById('setting-ryuu-api-test');
                     if (rbtn2) {
@@ -488,13 +449,13 @@ window.Settings = (function() {
                         rbtn2.textContent = rbtn2.dataset.originalText || 'Test Premium Key';
                     }
                     if (data.ok) {
-                        Components.showToast('success', 'Ryuu premium key works (200 OK)');
+                        Components.showToast('success', 'Ryuu key works (200 OK)');
                     } else if (data.reason === 'no_api_key') {
-                        Components.showToast('warning', 'No Ryuu premium API key configured');
+                        Components.showToast('warning', 'No Ryuu API key configured');
                     } else if (data.error) {
-                        Components.showToast('error', 'Ryuu premium test failed: ' + data.error);
+                        Components.showToast('error', 'Ryuu test failed: ' + data.error);
                     } else {
-                        Components.showToast('error', 'Ryuu premium rejected: ' + (data.status || '?'));
+                        Components.showToast('error', 'Ryuu rejected: ' + (data.status || '?'));
                     }
                 } else if (data.task === 'app_update') {
                     var upBtn = document.getElementById('about-update');
@@ -655,6 +616,7 @@ window.Settings = (function() {
             'setting-manifest-preserve': 'manifest_preserve',
             'setting-store-show-software': 'store_show_software',
             'setting-block-nsfw': 'store_block_nsfw',
+            'setting-onlinefix-show-presence': 'onlinefix_show_presence',
             'setting-auto-enable-new-game-updates': 'auto_enable_updates_new_games',
         };
         Object.keys(checkboxes).forEach(function(id) {
@@ -858,9 +820,8 @@ window.Settings = (function() {
                 _setInputVal('setting-steam32-id', settings.steam32_id);
                 _setInputVal('setting-dlc-cache-dir', settings.dlc_unlocker_cache);
                 // Password fields — only set placeholder text for encrypted values
-                _setPasswordField('setting-hubcap-key', settings.morrenus_key);
-                _setPasswordField('setting-ryuu-key', settings.ryuu_key);
-                _setPasswordField('setting-ryuu-api-key', settings.ryuu_api_key);
+                _setPasswordField('setting-hubcap-key', settings.morrenus_key, true);
+                _setPasswordField('setting-ryuu-api-key', settings.ryuu_api_key, true);
                 _setPasswordField('setting-depotbox-key', settings.depotbox_key);
                 _setPasswordField('setting-steam-pass', settings.steam_pass);
                 _setPasswordField('setting-steam-web-api-key', settings.steam_web_api_key);
@@ -944,6 +905,14 @@ window.Settings = (function() {
                         : blockNsfw
                 );
                 _setCheckbox('setting-auto-enable-new-game-updates', settings.auto_enable_updates_new_games);
+                // LumaCore online-fix presence: default ON unless stored as False.
+                var onlinefixPresence = settings.onlinefix_show_presence;
+                _setCheckbox(
+                    'setting-onlinefix-show-presence',
+                    (onlinefixPresence === '' || onlinefixPresence === undefined)
+                        ? 'True'
+                        : onlinefixPresence
+                );
                 // Theme
                 if (settings.theme) {
                     var displayedTheme = document.documentElement.getAttribute('data-theme') || 'dark';
@@ -964,13 +933,24 @@ window.Settings = (function() {
         if (el && val && val !== '[ENCRYPTED]') el.value = val;
     }
 
-    function _setPasswordField(id, val) {
+    function _setPasswordField(id, val, showDots) {
         var el = document.getElementById(id);
         if (!el) return;
         var savedBadge = document.getElementById(id + '-saved');
         if (val === '[ENCRYPTED]') {
-            el.placeholder = '(encrypted - saved)';
-            el.value = '';
+            if (showDots) {
+                el.value = SAVED_MASK;
+                el.placeholder = '';
+                if (!el.dataset.maskBound) {
+                    el.dataset.maskBound = '1';
+                    el.addEventListener('focus', function() {
+                        if (el.value === SAVED_MASK) el.value = '';
+                    });
+                }
+            } else {
+                el.placeholder = '(encrypted - saved)';
+                el.value = '';
+            }
             el.parentElement.style.position = el.parentElement.style.position || 'relative';
             if (!savedBadge) {
                 savedBadge = document.createElement('span');
@@ -986,6 +966,7 @@ window.Settings = (function() {
             el.value = val;
             if (savedBadge) savedBadge.remove();
         } else {
+            if (el.value === SAVED_MASK) el.value = '';
             if (savedBadge) savedBadge.remove();
         }
     }

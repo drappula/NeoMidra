@@ -301,6 +301,12 @@ def get_hubcap(dest, app_id, depotcache = None, hubcap_key = None):
         return None
 
 
+def _ryuu_api_key():
+    # The single Ryuu API key. Fall back to the pre-consolidation slot so a
+    # key saved by an older version keeps working until it is re-saved.
+    return (get_setting(Settings.RYUU_API_KEY) or get_setting(Settings.RYUU_KEY) or "").strip()
+
+
 def get_ryuu(dest, app_id, depotcache=None, request_update=None, branch=None, file_type=None):
     if not app_id or not str(app_id).strip().isdigit():
         print(Fore.RED + f"Invalid App ID: '{app_id}'" + Style.RESET_ALL)
@@ -312,108 +318,50 @@ def get_ryuu(dest, app_id, depotcache=None, request_update=None, branch=None, fi
     max_attempts = 3
     attempt = 0
     while attempt < max_attempts:
-        reseller_key = get_setting(Settings.RYUU_KEY) or ""
-        premium_key = get_setting(Settings.RYUU_API_KEY) or ""
-        is_premium = False
-
-        if reseller_key and premium_key:
-            choice = prompt_select(
-                "Which Ryuu key type do you want to use?",
-                [("Reseller (auth_code)", "reseller"),
-                 ("Premium (X-Auth-Key)", "premium")],
-                cancellable=False,
-            )
-            is_premium = (choice == "premium")
-        elif premium_key:
-            is_premium = True
-        elif reseller_key:
-            is_premium = False
-        else:
-            choice = prompt_select(
-                "What type of Ryuu key do you have?",
-                [("Reseller key", "reseller"),
-                 ("Premium API key", "premium")],
-                cancellable=True,
-            )
-            if choice is None:
-                return None
-            is_premium = (choice == "premium")
-
-        ryuu_key = premium_key if is_premium else reseller_key
+        ryuu_key = _ryuu_api_key()
         if not ryuu_key:
-            prompt_msg = (
-                "Paste your Ryuu premium API key:"
-                if is_premium else
-                "Paste your Ryuu reseller key:"
-            )
             ryuu_key = prompt_secret(
-                prompt_msg,
+                "Paste your Ryuu API key:",
                 lambda x: bool(x.strip()),
                 "API key cannot be empty.",
                 long_instruction="Contact Ryuu staff to get an API key.",
             ).strip()
             if not ryuu_key:
                 return None
-            if is_premium:
-                set_setting(Settings.RYUU_API_KEY, ryuu_key)
-            else:
-                set_setting(Settings.RYUU_KEY, ryuu_key)
+            set_setting(Settings.RYUU_API_KEY, ryuu_key)
+            try:
+                set_setting(Settings.RYUU_KEY, "")
+            except Exception as exc:
+                logger.debug("ryuu: clearing legacy key slot failed: %s", exc)
 
         # A 404 means the game simply is not in Ryuu's catalog for this
-        # key type/branch — the other endpoint shares that catalog, so
-        # don't retry it. Report NOT_FOUND so the dispatcher offers the
+        # branch. Report NOT_FOUND so the dispatcher offers the
         # free-source fallback instead of looping on new-key prompts.
-        if is_premium:
-            lua_bytes = _ryuu_download_new(app_id, ryuu_key, branch, file_type, depotcache)
-            if lua_bytes is None:
-                lua_bytes = _ryuu_download_old(app_id, ryuu_key, dest, depotcache, file_type)
-        else:
-            lua_bytes = _ryuu_download_old(app_id, ryuu_key, dest, depotcache, file_type)
-            if lua_bytes is None:
-                lua_bytes = _ryuu_download_new(app_id, ryuu_key, branch, file_type, depotcache)
+        lua_bytes = _ryuu_download(app_id, ryuu_key, branch, file_type, depotcache)
         if lua_bytes == NOT_FOUND:
             print(Fore.YELLOW + f"Ryuu: App {app_id} is not available from this source (branch: {branch})." + Style.RESET_ALL)
-            logger.debug("ryuu %s: 404, not available (premium=%s, branch=%s)", app_id, is_premium, branch)
+            logger.debug("ryuu %s: 404, not available (branch=%s)", app_id, branch)
             return NOT_FOUND
         if lua_bytes is not None:
             return _ryuu_save_lua(lua_bytes, dest, app_id, depotcache)
 
         attempt += 1
-        print(Fore.RED + f"ryuu: both endpoints failed (Attempt {attempt}/{max_attempts})" + Style.RESET_ALL)
+        print(Fore.RED + f"ryuu: download failed (Attempt {attempt}/{max_attempts})" + Style.RESET_ALL)
         if attempt >= max_attempts:
             print(Fore.RED + "Ryuu: Max attempts reached. Check your API key in Settings." + Style.RESET_ALL)
             return None
         if prompt_confirm("Do you want to enter a new API key?"):
-            set_setting(Settings.RYUU_KEY, "")
             set_setting(Settings.RYUU_API_KEY, "")
+            set_setting(Settings.RYUU_KEY, "")
             continue
         return None
     return None
 
 
-def _ryuu_download_old(app_id, ryuu_key, dest, depotcache, file_type):
-    """Old endpoint: auth_code URL param. Works for normal users.
-    A 404 means the catalog lacks this app or the key type doesn't cover
-    it (not a wrong key), so it returns the NOT_FOUND sentinel."""
-    url = "https://generator.ryuu.lol/secure_download"
-    params = {"appid": str(app_id), "auth_code": ryuu_key}
-    if file_type == "lua":
-        url = "https://generator.ryuu.lol/resellerlua"
-    try:
-        from sff.network.manifest_transport import bounded_get
-        resp = bounded_get(url, params=params, max_bytes=128 * 1024 * 1024, redirects=False)
-    except Exception:
-        return None
-    if resp.status_code == 404:
-        return NOT_FOUND
-    if resp.status_code != 200:
-        return None
-    return _ryuu_extract_lua(resp, depotcache, file_type)
-
-
-def _ryuu_download_new(app_id, ryuu_key, branch="public", file_type="zip", depotcache=None):
-    """New endpoint: X-Auth-Key header. Works for premium users.
-    Returns NOT_FOUND on 404 (see _ryuu_download_old)."""
+def _ryuu_download(app_id, ryuu_key, branch="public", file_type="zip", depotcache=None):
+    """Download from Ryuu with the single API key (X-Auth-Key header).
+    Returns NOT_FOUND on 404 (see get_ryuu). Generation on the server can
+    take minutes for large games, hence the long deadline."""
     headers = {"X-Auth-Key": ryuu_key}
     params: dict = {}
     # "public" 404s every app that has no public branch (Terraria); the
@@ -428,12 +376,15 @@ def _ryuu_download_new(app_id, ryuu_key, branch="public", file_type="zip", depot
         resp = bounded_get(
             "https://generator.ryuu.lol/api/download/" + str(app_id),
             params=params, headers=headers, max_bytes=128 * 1024 * 1024,
+            timeout=600,
         )
-    except Exception:
+    except Exception as exc:
+        logger.debug("ryuu %s: download request failed: %s", app_id, exc)
         return None
     if resp.status_code == 404:
         return NOT_FOUND
     if resp.status_code != 200:
+        logger.debug("ryuu %s: download returned %s", app_id, resp.status_code)
         return None
     return _ryuu_extract_lua(resp, depotcache, file_type)
 
@@ -930,21 +881,19 @@ if __name__ == "__main__":
     assert not _cached_lua_usable(_tmp / "missing.lua", _dc)[0]
 
     # ryuu 404s report the catalog miss, other failures stay None
-    import httpx as _httpx
+    import sff.network.manifest_transport as _mt
 
     class _R:
         def __init__(self, code): self.status_code = code; self.content = b""
 
-    _orig_get = _httpx.get
+    _orig_bg = _mt.bounded_get
     try:
-        _httpx.get = lambda *a, **k: _R(404)
-        assert _ryuu_download_new("1", "k", "public", "zip") == NOT_FOUND
-        assert _ryuu_download_old("1", "k", _tmp, None, "zip") == NOT_FOUND
-        _httpx.get = lambda *a, **k: _R(500)
-        assert _ryuu_download_new("1", "k", "public", "zip") is None
-        assert _ryuu_download_old("1", "k", _tmp, None, "zip") is None
+        _mt.bounded_get = lambda *a, **k: _R(404)
+        assert _ryuu_download("1", "k", "public", "zip") == NOT_FOUND
+        _mt.bounded_get = lambda *a, **k: _R(500)
+        assert _ryuu_download("1", "k", "public", "zip") is None
     finally:
-        _httpx.get = _orig_get
+        _mt.bounded_get = _orig_bg
     assert not POPUP_SHOWN  # falsy, like a failed download
 
     # repair detection: keyed lua with missing pins is repairable,

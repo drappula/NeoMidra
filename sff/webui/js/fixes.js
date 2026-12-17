@@ -86,11 +86,17 @@ window.FixesUI = (function() {
 
     function statusLine(game) {
         if (!game.ready) return REASON_LABEL[game.reason] || 'Not ready';
-        return game.has_fix === false ? 'No fix yet' : 'Fix available';
+        return game.has_fix === false ? 'No fix yet' : 'Available';
     }
 
     function statusChip(game) {
-        return '<span class="fixes-chip ' + (game.ready ? 'is-ready' : 'is-waiting') + '">' +
+        var cls = game.ready ? 'is-ready'
+            : 'is-waiting' + (game.reason === 'not_downloaded' ? ' is-not-downloaded' : '');
+        var icon = game.ready
+            ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5L9.5 17.5L19.5 7.5"/></svg>'
+            : (game.reason === 'not_downloaded'
+                ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>' : '');
+        return '<span class="fixes-chip ' + cls + '">' + icon +
             escapeHtml(statusLine(game)) + '</span>';
     }
 
@@ -196,7 +202,8 @@ window.FixesUI = (function() {
     }
 
     function stageStep() {
-        if (_stage === 'manifests' || _stage === 'download_required') {
+        if (_stage === 'manifests') return 2;
+        if (_stage === 'download_required' || _stage === 'waiting_download') {
             return _manual && _manual.reason === 'manifests' ? 2 : 1;
         }
         if (_stage === 'downloading' || _stage === 'manual_download' || _stage === 'waiting_file') return 3;
@@ -214,7 +221,8 @@ window.FixesUI = (function() {
             list.push(button('fixes-pick-file', 'I have the file', false));
             list.push(button('fixes-cancel', 'Cancel', false));
         } else if (_stage === 'done') {
-            list.push(button('fixes-close', 'Done', true));
+            list.push(button('fixes-start-game', 'Start game', true));
+            list.push(button('fixes-back', 'Back', false));
         } else if (_stage === 'error' || _stage === 'cancelled') {
             list.push(button('fixes-close', 'Back to games', true));
         } else {
@@ -253,6 +261,22 @@ window.FixesUI = (function() {
     }
 
     var _message = '';
+    var _dlBytes = 0;
+    var _dlTotal = 0;
+    var _dlSpeed = 0;
+    var _dlLastBytes = 0;
+    var _dlLastAt = 0;
+
+    function _fmtMB(bytes) {
+        return (Math.max(0, bytes || 0) / 1048576).toFixed(1);
+    }
+
+    function _downloadingText() {
+        var text = _message || 'Downloading the fix';
+        if (_dlTotal > 0) text += ' — ' + _fmtMB(_dlBytes) + ' MB / ' + _fmtMB(_dlTotal) + ' MB';
+        if (_dlSpeed > 0) text += ' - ' + _fmtMB(_dlSpeed) + ' MB/s';
+        return text;
+    }
 
     function _messageForStage() {
         if (_stage === 'download_required') return 'Waiting for the game download';
@@ -260,7 +284,7 @@ window.FixesUI = (function() {
         if (_stage === 'manifests') return _message || 'Preparing manifests';
         if (_stage === 'manual_download') return 'Waiting for the fix file';
         if (_stage === 'waiting_file') return _message || 'Waiting for the fix file';
-        if (_stage === 'downloading') return _message || 'Downloading the fix';
+        if (_stage === 'downloading') return _downloadingText();
         if (_stage === 'extracting') return _message || 'Extracting the fix';
         if (_stage === 'done') return _message || 'Fix applied';
         if (_stage === 'error') return _message || 'Something went wrong';
@@ -297,6 +321,17 @@ window.FixesUI = (function() {
             _progress = 0;
             refresh();
         });
+        var startGameBtn = document.getElementById('fixes-start-game');
+        if (startGameBtn) startGameBtn.addEventListener('click', function() {
+            if (_active) Bridge.call('open_url', 'steam://rungameid/' + _active.app_id);
+        });
+        var backToFixes = document.getElementById('fixes-back');
+        if (backToFixes) backToFixes.addEventListener('click', function() {
+            _active = null;
+            _stage = '';
+            _progress = 0;
+            refresh();
+        });
     }
 
     function startGame(game) {
@@ -305,6 +340,11 @@ window.FixesUI = (function() {
         _progress = 0;
         _manual = null;
         _message = '';
+        _dlBytes = 0;
+        _dlTotal = 0;
+        _dlSpeed = 0;
+        _dlLastBytes = 0;
+        _dlLastAt = 0;
         renderFlow();
         Bridge.call('fixes_start', game.app_id);
     }
@@ -322,20 +362,53 @@ window.FixesUI = (function() {
         } else if (stage === 'download_required' && data.reason === 'manifests') {
             _manual = { reason: 'manifests' };
         }
-        // The waiting stages repeat every poll; only repaint when the stage
-        // itself changes so the progress text keeps its place.
-        if (stage === 'waiting_download' || stage === 'waiting_file') {
-            _stage = stage;
-            var label = document.querySelector('#simple-fixes-shell .fixes-status .simple-provider-label');
-            if (label) label.textContent = _messageForStage();
-            var bar = document.querySelector('#simple-fixes-shell .fixes-progress span');
-            if (bar && typeof data.pct === 'number') bar.style.width = Math.max(0, Math.min(100, data.pct)) + '%';
-            return;
+        if (typeof data.bytes_done === 'number') {
+            if (stage === 'downloading' && _stage !== 'downloading') {
+                _dlBytes = 0;
+                _dlTotal = 0;
+                _dlSpeed = 0;
+                _dlLastBytes = 0;
+                _dlLastAt = 0;
+            }
+            var now = Date.now();
+            if (_dlLastAt && data.bytes_done >= _dlLastBytes && now > _dlLastAt) {
+                var instant = (data.bytes_done - _dlLastBytes) / ((now - _dlLastAt) / 1000);
+                _dlSpeed = _dlSpeed ? (_dlSpeed * 0.7 + instant * 0.3) : instant;
+            } else if (data.bytes_done < _dlLastBytes) {
+                _dlSpeed = 0;
+            }
+            _dlLastAt = now;
+            _dlLastBytes = data.bytes_done;
+            _dlBytes = data.bytes_done;
         }
+        if (typeof data.bytes_total === 'number') _dlTotal = data.bytes_total;
+        // The repeatable stages (polls and per-chunk download progress)
+        // must not rebuild the page: a full renderFlow per chunk flickers
+        // like a reload and resets scroll/button state. Update the label
+        // and bar in place while the stage is unchanged; repaint only on
+        // a stage change (steps/buttons differ) or when the bar first
+        // appears above zero.
+        var prevStage = _stage;
         _stage = stage;
+        if (stage === prevStage &&
+            (stage === 'waiting_download' || stage === 'waiting_file' ||
+             stage === 'downloading' || stage === 'manifests')) {
+            var label = document.querySelector('#simple-fixes-shell .fixes-status .simple-provider-label');
+            var bar = document.querySelector('#simple-fixes-shell .fixes-progress span');
+            var wantBar = typeof data.pct === 'number' && data.pct > 0 &&
+                (stage === 'waiting_download' || stage === 'downloading');
+            if (label && (!wantBar || bar)) {
+                label.textContent = _messageForStage();
+                if (bar && typeof data.pct === 'number') {
+                    bar.style.width = Math.max(0, Math.min(100, data.pct)) + '%';
+                }
+                return;
+            }
+        }
         if (stage === 'start' || stage === 'manifests' || stage === 'downloading' ||
             stage === 'extracting' || stage === 'done' || stage === 'error' ||
-            stage === 'cancelled' || stage === 'download_required' || stage === 'manual_download') {
+            stage === 'cancelled' || stage === 'download_required' || stage === 'manual_download' ||
+            stage === 'waiting_download' || stage === 'waiting_file') {
             renderFlow();
         }
         if (stage === 'done' || stage === 'error' || stage === 'cancelled') {
@@ -345,18 +418,22 @@ window.FixesUI = (function() {
 
     function refresh() {
         renderList();
-        Bridge.callSync('fixes_list_games', function(raw) {
-            var rows;
-            try { rows = JSON.parse(raw || '[]'); } catch (e) { rows = []; }
-            _games = Array.isArray(rows) ? rows : [];
-            if (_active) renderFlow(); else renderList();
-        });
+        Bridge.call('fixes_list_games');
+    }
+
+    function onListTask(raw) {
+        var data;
+        try { data = JSON.parse(raw); } catch (e) { return; }
+        if (!data || data.task !== 'fixes_list') return;
+        _games = Array.isArray(data.games) ? data.games : [];
+        if (_active) renderFlow(); else renderList();
     }
 
     function open() {
         if (!_bound) {
             _bound = true;
             Bridge.on('fixes_progress', onProgress);
+            Bridge.on('task_finished', onListTask);
         }
         _active = null;
         _stage = '';

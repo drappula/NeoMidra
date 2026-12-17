@@ -31,9 +31,6 @@ if os.path.exists(third_party_dir):
         'DDMod',
         'SteamAutoCrack',
         'coldloader',
-        'fzf',
-        'gbe_fork',
-        'gbe_fork_tools',
         'hv',
         'steamless',
     ):
@@ -95,14 +92,47 @@ from PyInstaller.utils.hooks import collect_data_files
 datas.extend(collect_data_files("rich", include_py_files=False))
 
 
-_QT_LOCALES = frozenset({
-    "ar", "cs", "de", "en", "es", "fr", "id", "it", "ja", "ko",
-    "pl", "pt", "ru", "th", "tr", "uk", "vi", "zh_CN", "zh_TW",
+# English only: Qt/Chromium builtin chrome falls back to source English,
+# and the app's own UI strings come from sff/locales, not these files.
+_QT_LOCALES = frozenset({"en"})
+_CHROMIUM_LOCALES = frozenset({"en-US"})
+
+# Qt6 DLLs outside the import closure of the modules the app imports
+# (PE import + delay-import analysis of the bundled pyds). Qt6Qml/Qt6Quick
+# stay: Qt6WebEngineCore imports them. opengl32sw stays as the software-GL
+# fallback for GPU-less machines. The qsvg/qpdf/nmea plugins that would
+# import Qt6Svg/Qt6Pdf/Qt6SerialPort are dropped below.
+_UNUSED_QT_BIN = frozenset({
+    "qt6pdf.dll", "qt6pdfquick.dll", "qt6svg.dll", "qt6serialport.dll",
+    "qt6multimedia.dll", "qt6multimediaquick.dll", "qt6sensors.dll",
+    "qt6sensorsquick.dll", "qt6remoteobjects.dll", "qt6remoteobjectsqml.dll",
+    "qt6spatialaudio.dll", "qt6statemachine.dll", "qt6statemachineqml.dll",
+    "qt6test.dll", "qt6texttospeech.dll", "qt6websockets.dll",
+    "qt6shadertools.dll", "qt6positioningquick.dll",
+    "qt6quick3d.dll", "qt6quick3dassetimport.dll", "qt6quick3dassetutils.dll",
+    "qt6quick3deffects.dll",
+    "qt6quick3dhelpers.dll", "qt6quick3dhelpersimpl.dll",
+    "qt6quick3dparticles.dll", "qt6quick3dphysics.dll",
+    "qt6quick3dphysicshelpers.dll", "qt6quick3druntimerender.dll",
+    "qt6quick3dspatialaudio.dll", "qt6quick3dutils.dll", "qt6quick3dxr.dll",
+    "qt6quickcontrols2.dll", "qt6quickcontrols2basic.dll",
+    "qt6quickcontrols2basicstyleimpl.dll", "qt6quickcontrols2fusion.dll",
+    "qt6quickcontrols2fusionstyleimpl.dll", "qt6quickcontrols2imagine.dll",
+    "qt6quickcontrols2impl.dll", "qt6quickcontrols2material.dll",
+    "qt6quickcontrols2materialstyleimpl.dll", "qt6quickcontrols2universal.dll",
+    "qt6quickcontrols2universalstyleimpl.dll", "qt6quickdialogs2.dll",
+    "qt6quickdialogs2quickimpl.dll", "qt6quickdialogs2utils.dll",
+    "qt6quickeffects.dll", "qt6quicklayouts.dll", "qt6quickparticles.dll",
+    "qt6quickshapes.dll", "qt6quicktemplates2.dll", "qt6quicktest.dll",
+    "qt6quicktimeline.dll", "qt6quicktimelineblendtrees.dll",
+    "qt6quickvectorimage.dll", "qt6quickvectorimagegenerator.dll",
+    "qt6webenginequick.dll", "qt6webenginequickdelegatesqml.dll",
+    "qt6webchannelquick.dll",
 })
-_CHROMIUM_LOCALES = frozenset({
-    "ar", "cs", "de", "en-US", "en-GB", "es", "es-419", "fr", "id",
-    "it", "ja", "ko", "pl", "pt-BR", "pt-PT", "ru", "th", "tr", "uk",
-    "vi", "zh-CN", "zh-TW",
+
+_UNUSED_QT_PYDS = frozenset({
+    "pyqt6/qtquick.pyd", "pyqt6/qtqml.pyd", "pyqt6/qtquickwidgets.pyd",
+    "pyqt6/qtopengl.pyd", "pyqt6/qtpositioning.pyd",
 })
 
 
@@ -147,6 +177,21 @@ def _drop_unused_bundle_files(toc):
             if locale not in _QT_LOCALES:
                 continue
         if name.startswith(("PyQt6/Qt6/qml/QtQuick/", "PyQt6/Qt6/qml/QtQuick3D/")):
+            continue
+        if name.startswith("PyQt6/Qt6/bin/") and name.rsplit("/", 1)[-1].lower() in _UNUSED_QT_BIN:
+            continue
+        if name.lower() in _UNUSED_QT_PYDS:
+            continue
+        if name in (
+            "PyQt6/Qt6/plugins/iconengines/qsvgicon.dll",
+            "PyQt6/Qt6/plugins/imageformats/qsvg.dll",
+            "PyQt6/Qt6/plugins/imageformats/qpdf.dll",
+            "PyQt6/Qt6/plugins/position/qtposition_nmea.dll",
+        ):
+            continue
+        # Goldberg emulator files are downloaded on demand (fix pipeline
+        # cache, and staged next to the SteamAutoCrack CLI on first use).
+        if name.startswith("third_party/SteamAutoCrack/cli/Goldberg/"):
             continue
         if sys.platform == "win32" and (
             name.startswith("selenium/webdriver/common/macos/")
@@ -258,6 +303,7 @@ a = Analysis(
     hooksconfig={},
     runtime_hooks=[],
     excludes=[
+        'Cryptodome',
         'tkinter',
         'matplotlib',
         'numpy',

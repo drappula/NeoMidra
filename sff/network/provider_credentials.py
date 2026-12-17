@@ -30,10 +30,25 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 _sync_lock = threading.RLock()
 CAPABILITIES = {
-    "luatools": {"manifest_bytes": True, "credential": False},
-    "hubcap": {"manifest_bytes": True, "credential": True},
-    "ryuu": {"manifest_bytes": True, "credential": True, "bundle": True},
-    "depotbox": {"manifest_bytes": False, "credential": True,
+    # "free" is the only credential-free choice in the UI. LumaCore walks it in
+    # order — LuaTools, ManifestDeX, steam.run, wudrm — and stops at the first
+    # manifest whose depot/GID identity verifies. The individual routes stay
+    # accepted here so a config written for one of them still validates, and
+    # "luatools" stays valid for configurations written before Free Sources.
+    "free": {"manifest_bytes": True, "credential": False, "label": "Free Sources",
+             "includes": ["luatools", "manifestdex", "steamrun", "wudrm"],
+             "reason": "LuaTools first, then the ManifestDeX, steam.run and wudrm request-code mirrors."},
+    "luatools": {"manifest_bytes": True, "credential": False, "label": "LuaTools",
+                 "hidden": True},
+    "manifestdex": {"manifest_bytes": True, "credential": False, "label": "ManifestDeX",
+                    "hidden": True},
+    "steamrun": {"manifest_bytes": True, "credential": False, "label": "steam.run",
+                 "hidden": True},
+    "wudrm": {"manifest_bytes": True, "credential": False, "label": "wudrm",
+              "hidden": True},
+    "hubcap": {"manifest_bytes": True, "credential": True, "label": "Hubcap"},
+    "ryuu": {"manifest_bytes": True, "credential": True, "bundle": True, "label": "Ryuu"},
+    "depotbox": {"manifest_bytes": False, "credential": True, "label": "DepotBox",
                  "reason": "DepotBox provides Lua and build metadata. No manifest-download endpoint is verified."},
 }
 
@@ -109,18 +124,22 @@ def _read_config(path):
 
 
 def _merge_manifest_config(text, document, changes):
-    settings = dict(document.get("manifest_update", {}))
+    return _merge_table_section(text, document, "manifest_update", changes)
+
+
+def _merge_table_section(text, document, table, changes):
+    settings = dict(document.get(table, {}))
     settings.update(changes)
-    section = "[manifest_update]\n" + "\n".join(
+    section = f"[{table}]\n" + "\n".join(
         f"{json.dumps(key)} = {_toml_value(value)}" for key, value in settings.items()
     ) + "\n"
-    heading = re.search(r"(?m)^\s*\[manifest_update\]\s*(?:#[^\n]*)?\n", text)
+    heading = re.search(rf"(?m)^\s*\[{re.escape(table)}\]\s*(?:#[^\n]*)?\n", text)
     if heading:
         following = re.search(r"(?m)^\s*\[", text[heading.end():])
         end = heading.end() + following.start() if following else len(text)
         result = text[:heading.start()] + section + "\n" + text[end:]
-    elif "manifest_update" in document:
-        raise ValueError("Use a [manifest_update] table for managed configuration")
+    elif table in document:
+        raise ValueError(f"Use a [{table}] table for managed configuration")
     else:
         result = text.rstrip() + "\n\n" + section
     tomllib.loads(result)
@@ -133,7 +152,6 @@ def _keys():
     mapping = {
         "hubcap_api_key": Settings.HUBCAP_KEY,
         "ryuu_premium_key": Settings.RYUU_API_KEY,
-        "ryuu_reseller_key": Settings.RYUU_KEY,
         "depotbox_api_key": Settings.DEPOTBOX_KEY,
     }
     values = {}
@@ -142,6 +160,13 @@ def _keys():
         if not isinstance(value, str) or len(value) > 4096 or any(ord(c) < 32 or ord(c) >= 127 for c in value):
             raise ValueError(f"Invalid credential format for {name}")
         values[name] = value
+    if not values["ryuu_premium_key"]:
+        # Pre-consolidation keys live in the legacy slot; export them as the
+        # single premium key this schema now carries.
+        legacy = get_setting(Settings.RYUU_KEY) or ""
+        if not isinstance(legacy, str) or len(legacy) > 4096 or any(ord(c) < 32 or ord(c) >= 127 for c in legacy):
+            raise ValueError("Invalid credential format for ryuu_premium_key")
+        values["ryuu_premium_key"] = legacy
     return values
 
 
@@ -150,7 +175,7 @@ def export_credentials(root: Path, values=None):
         return False
     import win32crypt
     values = _keys() if values is None else values
-    if set(values) - {"hubcap_api_key", "ryuu_premium_key", "ryuu_reseller_key", "depotbox_api_key"}:
+    if set(values) - {"hubcap_api_key", "ryuu_premium_key", "depotbox_api_key"}:
         raise ValueError("Unknown provider credential field")
     for value in values.values():
         if not isinstance(value, str) or len(value) > 4096 or any(ord(c) < 32 or ord(c) >= 127 for c in value):
@@ -196,7 +221,6 @@ def sync_runtime_configuration(steam_path=None):
             changes = {"credentials_file": "lumacore/provider_credentials.dat"}
             enabled = get_setting(Settings.MANIFEST_UPDATE_ENABLED)
             sources = get_setting(Settings.MANIFEST_UPDATE_SOURCES)
-            key_type = get_setting(Settings.MANIFEST_RYUU_CREDENTIAL_TYPE)
             if enabled is not None:
                 changes["enabled"] = enabled is True
             elif "manifest_update" not in document:
@@ -210,12 +234,9 @@ def sync_runtime_configuration(steam_path=None):
             if sources is not None:
                 selected = [s.strip().lower() for s in sources.split(",") if s.strip()]
                 if len(selected) != len(set(selected)) or any(s not in CAPABILITIES for s in selected):
-                    raise ValueError("Manifest sources must be unique names from luatools, hubcap, ryuu, depotbox")
+                    raise ValueError(f"Manifest sources must be unique names from {', '.join(CAPABILITIES)}")
                 changes["sources"] = selected
-            if key_type is not None:
-                if key_type not in ("premium", "reseller"):
-                    raise ValueError("Ryuu credential type must be premium or reseller")
-                changes["ryuu_credential_type"] = key_type
+            changes["ryuu_credential_type"] = "premium"
             output = _merge_manifest_config(text, document, changes)
             export_credentials(root)
             if output.decode("utf-8") != text:
@@ -228,11 +249,71 @@ def sync_runtime_configuration(steam_path=None):
 
 def setting_changed(key):
     from sff.core.structs import Settings
+    if key == Settings.ONLINEFIX_SHOW_PRESENCE:
+        sync_onlinefix_settings()
+        return
     relevant = {Settings.HUBCAP_KEY, Settings.RYUU_KEY, Settings.RYUU_API_KEY, Settings.DEPOTBOX_KEY,
-                Settings.STEAM_PATH, Settings.MANIFEST_UPDATE_ENABLED, Settings.MANIFEST_UPDATE_SOURCES,
-                Settings.MANIFEST_RYUU_CREDENTIAL_TYPE}
+                Settings.STEAM_PATH, Settings.MANIFEST_UPDATE_ENABLED, Settings.MANIFEST_UPDATE_SOURCES}
     if key in relevant:
         sync_runtime_configuration()
+
+
+def sync_onlinefix_settings(steam_path=None):
+    """Write the online-fix presence preference into LumaCore's lumacore.toml.
+
+    Only the show_presence key is touched; comments and the per-app lists stay
+    exactly as the user wrote them. LumaCore reads the file at boot, so a running
+    Steam keeps the old value until the next start.
+    """
+    if sys.platform != "win32":
+        return False
+    from sff.core.storage.settings import get_setting
+    from sff.core.structs import Settings
+    raw = steam_path or get_setting(Settings.STEAM_PATH)
+    if not raw:
+        return False
+    root = Path(raw)
+    if not (root / "steamclient64.dll").is_file():
+        logger.debug("Online-fix configuration skipped for invalid Steam installation")
+        return False
+    value = get_setting(Settings.ONLINEFIX_SHOW_PRESENCE)
+    if value is None:
+        return False
+    with _sync_lock:
+        try:
+            text, _ = _read_config(root / "lumacore.toml")
+            output = _set_table_key(text, "onlinefix", "show_presence", value is True).encode("utf-8")
+            tomllib.loads(output.decode("utf-8"))
+            if output.decode("utf-8") != text:
+                atomic_write(root / "lumacore.toml", output)
+            logger.debug("Synchronized LumaCore online-fix presence=%s", value is True)
+            return True
+        except Exception:
+            logger.warning("LumaCore online-fix configuration could not be synchronized", exc_info=False)
+            return False
+
+
+def _set_table_key(text, table, key, value):
+    """Set one key inside one table, leaving every other line untouched.
+
+    Rewriting a whole table drops the user's comments on other keys in it, which
+    is acceptable for provider settings but not for a file people hand-edit.
+    """
+    literal = _toml_value(value)
+    line_re = re.compile(rf'(?m)^[ \t]*"?{re.escape(key)}"?[ \t]*=[^\n]*$')
+    heading = re.search(rf"(?m)^[ \t]*\[{re.escape(table)}\][ \t]*(?:#[^\n]*)?$", text)
+    if heading is None:
+        return text.rstrip() + f"\n\n[{table}]\n{key} = {literal}\n"
+
+    following = re.search(r"(?m)^[ \t]*\[", text[heading.end():])
+    section_end = heading.end() + following.start() if following else len(text)
+    section = text[heading.end():section_end]
+    existing = line_re.search(section)
+    if existing:
+        start = heading.end() + existing.start()
+        end = heading.end() + existing.end()
+        return text[:start] + f"{key} = {literal}" + text[end:]
+    return text[:heading.end()] + f"\n{key} = {literal}" + text[heading.end():]
 
 
 def runtime_status(root):
@@ -255,18 +336,26 @@ def runtime_settings(root):
     _, document = _read_config(Path(root) / "lumacore.toml")
     config = document.get("manifest_update", {})
     status["config"] = {"enabled": config.get("enabled", False),
-                        "sources": config.get("sources", ["luatools", "hubcap", "ryuu"]),
-                        "ryuu_credential_type": config.get("ryuu_credential_type", "premium")}
+                        "sources": config.get("sources", ["free", "hubcap", "ryuu"])}
     status["credentials"] = {
         "hubcap": bool(get_setting(Settings.HUBCAP_KEY)),
-        "ryuu_premium": bool(get_setting(Settings.RYUU_API_KEY)),
-        "ryuu_reseller": bool(get_setting(Settings.RYUU_KEY)),
+        "ryuu_premium": bool(get_setting(Settings.RYUU_API_KEY) or get_setting(Settings.RYUU_KEY)),
         "depotbox": bool(get_setting(Settings.DEPOTBOX_KEY)),
     }
     return status
 
 
-def save_runtime_settings(root, enabled, sources, key_type):
+def source_label(name):
+    """Display name for a manifest source, so the UI never shows a bare key."""
+    return CAPABILITIES.get(name, {}).get("label", name)
+
+
+def free_source_names():
+    """Sources merged behind the credential-free "free" source."""
+    return list(CAPABILITIES["free"]["includes"])
+
+
+def save_runtime_settings(root, enabled, sources):
     from sff.core.storage.settings import set_setting
     from sff.core.structs import Settings
     if not isinstance(enabled, bool) or not isinstance(sources, list) or len(sources) > 4:
@@ -275,16 +364,15 @@ def save_runtime_settings(root, enabled, sources, key_type):
         raise ValueError("Choose each manifest source at most once")
     if "depotbox" in sources:
         raise ValueError(CAPABILITIES["depotbox"]["reason"])
+    if "free" in sources and any(s in free_source_names() for s in sources):
+        raise ValueError("Free Sources already includes LuaTools, wudrm, ManifestDeX and steam.run")
     if enabled and not sources:
         raise ValueError("Choose at least one manifest source")
-    if key_type not in ("premium", "reseller"):
-        raise ValueError("Choose premium or reseller for Ryuu")
     # Disable first when requested; enable only after credential publication.
     if not enabled:
         set_setting(Settings.MANIFEST_UPDATE_ENABLED, False)
     export_credentials(Path(root))
     set_setting(Settings.MANIFEST_UPDATE_SOURCES, ",".join(sources))
-    set_setting(Settings.MANIFEST_RYUU_CREDENTIAL_TYPE, key_type)
     set_setting(Settings.MANIFEST_UPDATE_ENABLED, enabled)
     if not sync_runtime_configuration(root):
         raise RuntimeError("Provider configuration could not be written. Check Steam path and folder access.")

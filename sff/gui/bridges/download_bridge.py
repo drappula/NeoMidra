@@ -1923,7 +1923,7 @@ def _bridge_fetch_depot_filetree(bridge, app_id, depot_id, lua_path=''):
         # seeded manifests land in depotcache.
         if not key:
             _hk = (_gs(_St.HUBCAP_KEY) or "").strip()
-            _rk = (_gs(_St.RYUU_KEY) or "").strip()
+            _rk = (_gs(_St.RYUU_API_KEY) or _gs(_St.RYUU_KEY) or "").strip()
             if _hk or _rk:
                 _step("fetching %s bundle..." % ("/".join(x for x, has in (("hubcap", _hk), ("ryuu", _rk)) if has)))
                 try:

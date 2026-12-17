@@ -121,7 +121,13 @@ async def _bounded_get(url, headers, params, max_bytes, timeout, redirects):
     outgoing = dict(headers or {})
     outgoing["Accept-Encoding"] = "identity"
     async with asyncio.timeout(timeout):
-        async with httpx.AsyncClient(follow_redirects=False, timeout=min(timeout, 12)) as client:
+        # The read timeout gets the caller's whole deadline: generation
+        # endpoints (Ryuu, Hubcap) may sit silent for minutes building the
+        # archive before the first byte, while connect/pool stay capped.
+        async with httpx.AsyncClient(
+            follow_redirects=False,
+            timeout=httpx.Timeout(connect=12.0, read=float(timeout), write=12.0, pool=12.0),
+        ) as client:
             for hop in range(4):
                 async with client.stream("GET", url, headers=outgoing, params=params) as response:
                     if response.status_code in (301, 302, 303, 307, 308) and redirects:

@@ -8,10 +8,14 @@ LumaCore acquires the exact depot/GID selected by Steam. Steam downloads game
 chunks and commits installed state. Per-game update choices remain in Auto Update
 Games. Enabling acquisition does not remove a pinned version.
 
-LuaTools serves raw manifests. Hubcap generates an exact manifest. Ryuu downloads
-an app/branch ZIP and extracts only the requested manifest. DepotBox remains a
-Lua/build-metadata source; its standalone manifest-download capability has not
-been established.
+LuaTools, ManifestDeX, steam.run and wudrm are not separate choices. **Free
+Sources** is one source that walks them in a fixed order — LuaTools first, then
+ManifestDeX, steam.run and wudrm — and stops at the first manifest whose depot/GID
+identity verifies. The mirrors only return a request code, which LumaCore redeems
+on Valve's CDN. The status line names the route that answered (`free/<route>`).
+Hubcap generates an exact manifest from an API key. Ryuu downloads an app/branch
+ZIP and extracts only the requested manifest. DepotBox remains a Lua/build-metadata
+source; its standalone manifest-download capability has not been established.
 
 SteaMidra exports DPAPI CurrentUser-protected keys to
 `<Steam>/lumacore/provider_credentials.dat` before enabling sources. LumaCore

@@ -163,6 +163,13 @@
                         </span>
                         <button type="button" class="simple-switch" role="switch" aria-checked="false" data-setting="store_block_nsfw" data-default-on="true" data-invert="true" aria-label="Toggle setting"><span class="simple-switch-knob"></span></button>
                     </div>
+                    <div class="simple-toggle-row">
+                        <span class="simple-toggle-text">
+                            <span class="simple-toggle-label">Show real game name with online fix</span>
+                            <span class="simple-toggle-desc">While an online-fix game runs, friends see its real name instead of “Spacewar”.</span>
+                        </span>
+                        <button type="button" class="simple-switch" role="switch" aria-checked="false" data-setting="onlinefix_show_presence" data-default-on="true" aria-label="Toggle setting"><span class="simple-switch-knob"></span></button>
+                    </div>
                 </div>
             </section>
 
@@ -1436,19 +1443,11 @@ start YourGame-Shipping.exe</pre>
                     </div>
                 </div>
                 <div class="input-group">
-                    <label>Ryuu Reseller Key:</label>
-                    <div class="input-with-btn">
-                        <input type="password" id="setting-ryuu-key" placeholder="Enter reseller key" data-tooltip="Ryuu reseller key for Lua and manifest downloads via auth_code">
-                        <button id="setting-ryuu-save" class="btn btn-primary">Save</button>
-                        <button id="setting-ryuu-test" class="btn" data-tooltip="Verify the saved Ryuu reseller key with appid=440">Test Key</button>
-                    </div>
-                </div>
-                <div class="input-group">
                     <label>Ryuu API Key:</label>
                     <div class="input-with-btn">
-                        <input type="password" id="setting-ryuu-api-key" placeholder="Enter premium API key" data-tooltip="Ryuu premium API key for branch requests, direct downloads, and game requests via X-Auth-Key. Log in at generator.ryuu.lol/api first; the key appears as &quot;auth_key&quot; only after signing in.">
+                        <input type="password" id="setting-ryuu-api-key" placeholder="Enter API key" data-tooltip="Ryuu API key for branch requests, direct downloads, and game requests via X-Auth-Key. Log in at generator.ryuu.lol/api first; the key appears as &quot;auth_key&quot; only after signing in.">
                         <button id="setting-ryuu-api-save" class="btn btn-primary">Save</button>
-                        <button id="setting-ryuu-api-test" class="btn" data-tooltip="Verify the saved Ryuu premium API key with appid=440">Test Key</button>
+                        <button id="setting-ryuu-api-test" class="btn" data-tooltip="Verify the saved Ryuu API key with appid=440">Test Key</button>
                     </div>
                 </div>
                 <div class="input-group">
@@ -1661,6 +1660,10 @@ start YourGame-Shipping.exe</pre>
                     <label class="checkbox-option" data-tooltip="When ON, games tagged as NSFW in the games.json metadata are hidden from the Store page. Toggle the NSFW button in the Store tab to override.">
                         <input type="checkbox" id="setting-block-nsfw" checked>
                         <span data-i18n="Block NSFW content in Store">Block NSFW content in Store</span>
+                    </label>
+                    <label class="checkbox-option" data-tooltip="While an online-fix game runs masked as Spacewar, friends see the real game name instead. Off keeps it anonymous as 'Spacewar'.">
+                        <input type="checkbox" id="setting-onlinefix-show-presence" checked>
+                        <span data-i18n="Show real game name while an online-fix game runs">Show real game name while an online-fix game runs</span>
                     </label>
                     <label class="checkbox-option" data-tooltip="Newly added NeoMidra games will allow Steam update prompts automatically. Risky for Denuvo/protected or cracked builds because updates may break the crack.">
                         <input type="checkbox" id="setting-auto-enable-new-game-updates">
@@ -2537,15 +2540,12 @@ fi</pre>Save the file, then reopen Konsole.</li>
                     <label class="dl-source-option"><input id="lc-manifest-enabled" type="checkbox"> Enable runtime acquisition</label>
                     <fieldset id="lc-manifest-order">
                         <legend>Sources, tried in order</legend>
-                        <label>First <select id="lc-manifest-source-1"><option value="luatools">LuaTools</option><option value="hubcap">Hubcap</option><option value="ryuu">Ryuu</option><option value="">None</option></select></label>
-                        <label>Second <select id="lc-manifest-source-2"><option value="">None</option><option value="luatools">LuaTools</option><option value="hubcap">Hubcap</option><option value="ryuu">Ryuu</option></select></label>
-                        <label>Third <select id="lc-manifest-source-3"><option value="">None</option><option value="luatools">LuaTools</option><option value="hubcap">Hubcap</option><option value="ryuu">Ryuu</option></select></label>
+                        <label>First <select id="lc-manifest-source-1"><option value="">None</option><option value="free">Free Sources</option><option value="hubcap">Hubcap</option><option value="ryuu">Ryuu</option></select></label>
+                        <label>Second <select id="lc-manifest-source-2"><option value="">None</option><option value="free">Free Sources</option><option value="hubcap">Hubcap</option><option value="ryuu">Ryuu</option></select></label>
+                        <label>Third <select id="lc-manifest-source-3"><option value="">None</option><option value="free">Free Sources</option><option value="hubcap">Hubcap</option><option value="ryuu">Ryuu</option></select></label>
                     </fieldset>
-                    <label class="lc-manifest-key-type" for="lc-manifest-ryuu-type">Ryuu key type
-                        <select id="lc-manifest-ryuu-type"><option value="premium">Premium</option><option value="reseller">Reseller</option></select>
-                    </label>
                     <p id="lc-manifest-keys">Checking saved keys...</p>
-                    <p>Manage keys in Settings. DepotBox supports setup metadata only; its manifest-download endpoint is unverified.</p>
+                    <p>Free Sources tries LuaTools, then ManifestDeX, steam.run and wudrm, and keeps the first verified manifest. Only Hubcap and Ryuu need a key; manage those in Settings. DepotBox supports setup metadata only; its manifest-download endpoint is unverified.</p>
                     <div class="lc-manifest-actions">
                         <button id="lc-manifest-save" type="button" class="btn btn-primary">Save manifest settings</button>
                         <button id="lc-manifest-refresh" type="button" class="btn">Refresh status</button>

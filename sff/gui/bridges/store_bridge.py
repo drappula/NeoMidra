@@ -1283,6 +1283,53 @@ def _spawn_platform_prefetch(ids):
         logger.debug("simple search platform prefetch skipped: %s", exc)
 
 
+def _appid_search_result(query):
+    """Typed app ID -> one result, resolved from the games cache or Steam.
+
+    Name search cannot find delisted apps by number (271590 is gone from
+    the catalog cache), so resolve the ID itself: local cache first, then
+    Steam's appdetails, which still answers for delisted apps.
+    """
+    if not query.isdigit() or len(query) > 10:
+        return []
+    app_id = str(int(query))
+    name = ""
+    try:
+        from sff.game_list_fallback import ensure_loaded_cached, get_app_name
+
+        ensure_loaded_cached()
+        name = get_app_name(app_id) or ""
+    except Exception as exc:
+        logger.debug("simple search: app id cache lookup failed for %s: %s", app_id, exc)
+    if not name:
+        try:
+            import httpx
+
+            response = httpx.get(
+                "https://store.steampowered.com/api/appdetails",
+                params={"appids": app_id, "l": "en"},
+                timeout=8,
+                follow_redirects=True,
+            )
+            entry = (response.json() or {}).get(app_id) or {}
+            if entry.get("success"):
+                name = str((entry.get("data") or {}).get("name") or "").strip()
+        except Exception as exc:
+            logger.debug("simple search: Steam appdetails failed for %s: %s", app_id, exc)
+    if not name:
+        logger.debug("simple search: app id %s not found in Steam database", app_id)
+        return []
+    logger.debug("simple search: app id %s resolved to %s", app_id, name)
+    item = {"app_id": app_id, "name": name, "cover_url": ""}
+    try:
+        from sff.network.steam_search import _attach_covers
+
+        _attach_covers([item])
+    except Exception as exc:
+        logger.debug("simple search: cover fetch skipped for %s: %s", app_id, exc)
+    return [item]
+
+
 def _bridge_simple_search(bridge, query):
     """Live Steam Store suggestions for the Simple UI search field."""
     query = str(query or "").strip()
@@ -1298,7 +1345,10 @@ def _bridge_simple_search(bridge, query):
 
     def _do():
         from sff.network.steam_search import search_suggestions
-        results = search_suggestions(query, limit=10)
+
+        results = _appid_search_result(query)
+        if not results:
+            results = search_suggestions(query, limit=10)
         try:
             from sff.game_list_fallback import get_game_drm
             for item in results:

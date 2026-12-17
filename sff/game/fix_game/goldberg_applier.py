@@ -671,12 +671,16 @@ SteamClient={'steamclient64.dll' if is_64 else 'steamclient.dll'}
     def _find_tool(self, filename):
         """search cache dir and third_party for a file"""
         tp = Path(__file__).parent.parent.parent.parent / "third_party"
+        # Last entries: steam_api pair staged under SteamAutoCrack's
+        # Goldberg/regular/ on first SAC use (no longer shipped bundled).
         candidates = [
             self.cache_dir / filename,
             self.cache_dir / "coldloader" / filename,
             tp / filename,
             tp / "gbe_fork" / filename,
             tp / "coldloader" / filename,
+            tp / "SteamAutoCrack" / "cli" / "Goldberg" / "regular" / "x64" / filename,
+            tp / "SteamAutoCrack" / "cli" / "Goldberg" / "regular" / "x86" / filename,
         ]
         for p in candidates:
             if p.exists():

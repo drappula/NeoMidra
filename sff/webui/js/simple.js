@@ -230,6 +230,8 @@ window.SimpleUI = (function() {
         }
     }
 
+    var SAVED_KEY_MASK = '••••••••••';
+
     var PROVIDER_LABELS = {
         freelua: 'Free Providers', hubcap: 'Hubcap', ryuu: 'Ryuu', depotbox: 'DepotBox'
     };
@@ -444,8 +446,9 @@ window.SimpleUI = (function() {
             '</div>';
     }
 
-    function button(id, label, primary) {
+    function button(id, label, primary, danger) {
         return '<button type="button" class="' + (primary ? 'simple-primary' : 'simple-secondary') +
+            (danger ? ' is-danger' : '') +
             '" id="' + id + '">' + escapeHtml(label) + '</button>';
     }
 
@@ -493,7 +496,7 @@ window.SimpleUI = (function() {
                 hubcapCheckSent: false
             };
             var hub = hasKey(settings, 'morrenus_key') && !keyDead(settings, 'hubcap_key_dead');
-            var ryu = (hasKey(settings, 'ryuu_key') || hasKey(settings, 'ryuu_api_key')) && !keyDead(settings, 'ryuu_key_dead');
+            var ryu = hasKey(settings, 'ryuu_api_key') && !keyDead(settings, 'ryuu_key_dead');
             var depot = hasKey(settings, 'depotbox_key') && !keyDead(settings, 'depotbox_key_dead');
             if (hub) _provider.index = 1;
             else if (ryu) _provider.index = 2;
@@ -644,8 +647,7 @@ window.SimpleUI = (function() {
             if (spec.source === 'hubcap') {
                 choice.getKey = !hasKey(_provider.settings, 'morrenus_key');
             } else if (spec.source === 'ryuu') {
-                choice.getKey = !hasKey(_provider.settings, 'ryuu_key') &&
-                    !hasKey(_provider.settings, 'ryuu_api_key');
+                choice.getKey = !hasKey(_provider.settings, 'ryuu_api_key');
             }
             return choice;
         });
@@ -763,7 +765,7 @@ window.SimpleUI = (function() {
                 _provider.settings.hubcap_key_dead = 'False';
             } else {
                 Bridge.call('save_ryuu_key', value);
-                _provider.settings.ryuu_key = '[ENCRYPTED]';
+                _provider.settings.ryuu_api_key = '[ENCRYPTED]';
                 _provider.settings.ryuu_key_dead = 'False';
             }
             runNextProvider();
@@ -773,10 +775,11 @@ window.SimpleUI = (function() {
     }
 
     function showRemovePage(game, installed) {
-        var options = [
+        var optionDefs = [
             { mode: 'full', title: 'Remove all files', desc: 'Permanently deletes the game files and its library entry. Cannot be undone.' },
             { mode: 'applist', title: 'Unregister from Steam', desc: 'Removes the game from your Steam library. The files stay on disk.' }
-        ].map(function(option) {
+        ];
+        var options = optionDefs.map(function(option) {
             var icon = option.mode === 'full'
                 ? '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>'
                 : '<path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/>';
@@ -791,12 +794,35 @@ window.SimpleUI = (function() {
         );
         document.querySelectorAll('#simple-provider-shell .provider-choice').forEach(function(choice) {
             choice.addEventListener('click', function() {
-                Bridge.call('delete_game', String(game.app_id), String(installed.path || ''), choice.dataset.mode);
-                delete _installedGames[String(game.app_id)];
-                closeProviderFlow();
+                var option = optionDefs.filter(function(candidate) {
+                    return candidate.mode === choice.dataset.mode;
+                })[0];
+                if (option) showRemoveConfirm(game, installed, option);
             });
         });
         document.getElementById('simple-provider-cancel').addEventListener('click', closeProviderFlow);
+    }
+
+    function showRemoveConfirm(game, installed, option) {
+        renderProvider(
+            providerHead('Remove game') +
+            '<p class="simple-provider-message">Are you sure you want to remove <strong>' +
+            escapeHtml(game.name || ('App ' + game.app_id)) + '</strong>?</p>' +
+            '<p class="simple-provider-message"><strong>' + escapeHtml(option.title) + '.</strong> ' +
+            escapeHtml(option.desc) + '</p>' +
+            providerActions([
+                button('simple-remove-confirm-yes', 'Yes, remove it', true, true),
+                button('simple-provider-cancel', 'Cancel', false)
+            ])
+        );
+        document.getElementById('simple-remove-confirm-yes').addEventListener('click', function() {
+            Bridge.call('delete_game', String(game.app_id), String(installed.path || ''), option.mode);
+            delete _installedGames[String(game.app_id)];
+            closeProviderFlow();
+        });
+        document.getElementById('simple-provider-cancel').addEventListener('click', function() {
+            showRemovePage(game, installed);
+        });
     }
 
     function showReadyToDownload() {
@@ -859,7 +885,7 @@ window.SimpleUI = (function() {
         if (source === 'hubcap' && !hasKey(settings, 'morrenus_key')) {
             setScreen(function() { showKeyPrompt('hubcap'); }); return;
         }
-        if (source === 'ryuu' && !hasKey(settings, 'ryuu_key') && !hasKey(settings, 'ryuu_api_key')) {
+        if (source === 'ryuu' && !hasKey(settings, 'ryuu_api_key')) {
             setScreen(function() { showKeyPrompt('ryuu'); }); return;
         }
         if (switching) {
@@ -879,7 +905,11 @@ window.SimpleUI = (function() {
         var source = _provider.chain[_provider.index];
         if (result.success) {
             refreshInstalledGames([_provider.appId]);
-            setScreen(showReadyToDownload); return;
+            setScreen(showReadyToDownload);
+            // Terminal screen: Back should leave the flow (home), not
+            // return to the searching screen setScreen just stacked.
+            _screenStack = [];
+            return;
         }
         _provider.attempted[source] = true;
         if (result.source_empty) {
@@ -917,7 +947,7 @@ window.SimpleUI = (function() {
             if (next || _provider.attempted[provider]) return;
             var keyed = provider === 'hubcap'
                 ? hasKey(settings, 'morrenus_key')
-                : hasKey(settings, 'ryuu_key') || hasKey(settings, 'ryuu_api_key');
+                : hasKey(settings, 'ryuu_api_key');
             if (keyed) next = provider;
         });
         if (next) {
@@ -1061,11 +1091,23 @@ window.SimpleUI = (function() {
                 var saved = hasKey(settings, 'morrenus_key');
                 hub.textContent = saved ? 'Saved' : 'Not set';
                 hub.classList.toggle('set', saved);
+                var hubInput = document.getElementById('simple-hubcap-key-input');
+                if (hubInput && saved && (!hubInput.value || hubInput.value === SAVED_KEY_MASK)) {
+                    hubInput.value = SAVED_KEY_MASK;
+                } else if (hubInput && !saved && hubInput.value === SAVED_KEY_MASK) {
+                    hubInput.value = '';
+                }
             }
             if (ryu) {
-                var savedRyu = hasKey(settings, 'ryuu_key') || hasKey(settings, 'ryuu_api_key');
+                var savedRyu = hasKey(settings, 'ryuu_api_key');
                 ryu.textContent = savedRyu ? 'Saved' : 'Not set';
                 ryu.classList.toggle('set', savedRyu);
+                var ryuInput = document.getElementById('simple-ryuu-key-input');
+                if (ryuInput && savedRyu && (!ryuInput.value || ryuInput.value === SAVED_KEY_MASK)) {
+                    ryuInput.value = SAVED_KEY_MASK;
+                } else if (ryuInput && !savedRyu && ryuInput.value === SAVED_KEY_MASK) {
+                    ryuInput.value = '';
+                }
             }
         });
     }
@@ -1237,6 +1279,29 @@ window.SimpleUI = (function() {
             btn.addEventListener('click', closePanel);
         });
 
+        // Esc acts as the visible Back button: close the search dropdown,
+        // step back in the provider flow, or close the open panel.
+        document.addEventListener('keydown', function(ev) {
+            if (ev.key !== 'Escape' || _mode !== 'simple') return;
+            var dropdown = document.getElementById('simple-dropdown');
+            if (dropdown && !dropdown.classList.contains('hidden')) {
+                setDropdown(false);
+                return;
+            }
+            var provider = providerPanel();
+            if (provider && !provider.classList.contains('hidden')) {
+                var providerBack = document.getElementById('simple-provider-back');
+                if (providerBack) providerBack.click();
+                else goBackScreen();
+                return;
+            }
+            if (_panel) {
+                var back = _panel.querySelector('.simple-back');
+                if (back) back.click();
+                else closePanel();
+            }
+        });
+
         var input = document.getElementById('simple-search-input');
         if (input) input.addEventListener('input', function() {
             if (_searchTimer) clearTimeout(_searchTimer);
@@ -1275,8 +1340,12 @@ window.SimpleUI = (function() {
             var input = document.getElementById('simple-' + spec[0] + '-key-input');
             var add = document.getElementById('simple-' + spec[0] + '-key-add');
             var remove = document.getElementById('simple-' + spec[0] + '-key-remove');
+            if (input) input.addEventListener('focus', function() {
+                if (input.value === SAVED_KEY_MASK) input.value = '';
+            });
             if (add) add.addEventListener('click', function() {
                 var value = input ? input.value.trim() : '';
+                if (value === SAVED_KEY_MASK) return;
                 if (!value) { if (input) input.focus(); return; }
                 Bridge.call(spec[1], value);
                 input.value = '';

@@ -244,6 +244,36 @@ def online_fix_enabled(steam_path: Path, app_id: str) -> bool:
     return _ONLINE_FIX_FLAG in opts.split()
 
 
+def online_fix_map(steam_path: Path) -> set:
+    """App ids that currently carry *-onlinefix*, in one localconfig read.
+
+    The library row needs a state per game; calling online_fix_enabled() per row
+    would re-parse the whole VDF once per game.
+    """
+    cfg = _find_localconfig(steam_path)
+    if cfg is None:
+        return set()
+    try:
+        with cfg.open(encoding="utf-8", errors="replace") as fh:
+            data = vdf.load(fh)
+    except Exception as exc:
+        logger.error("Failed to read launch options map: %s", exc)
+        return set()
+
+    apps, _ = _navigate_apps(data, create=False)
+    if apps is None:
+        return set()
+
+    enabled = set()
+    for app_id, block in apps.items():
+        if not isinstance(block, dict):
+            continue
+        _, opts = _get_ci(block, "LaunchOptions")
+        if isinstance(opts, str) and _ONLINE_FIX_FLAG in opts.split():
+            enabled.add(str(app_id))
+    return enabled
+
+
 def toggle_online_fix(steam_path: Path, app_id: str) -> Tuple[bool, str]:
     """Add or remove *_ONLINE_FIX_FLAG* for *app_id*.
 

@@ -160,10 +160,43 @@ def _percent(done: int, total: int) -> int:
 # ── Fixes index ───────────────────────────────────────────────────
 
 
-def _fixes_index(bridge, force: bool = False) -> dict:
-    cached = getattr(bridge, "_fixes_index_cache", None)
-    if cached and not force and (time.time() - cached[0]) < _INDEX_TTL_S:
-        return cached[1]
+def _fixes_index_disk_path():
+    from sff.core.utils import sff_data_dir
+
+    return sff_data_dir() / "fixes_index.json"
+
+
+def _load_disk_index():
+    try:
+        path = _fixes_index_disk_path()
+        if not path.is_file():
+            return None
+        parsed = json.loads(path.read_text(encoding="utf-8"))
+        data = parsed.get("entries")
+        if not isinstance(data, dict):
+            return None
+        clean = {str(k): v for k, v in data.items() if isinstance(v, dict)}
+        return float(parsed.get("fetched_at") or 0), clean
+    except Exception as exc:
+        logger.debug("fixes: disk index cache unreadable: %s", exc)
+        return None
+
+
+def _save_disk_index(data) -> None:
+    try:
+        path = _fixes_index_disk_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".json.tmp")
+        tmp.write_text(
+            json.dumps({"fetched_at": time.time(), "entries": data}),
+            encoding="utf-8",
+        )
+        tmp.replace(path)
+    except Exception as exc:
+        logger.debug("fixes: could not save disk index cache: %s", exc)
+
+
+def _fetch_fixes_index():
     try:
         with httpx.Client(follow_redirects=True, headers={"User-Agent": _UA}, timeout=20.0) as client:
             response = client.get(FIXES_INDEX_URL)
@@ -171,13 +204,54 @@ def _fixes_index(bridge, force: bool = False) -> dict:
             parsed = response.json()
     except Exception as exc:
         logger.debug("fixes: index fetch failed (%s)", type(exc).__name__)
+        return None
+    if isinstance(parsed, dict):
+        return {
+            str(key): value
+            for key, value in parsed.items()
+            if isinstance(value, dict)
+        }
+    return {}
+
+
+def _refresh_fixes_index_async(bridge) -> None:
+    if getattr(bridge, "_fixes_index_refreshing", False):
+        return
+    bridge._fixes_index_refreshing = True
+
+    def _bg():
+        try:
+            data = _fetch_fixes_index()
+            if data is not None:
+                bridge._fixes_index_cache = (time.time(), data)
+                _save_disk_index(data)
+                logger.debug("fixes: index refreshed with %d entries", len(data))
+        finally:
+            bridge._fixes_index_refreshing = False
+
+    threading.Thread(target=_bg, name="fixes-index-refresh", daemon=True).start()
+
+
+def _fixes_index(bridge, force: bool = False) -> dict:
+    # Stale-while-revalidate: the fetch can take 20s+ on a slow DNS day, so
+    # serve the disk copy instantly and refresh it in the background.
+    now = time.time()
+    cached = getattr(bridge, "_fixes_index_cache", None)
+    if cached and not force and (now - cached[0]) < _INDEX_TTL_S:
+        return cached[1]
+    if not force:
+        disk = _load_disk_index()
+        if disk:
+            ts, data = disk
+            bridge._fixes_index_cache = (now, data)
+            if (now - ts) > _INDEX_TTL_S:
+                _refresh_fixes_index_async(bridge)
+            return data
+    data = _fetch_fixes_index()
+    if data is None:
         return cached[1] if cached else {}
-    data = {
-        str(key): value
-        for key, value in (parsed or {}).items()
-        if isinstance(value, dict)
-    } if isinstance(parsed, dict) else {}
     bridge._fixes_index_cache = (time.time(), data)
+    _save_disk_index(data)
     logger.debug("fixes: index refreshed with %d entries", len(data))
     return data
 
@@ -196,33 +270,50 @@ def _fix_entry_urls(entry: dict, key: str) -> list[str]:
 
 def _bridge_library_list_games(bridge):
     """Every game NeoMidra manages, with the state its ACF reports."""
+    # Opening the Simple UI library is its refresh. Drop the cached scan
+    # (primed at startup, valid for an hour) so a game added since launch
+    # shows up now instead of when the cache expires.
+    bridge._installed_games_cache = None
+    logger.debug("library: rescanning installed games for library list")
     try:
         games = json.loads(bridge.get_installed_games() or "[]")
     except Exception as exc:
         logger.warning("library: installed game scan failed: %s", exc)
         games = []
+    # One localconfig read for the whole list; the per-row button needs a state.
+    try:
+        from sff.game.launch_options import online_fix_map
+        online_fix = online_fix_map(bridge._steam_path)
+    except Exception as exc:
+        logger.debug("library: online fix state unavailable: %s", exc)
+        online_fix = set()
     rows = []
     for game in games:
         app_id = str(game.get("app_id") or "").strip()
         if not app_id.isdigit():
             continue
-        _, _, app_state = _read_acf(bridge._steam_path, app_id)
+        _, acf_path, app_state = _read_acf(bridge._steam_path, app_id)
         ready, reason, done, total = _readiness(app_state)
         rows.append({
             "app_id": app_id,
             "name": game.get("name") or f"App {app_id}",
             "installed": bool(game.get("installed")),
+            "online_fix": app_id in online_fix,
             "ready": ready,
             "reason": reason,
             "bytes_done": done,
             "bytes_total": total,
             "path": game.get("path") or "",
+            "added_at": int(_added_ts(bridge, app_id, acf_path)),
         })
-    rows.sort(key=lambda row: (0 if row["ready"] else 1, str(row["name"]).lower()))
+    # Finished games stay on top; within each group the most recently added
+    # comes first. Name order only breaks ties (same add time, or no stamp).
+    rows.sort(key=lambda row: (
+        0 if row["ready"] else 1, -row["added_at"], str(row["name"]).lower()))
     return json.dumps(rows)
 
 
-def _bridge_fixes_list_games(bridge):
+def _fixes_list_games_data(bridge):
     """Managed games that have a fix, with the state their ACF reports."""
     try:
         games = json.loads(bridge.get_installed_games() or "[]")
@@ -249,7 +340,21 @@ def _bridge_fixes_list_games(bridge):
             "has_fix": True,
         })
     rows.sort(key=lambda row: (0 if row["ready"] else 1, str(row["name"]).lower()))
-    return json.dumps(rows)
+    return rows
+
+
+def _bridge_fixes_list_games(bridge):
+    """Async list for the Fixes screen: the index fetch and install scan
+    must not run on the GUI thread, or opening Fixes freezes the window."""
+    def _do():
+        return _fixes_list_games_data(bridge)
+
+    def _on_done(rows):
+        bridge.task_finished.emit(json.dumps({
+            "task": "fixes_list", "success": True, "games": rows or [],
+        }))
+
+    bridge._run_async(_do, on_done=_on_done)
 
 
 # ── HTTP ──────────────────────────────────────────────────────────
@@ -314,7 +419,8 @@ def _collect_manifests(bridge, urls: list[str], cancel: threading.Event, emit) -
         label = "Downloading manifests"
         data = _get_bytes(
             bridge, url, cancel,
-            lambda done, total: emit(label, "manifests", pct=_percent(done, total)),
+            lambda done, total: emit(label, "manifests", pct=_percent(done, total),
+                                     bytes_done=done, bytes_total=total),
         )
         if not data:
             logger.debug("fixes: manifest bundle unreachable: %s", url)
@@ -336,15 +442,21 @@ def _collect_manifests(bridge, urls: list[str], cancel: threading.Event, emit) -
     return raws
 
 
-def _manifests_missing(bridge, raws: dict) -> list[tuple[str, str]]:
-    from sff.manifest.identity import read_valid
+def _installed_manifest_map(app_state) -> dict[str, str]:
+    installed = (app_state or {}).get("InstalledDepots") or {}
+    out: dict[str, str] = {}
+    for depot, entry in installed.items():
+        if isinstance(entry, dict) and str(depot).isdigit():
+            gid = str(entry.get("manifest") or "")
+            if gid.isdigit():
+                out[str(depot)] = gid
+    return out
 
-    depotcache = Path(bridge._steam_path) / "depotcache"
-    missing = []
-    for depot, gid in raws:
-        if read_valid(depotcache / f"{depot}_{gid}.manifest", int(depot), int(gid)) is None:
-            missing.append((depot, gid))
-    return missing
+
+def _manifests_differ(app_state, manifest_map: dict) -> bool:
+    """True when Steam's installed depots are not already on the fix gids."""
+    installed = _installed_manifest_map(app_state)
+    return any(installed.get(str(depot)) != str(gid) for depot, gid in manifest_map.items())
 
 
 def _install_manifests(bridge, raws: dict) -> dict:
@@ -379,6 +491,24 @@ def _lua_paths(bridge, app_id: str) -> list[Path]:
     return candidates
 
 
+def _added_ts(bridge, app_id: str, acf_path) -> float:
+    # The Lua is copied into Steam when the game is registered, before Steam
+    # writes an ACF, and its mtime stays put while an ACF's churns with
+    # download progress. Fall back to the ACF, then to 0 (sorts last).
+    for path in _lua_paths(bridge, app_id):
+        try:
+            if path.is_file():
+                return path.stat().st_mtime
+        except OSError as exc:
+            logger.debug("library: add-time stat failed for %s: %s", path, exc)
+    if acf_path:
+        try:
+            return Path(acf_path).stat().st_mtime
+        except OSError as exc:
+            logger.debug("library: ACF stat failed for %s: %s", acf_path, exc)
+    return 0.0
+
+
 def _apply_pins(bridge, app_id: str, manifest_map: dict) -> int:
     from sff.lua.manager import write_manifest_pins_to_lua
     from sff.steam_tools_compat import install_lua_to_steam
@@ -398,18 +528,33 @@ def _apply_pins(bridge, app_id: str, manifest_map: dict) -> int:
     return 0
 
 
-def _patch_acf_manifests(bridge, app_id: str, manifest_map: dict) -> None:
+def _clear_acf_error_state(bridge, app_id: str) -> None:
+    # Only the error counters: rewriting InstalledDepots to the fix gids
+    # before Steam downloads would make the wait below pass on our own
+    # patch instead of Steam's finished download.
     from sff.lua.writer import ACFWriter
 
     lib, acf, _ = _read_acf(bridge._steam_path, app_id)
     if not acf:
         return
     try:
-        writer = ACFWriter(lib)
-        writer.patch_acf_depot_manifests(acf, manifest_map)
-        writer._patch_acf_error_state(acf)
+        ACFWriter(lib)._patch_acf_error_state(acf)
     except Exception as exc:
-        logger.warning("fixes: ACF patch failed for %s: %s", app_id, exc)
+        logger.warning("fixes: ACF error-state clear failed for %s: %s", app_id, exc)
+
+
+def _lock_manifests(bridge, app_id: str, manifest_map: dict) -> int:
+    """Pin the fix manifests in the Lua and switch this game's updates off,
+    so Steam cannot drift the depots away from the fix afterwards."""
+    pinned = _apply_pins(bridge, app_id, manifest_map)
+    try:
+        from sff.lua.update_pins import set_game_allow_update
+
+        result = set_game_allow_update(bridge._steam_path, app_id, False)
+        logger.debug("fixes: update lock for %s: ok=%s pinned=%s", app_id, result.get("ok"), pinned)
+    except Exception as exc:
+        logger.warning("fixes: could not lock updates for %s: %s", app_id, exc)
+    return pinned
 
 
 # ── Waiting on Steam ──────────────────────────────────────────────
@@ -431,7 +576,7 @@ def _wait_ready(bridge, app_id: str, cancel: threading.Event, emit, expect=None)
             installed = app_state.get("InstalledDepots") or {}
             for depot, gid in expect.items():
                 entry = installed.get(str(depot))
-                if isinstance(entry, dict) and str(entry.get("manifest")) != str(gid):
+                if not isinstance(entry, dict) or str(entry.get("manifest")) != str(gid):
                     ready, reason = False, "manifests_pending"
                     break
         if ready:
@@ -623,14 +768,18 @@ def _run_fix_flow(bridge, app_id: str) -> None:
         if cancel.is_set():
             emit("Cancelled", "cancelled", success=False)
             return
-        manifest_map: dict[str, str] = {}
         if manifests:
-            missing = _manifests_missing(bridge, manifests)
-            if missing:
+            fix_map = {str(depot): str(gid) for depot, gid in manifests}
+            _, _, app_state = _read_acf(bridge._steam_path, app_id)
+            if _manifests_differ(app_state, fix_map):
+                # Steam is on different manifests than the fix needs: seed
+                # the fix manifests, pin them in the Lua, then let Steam
+                # download the game onto them and wait until its own ACF
+                # reports those exact gids installed.
                 emit("Installing the manifests this fix needs", "manifests")
                 manifest_map = _install_manifests(bridge, manifests)
                 _apply_pins(bridge, app_id, manifest_map)
-                _patch_acf_manifests(bridge, app_id, manifest_map)
+                _clear_acf_error_state(bridge, app_id)
                 emit(
                     "Download the game again in Steam so the fixed files match",
                     "download_required",
@@ -644,6 +793,12 @@ def _run_fix_flow(bridge, app_id: str) -> None:
                 if state == "timeout":
                     emit("Steam never finished downloading the new manifests", "error", success=False)
                     return
+            else:
+                logger.debug("fixes: %s already on the fix manifests", app_id)
+                manifest_map = _install_manifests(bridge, manifests)
+            # Lock before applying: active pins + updates off for this game,
+            # so Steam cannot move the depots away from the fix afterwards.
+            _lock_manifests(bridge, app_id, manifest_map)
 
         fix_urls = _fix_entry_urls(entry, "fix")
         direct = [url for url in fix_urls if "catbox.moe" in url]
@@ -652,7 +807,8 @@ def _run_fix_flow(bridge, app_id: str) -> None:
             emit("Downloading the fix", "downloading", pct=0)
             archive, _ = _download_to_temp(
                 bridge, url, cancel,
-                lambda done, total: emit("Downloading the fix", "downloading", pct=_percent(done, total)),
+                lambda done, total: emit("Downloading the fix", "downloading", pct=_percent(done, total),
+                                         bytes_done=done, bytes_total=total),
             )
             if archive:
                 break

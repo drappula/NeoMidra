@@ -193,6 +193,15 @@ class GameHandler:
                 )
         tools_folder = root_folder() / "third_party/gbe_fork_tools/generate_emu_config/"
         config_exe = tools_folder / "generate_emu_config.exe"
+        if not config_exe.is_file():
+            staged = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming") / "NeoMidra" / "gse_tool" / "generate_emu_config.exe"
+            if staged.is_file():
+                tools_folder = staged.parent
+                config_exe = staged
+            else:
+                print("generate_emu_config.exe is not bundled with this build and no downloaded copy was found. Skipping GSE config generation.")
+                logger.warning("generate_emu_config.exe not found (not bundled; staged copy missing at %s)", staged)
+                return
         if (
             (user := get_setting(Settings.STEAM_USER)) is None
             or (password := get_setting(Settings.STEAM_PASS)) is None
@@ -282,11 +291,21 @@ class GameHandler:
 
     def _crack_dll_core(self, app_id, dll_path):
         """Swap steam_api DLL with Goldberg. Returns False if already cracked."""
-        gbe_fork_folder = root_folder() / "third_party/gbe_fork/"
-        gbe_dll = gbe_fork_folder / dll_path.name
-        if not gbe_dll.exists():
-            print(f"Goldberg DLL not found: {gbe_dll}")
+        from sff.game.fix_game.cache import FixGameCache
+        from sff.game.fix_game.goldberg_applier import GoldbergApplier
+        cache = FixGameCache()
+        found = GoldbergApplier(cache.goldberg_dir)._find_tool(dll_path.name)
+        if not found:
+            # No cached copy yet: Goldberg files are downloaded on demand
+            # instead of shipped bundled.
+            from sff.game.fix_game.goldberg_updater import GoldbergUpdater
+            if GoldbergUpdater(cache.goldberg_dir).ensure_goldberg(log_func=print):
+                found = GoldbergApplier(cache.goldberg_dir)._find_tool(dll_path.name)
+        if not found:
+            print(f"Goldberg DLL not found: {dll_path.name} (no cached or bundled copy)")
+            logger.warning("Goldberg DLL %s not found in cache or bundled folders", dll_path.name)
             return False
+        gbe_dll = Path(found)
         with dll_path.open("rb") as f:
             target_hash = hashlib.md5(f.read()).hexdigest()
         with gbe_dll.open("rb") as f:

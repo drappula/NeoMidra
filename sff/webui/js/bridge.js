@@ -167,7 +167,7 @@ window.Bridge = (function() {
             is_steamos: function(cb) { if (cb) cb(''); },
             app_update_check: function(arg, cb) { if (cb) cb('{"ok":true,"update_available":false,"current":"dev","latest":"dev"}'); },
             lumacore_check_update: function() { _emit('lc_version_checked', '{"installed":"dev","latest":"dev","update_available":false}'); },
-            manifest_runtime_get: function() { _emit('manifest_runtime_ready', JSON.stringify({operation: 'get', config: {enabled: false, sources: ['luatools','hubcap','ryuu'], ryuu_credential_type: 'premium'}, credentials: {}, acquisition: {state: 'unavailable', reason: 'Preview mode: no runtime connected'}})); },
+            manifest_runtime_get: function() { _emit('manifest_runtime_ready', JSON.stringify({operation: 'get', config: {enabled: false, sources: ['free','hubcap','ryuu']}, credentials: {}, acquisition: {state: 'unavailable', reason: 'Preview mode: no runtime connected'}})); },
             manifest_runtime_save: function() { _emit('manifest_runtime_ready', '{"operation":"save","error":"Preview mode cannot save runtime settings."}'); },
             manifest_runtime_retry: function() { _emit('manifest_runtime_ready', '{"operation":"retry","error":"Preview mode cannot queue a runtime retry."}'); },
             connect_store: function() {},

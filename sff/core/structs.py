@@ -187,15 +187,14 @@ class Settings(Enum):
     HUBCAP_KEY = SettingItem("morrenus_key", "Hubcap API Key", True, str)
     HUBCAP_DISABLED = SettingItem("hubcap_disabled", "Hubcap Store Disabled", False, bool)
     HUBCAP_KEY_DEAD = SettingItem("hubcap_key_dead", "Hubcap Key Rejected", False, bool)
-    RYUU_KEY = SettingItem("ryuu_key", "Ryuu Reseller Key", True, str)
+    RYUU_KEY = SettingItem("ryuu_key", "Ryuu Legacy Key", True, str)
     RYUU_API_KEY = SettingItem("ryuu_api_key", "Ryuu API Key", True, str)
     RYUU_KEY_DEAD = SettingItem("ryuu_key_dead", "Ryuu Key Rejected", False, bool)
     DEPOTBOX_KEY = SettingItem("depotbox_key", "DepotBox API Key", True, str)
     DEPOTBOX_RATE_LIMIT = SettingItem("depotbox_rate_limit", "DepotBox Rate Limit (requests per minute)", False, str)
     DEPOTBOX_KEY_DEAD = SettingItem("depotbox_key_dead", "DepotBox Key Rejected", False, bool)
     MANIFEST_UPDATE_ENABLED = SettingItem("manifest_update_enabled", "LumaCore Runtime Manifest Acquisition", False, bool)
-    MANIFEST_UPDATE_SOURCES = SettingItem("manifest_update_sources", "Manifest Sources in Order (comma-separated)", False, str)
-    MANIFEST_RYUU_CREDENTIAL_TYPE = SettingItem("manifest_ryuu_credential_type", "Runtime Ryuu Key Type (premium or reseller)", False, str)
+    MANIFEST_UPDATE_SOURCES = SettingItem("manifest_update_sources", "Manifest Sources in Order (free, hubcap, ryuu)", False, str)
     LUA_FOLDER_MIGRATION_KNOWN = SettingItem(
         "lua_folder_migration_known",
         "Lua folder migration — handled file names (JSON list)",
@@ -300,6 +299,16 @@ class Settings(Enum):
     # the list back to type "game" only and matches pre-A17 behavior.
     STORE_SHOW_SOFTWARE = SettingItem("store_show_software", "Show software in Store", False, bool)
     STORE_BLOCK_NSFW = SettingItem("store_block_nsfw", "Block NSFW content in Store", False, bool)
+    # LumaCore [onlinefix] show_presence. While an online-fix launch runs masked
+    # as Spacewar (480) on the wire, this only changes what the friends list
+    # shows: ON = the real game name, OFF = "Spacewar". Written into
+    # lumacore.toml on change, so it applies on the next Steam start.
+    ONLINEFIX_SHOW_PRESENCE = SettingItem(
+        "onlinefix_show_presence",
+        "Show the real game name as your status while an online-fix game runs",
+        False,
+        bool,
+    )
     LIVE_LOG_MAX_LINES = SettingItem("live_log_max_lines", "Live Log Line Limit", False, str)
     # LumaCore version tracking. Both fields are managed by sff.lumacore_setup
     # and never surface in the Settings UI directly.

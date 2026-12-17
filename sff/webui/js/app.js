@@ -897,7 +897,7 @@ window.App = (function() {
         // has no API key configured yet.
         var _DL_SOURCE_HINTS = {
             hubcap: { name: 'Hubcap', url: 'https://discord.gg/hubcapsmanifest', keys: ['morrenus_key'] },
-            ryuu: { name: 'Ryuu', url: 'https://discord.gg/manifests', keys: ['ryuu_key', 'ryuu_api_key'] },
+            ryuu: { name: 'Ryuu', url: 'https://discord.gg/manifests', keys: ['ryuu_api_key'] },
             depotbox: { name: 'DepotBox', url: 'https://discord.gg/depotbox', keys: ['depotbox_key'] }
         };
         function _updateDownloadSourceHint() {
@@ -953,7 +953,7 @@ window.App = (function() {
                 var has = function(k) { return !!(s[k] && String(s[k]).trim()); };
                 var pick = '';
                 if (has('morrenus_key') && !dead('hubcap_key_dead')) pick = 'hubcap';
-                else if ((has('ryuu_key') || has('ryuu_api_key')) && !dead('ryuu_key_dead')) pick = 'ryuu';
+                else if (has('ryuu_api_key') && !dead('ryuu_key_dead')) pick = 'ryuu';
                 else if (has('depotbox_key') && !dead('depotbox_key_dead')) pick = 'depotbox';
                 if (pick) {
                     var radio = document.querySelector(
@@ -3592,11 +3592,10 @@ window.App = (function() {
             if (!_lcManifestDirty) {
                 document.getElementById('lc-manifest-enabled').checked = !!config.enabled;
                 for (var i = 1; i <= 3; i++) document.getElementById('lc-manifest-source-' + i).value = (config.sources || [])[i - 1] || '';
-                document.getElementById('lc-manifest-ryuu-type').value = config.ryuu_credential_type || 'premium';
             }
             var keys = data.credentials || {};
             document.getElementById('lc-manifest-keys').textContent = 'Saved keys: Hubcap ' + (keys.hubcap ? 'available' : 'missing') +
-                '; Ryuu premium ' + (keys.ryuu_premium ? 'available' : 'missing') + '; Ryuu reseller ' + (keys.ryuu_reseller ? 'available' : 'missing') + '.';
+                '; Ryuu ' + (keys.ryuu_premium ? 'available' : 'missing') + '.';
             _lcManifestLast = data.acquisition || {};
             var hook = data.hook || {};
             var message = (_lcManifestLast.state || 'No acquisition yet') +
@@ -3631,8 +3630,7 @@ window.App = (function() {
             _lcManifestSavedVersion = _lcManifestEditVersion;
             _lcManifestBusy('save');
             status.textContent = 'Saving manifest settings...';
-            Bridge.call('manifest_runtime_save', JSON.stringify({enabled: enabled, sources: sources,
-                ryuu_credential_type: document.getElementById('lc-manifest-ryuu-type').value}));
+            Bridge.call('manifest_runtime_save', JSON.stringify({enabled: enabled, sources: sources}));
         });
         document.getElementById('lc-manifest-retry').addEventListener('click', function() {
             if (!_lcManifestLast || _lcManifestPending) return;

@@ -122,7 +122,7 @@ class ManifestContracts(unittest.TestCase):
     def test_dpapi_version_keys_and_private_acl(self):
         import win32crypt
         import win32security
-        values = {"hubcap_api_key": "test-only-key", "ryuu_premium_key": "", "ryuu_reseller_key": "", "depotbox_api_key": ""}
+        values = {"hubcap_api_key": "test-only-key", "ryuu_premium_key": "", "depotbox_api_key": ""}
         self.assertTrue(export_credentials(self.root, values))
         path = self.root / "lumacore/provider_credentials.dat"
         encrypted = path.read_bytes()
@@ -145,6 +145,32 @@ class ManifestContracts(unittest.TestCase):
         self.assertEqual(parsed["manifest_update"]["sources"], ["ryuu", "luatools"])
         self.assertEqual(parsed["manifest_update"]["max_manifest_bytes"], 12345)
         self.assertTrue(parsed["log"]["verbose"])
+
+    def test_free_sources_are_the_only_credential_free_choice(self):
+        from sff.network.provider_credentials import (CAPABILITIES, free_source_names, save_runtime_settings,
+                                                      source_label)
+        free = CAPABILITIES["free"]
+        self.assertEqual(source_label("free"), "Free Sources")
+        self.assertTrue(free["manifest_bytes"])
+        self.assertFalse(free["credential"])
+        # Chain order LumaCore walks: LuaTools first, then the code mirrors.
+        self.assertEqual(free_source_names(), ["luatools", "manifestdex", "steamrun", "wudrm"])
+        for name in free_source_names():
+            self.assertTrue(CAPABILITIES[name]["hidden"], name)
+            self.assertFalse(CAPABILITIES[name]["credential"], name)
+        selectable = [name for name, caps in CAPABILITIES.items() if not caps.get("hidden")]
+        self.assertEqual(selectable, ["free", "hubcap", "ryuu", "depotbox"])
+        merged = _merge_manifest_config("[manifest_update]\nenabled = true\n",
+                                        {"manifest_update": {"enabled": True}},
+                                        {"sources": ["free", "hubcap", "ryuu"]})
+        self.assertEqual(tomllib.loads(merged.decode())["manifest_update"]["sources"], ["free", "hubcap", "ryuu"])
+        with patch("sff.network.provider_credentials.export_credentials", return_value=True), \
+             patch("sff.network.provider_credentials.sync_runtime_configuration", return_value=True), \
+             patch("sff.core.storage.settings.set_setting"):
+            with self.assertRaisesRegex(ValueError, "Free Sources already includes"):
+                save_runtime_settings(self.root, True, ["free", "luatools"])
+            with self.assertRaisesRegex(ValueError, "at most once"):
+                save_runtime_settings(self.root, True, ["free", "free"])
 
     def test_two_process_reservations_and_uncertain_charge(self):
         account = provider_quota.account_id("hubcap", "test-only-key")
@@ -273,6 +299,33 @@ class ManifestContracts(unittest.TestCase):
             self.assertTrue(result["ok"])
             self.assertIn('\nsetManifestid(654321,"18446744073709551614")', lua.read_text())
             self.assertEqual(get_excluded_depots(self.root), set())
+
+
+class OnlineFixPresenceConfig(unittest.TestCase):
+    """The online-fix presence toggle writes one key and nothing else."""
+
+    def test_only_the_presence_key_changes(self):
+        from sff.network.provider_credentials import _set_table_key
+
+        src = ('[log]\nverbose = true\n\n[onlinefix]\n# note\ninject_enabled = true\n'
+               'exclude_apps = [1, 2]\n\n[boot]\ndiagnostic_popup = false\n')
+        out = _set_table_key(src, "onlinefix", "show_presence", False)
+        self.assertIn("# note", out)
+        parsed = tomllib.loads(out)
+        self.assertFalse(parsed["onlinefix"]["show_presence"])
+        self.assertTrue(parsed["onlinefix"]["inject_enabled"])
+        self.assertEqual(parsed["onlinefix"]["exclude_apps"], [1, 2])
+        self.assertFalse(parsed["boot"]["diagnostic_popup"])
+
+        # Second write replaces in place instead of appending a duplicate key.
+        again = _set_table_key(out, "onlinefix", "show_presence", True)
+        self.assertEqual(again.count("show_presence"), 1)
+        self.assertTrue(tomllib.loads(again)["onlinefix"]["show_presence"])
+
+        # Missing table: created, rest of the file untouched.
+        created = _set_table_key("[log]\n", "onlinefix", "show_presence", True)
+        self.assertTrue(tomllib.loads(created)["onlinefix"]["show_presence"])
+        self.assertIn("[log]", created)
 
 
 if __name__ == "__main__":

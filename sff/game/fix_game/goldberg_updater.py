@@ -39,6 +39,16 @@ RELEASES_URL = "https://api.github.com/repos/Detanup01/gbe_fork/releases/latest"
 RELEASE_ASSET_NAME = "emu-win-release.7z"
 LINUX_RELEASE_ASSET_NAME = "emu-linux-release.tar.bz2"
 
+# Shown before a Goldberg download and again on failure. Defender flags
+# these files as malware on many machines, which silently breaks the
+# download/extraction on first use.
+DEFENDER_WARNING = (
+    "Windows Defender note: Goldberg emulator files are often falsely flagged as malware. "
+    "If the download or extraction is blocked, turn off real-time protection temporarily "
+    "(Windows Security > Virus & threat protection > Manage settings) or add the NeoMidra "
+    "install folder and the NeoMidra folder in %APPDATA% to Defender exclusions, then retry."
+)
+
 # files we need from the Windows release archive
 REQUIRED_FILES = {
     # regular mode — experimental builds (include overlay support, ~19 MB)
@@ -108,7 +118,15 @@ class GoldbergUpdater:
         Returns (tag_name, download_url) or None on failure.
         On Linux with linux_native=True, returns the emu-linux-release.tar.bz2 asset URL.
         """
-        want_asset = LINUX_RELEASE_ASSET_NAME if linux_native else RELEASE_ASSET_NAME
+        # Upstream renamed the Windows asset to emu-win-release-vs22.7z /
+        # -vs26.7z; the plain name only exists on older releases. Prefer the
+        # release builds in order and never take a debug asset (the generic
+        # fallback used to grab the ~80 MB emu-win-debug build).
+        preferred = (
+            [LINUX_RELEASE_ASSET_NAME]
+            if linux_native
+            else [RELEASE_ASSET_NAME, "emu-win-release-vs22.7z", "emu-win-release-vs26.7z"]
+        )
         try:
             with httpx.Client(timeout=15.0) as client:
                 resp = client.get(RELEASES_URL, headers={
@@ -119,17 +137,23 @@ class GoldbergUpdater:
                 data = resp.json()
                 tag = data.get("tag_name", "")
                 assets = data.get("assets", [])
-                for asset in assets:
-                    if asset.get("name", "") == want_asset:
-                        return (tag, asset["browser_download_url"])
-                # fallback: look for any 7z asset matching the platform
+                for want_asset in preferred:
+                    for asset in assets:
+                        if asset.get("name", "") == want_asset:
+                            logger.debug("Selected Goldberg asset %s", want_asset)
+                            return (tag, asset["browser_download_url"])
+                # fallback: any non-debug release asset matching the platform
                 for asset in assets:
                     name = asset.get("name", "")
+                    if "debug" in name.lower():
+                        continue
                     if linux_native:
                         if name.endswith(".tar.bz2") and "linux" in name.lower():
+                            logger.debug("Selected Goldberg asset %s (fallback)", name)
                             return (tag, asset["browser_download_url"])
                     else:
                         if name.endswith(".7z") and "win" in name.lower():
+                            logger.debug("Selected Goldberg asset %s (fallback)", name)
                             return (tag, asset["browser_download_url"])
                 logger.warning("No suitable asset found in gbe_fork release %s", tag)
                 return None
@@ -182,9 +206,19 @@ class GoldbergUpdater:
             label = "third_party/gbe_fork/"
             if not third_party.is_dir():
                 return False
+            # In frozen builds the bundled gbe_fork folder is gone; the
+            # steam_api pair may exist under the staged SteamAutoCrack
+            # Goldberg/regular/ copies instead.
+            alt_sources = {
+                "steam_api.dll": tp_root / "SteamAutoCrack" / "cli" / "Goldberg" / "regular" / "x86" / "steam_api.dll",
+                "steam_api64.dll": tp_root / "SteamAutoCrack" / "cli" / "Goldberg" / "regular" / "x64" / "steam_api64.dll",
+            }
             copied = 0
             for dest_name in files_to_copy:
                 src = third_party / dest_name
+                if not src.exists() and dest_name in alt_sources:
+                    src = alt_sources[dest_name]
+                    logger.debug("Bundled %s missing from gbe_fork; using SteamAutoCrack copy %s", dest_name, src)
                 if src.exists():
                     dst = self.cache_dir / dest_name
                     dst.parent.mkdir(parents=True, exist_ok=True)
@@ -226,7 +260,10 @@ class GoldbergUpdater:
             if has_files:
                 return True
             log("Trying bundled fallback...")
-            return self._copy_bundled_fallback(log, linux_native=linux_native)
+            copied = self._copy_bundled_fallback(log, linux_native=linux_native)
+            if not copied:
+                log(f"WARNING: {DEFENDER_WARNING}")
+            return copied
         tag, download_url = latest
         cached_ver = self.get_cached_version()
         if cached_ver == tag and has_files and not force_update:
@@ -241,7 +278,10 @@ class GoldbergUpdater:
             log("Download failed — using previously cached files")
             return True
         log("Download failed — trying bundled fallback...")
-        return self._copy_bundled_fallback(log, linux_native=linux_native)
+        copied = self._copy_bundled_fallback(log, linux_native=linux_native)
+        if not copied:
+            log(f"WARNING: {DEFENDER_WARNING}")
+        return copied
 
     def _download_and_extract(self, tag, url, log, linux_native: bool = False):
         """download the archive and extract needed files.

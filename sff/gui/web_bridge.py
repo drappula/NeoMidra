@@ -197,10 +197,10 @@ from sff.gui.bridges.misc_bridge import (
     _bridge_simple_check_ryuu,
     _bridge_simple_remove_provider_key,
     _bridge_steam_is_running,
+    _bridge_steam_running,
     _bridge_steam_updates_get_state,
     _bridge_steam_updates_set_state,
     _bridge_test_ryuu_api_key,
-    _bridge_test_ryuu_key,
     _bridge_toggle_music,
     _bridge_toggle_online_fix,
     _bridge_get_ui_mode,
@@ -1009,9 +1009,20 @@ class WebBridge(QObject):
         jobs = []
         if not self._hubcap_unavailable and self._api_key:
             jobs.append(("Hubcap", self._api_key))
-        ryuu_keys = [k for k in (_get(Settings.RYUU_KEY), _get(Settings.RYUU_API_KEY)) if k]
-        if ryuu_keys:
-            jobs.append(("Ryuu", ryuu_keys))
+        # One Ryuu key slot now; move a legacy-slot key over on first run.
+        if not _get(Settings.RYUU_API_KEY) and _get(Settings.RYUU_KEY):
+            try:
+                from sff.core.storage.settings import clear_setting as _clear_setting
+                from sff.core.storage.settings import set_setting as _set_setting
+
+                _set_setting(Settings.RYUU_API_KEY, _get(Settings.RYUU_KEY))
+                _clear_setting(Settings.RYUU_KEY)
+                logger.info("provider keys: migrated Ryuu key to the single API key slot")
+            except Exception:
+                logger.debug("Ryuu key migration failed", exc_info=True)
+        ryuu_key = _get(Settings.RYUU_API_KEY) or _get(Settings.RYUU_KEY)
+        if ryuu_key:
+            jobs.append(("Ryuu", ryuu_key))
         depotbox = _get(Settings.DEPOTBOX_KEY)
         if depotbox:
             jobs.append(("DepotBox", depotbox))
@@ -1025,41 +1036,23 @@ class WebBridge(QObject):
                 return "ok"
             return "rejected" if reason == "invalid" else "unknown"
 
-        def _probe_ryuu(keys):
+        def _probe_ryuu(key):
             import httpx as _httpx
 
-            def _key_status(key):
-                # Two endpoints, two key types (reseller auth_code param,
-                # premium X-Auth-Key header). Each key gets both tries,
-                # like get_ryuu does at download time. 200 => ok; auth-
-                # flavoured 401/403 on both => dead; anything else (5xx,
-                # 400 appid-not-in-db, network) => unknown, and unknown
-                # must never blame the key.
-                try:
-                    old = _httpx.get("https://generator.ryuu.lol/resellerrequestupdate",
-                        params={"appid": "440", "auth_code": key}, timeout=30,
-                        follow_redirects=True)
-                    if old.status_code == 200:
-                        return "ok"
-                    if not (old.status_code in (401, 403) or "key" in (old.text or "").lower()):
-                        return "unknown"
-                    new = _httpx.get("https://generator.ryuu.lol/requestupdate",
-                        params={"appid": "440"}, headers={"X-Auth-Key": key},
-                        timeout=30, follow_redirects=True)
-                    if new.status_code == 200:
-                        return "ok"
-                    if new.status_code in (401, 403) or "key" in (new.text or "").lower():
-                        return "rejected"
-                    return "unknown"
-                except Exception:
-                    return "unknown"
-
-            statuses = [_key_status(k) for k in keys]
-            if "ok" in statuses:
-                return "ok"
-            if "unknown" in statuses:
+            # 200 => ok; auth-flavoured 401/403 => dead; anything else
+            # (5xx, 400 appid-not-in-db, network) => unknown, and unknown
+            # must never blame the key.
+            try:
+                resp = _httpx.get("https://generator.ryuu.lol/requestupdate",
+                    params={"appid": "440"}, headers={"X-Auth-Key": key},
+                    timeout=30, follow_redirects=True)
+            except Exception:
                 return "unknown"
-            return "rejected"
+            if resp.status_code == 200:
+                return "ok"
+            if resp.status_code in (401, 403) or "key" in (resp.text or "").lower():
+                return "rejected"
+            return "unknown"
 
         def _probe_depotbox(key):
             import httpx as _httpx
@@ -2378,9 +2371,6 @@ class WebBridge(QObject):
     def save_ryuu_key(self, key):
         return _bridge_save_ryuu_key(self, key)
     @pyqtSlot()
-    def test_ryuu_key(self):
-        return _bridge_test_ryuu_key(self)
-    @pyqtSlot()
     def test_ryuu_api_key(self):
         return _bridge_test_ryuu_api_key(self)
     @pyqtSlot(result=str)
@@ -2411,7 +2401,7 @@ class WebBridge(QObject):
         def save():
             from sff.network.provider_credentials import save_runtime_settings
             data = json.loads(payload)
-            return save_runtime_settings(self._steam_path, data["enabled"], data["sources"], data["ryuu_credential_type"])
+            return save_runtime_settings(self._steam_path, data["enabled"], data["sources"])
         self._run_async(save,
                         on_done=lambda data: self.manifest_runtime_ready.emit(json.dumps(dict(data, saved=True, operation="save"))),
                         on_error=lambda error: self.manifest_runtime_ready.emit(json.dumps({"operation": "save", "error": str(error)})))
@@ -2455,6 +2445,9 @@ class WebBridge(QObject):
     @pyqtSlot(result=str)
     def steam_is_running(self):
         return _bridge_steam_is_running(self)
+    @pyqtSlot(result=str)
+    def steam_running(self):
+        return _bridge_steam_running(self)
     @pyqtSlot(result=str)
     def enable_deck_safe_mode(self):
         return _bridge_enable_deck_safe_mode(self)
@@ -2663,7 +2656,7 @@ class WebBridge(QObject):
     def get_installed_games_for(self, app_ids_json):
         return _bridge_get_installed_games_for(self, app_ids_json)
 
-    @pyqtSlot(result=str)
+    @pyqtSlot()
     def fixes_list_games(self):
         return _bridge_fixes_list_games(self)
 

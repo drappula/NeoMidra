@@ -168,5 +168,45 @@
     "dest_path": "",
     "error": "",
     "timestamp": 1795350675.1962404
+  },
+  {
+    "app_id": "3240220",
+    "game_name": "Grand Theft Auto V Enhanced",
+    "status": "completed",
+    "mode": "LumaCore",
+    "size": 0,
+    "dest_path": "",
+    "error": "",
+    "timestamp": 1796999298.6683772
+  },
+  {
+    "app_id": "3240220",
+    "game_name": "Grand Theft Auto V Enhanced",
+    "status": "completed",
+    "mode": "LumaCore",
+    "size": 0,
+    "dest_path": "",
+    "error": "",
+    "timestamp": 1797001427.7288673
+  },
+  {
+    "app_id": "271590",
+    "game_name": "Grand Theft Auto V Legacy",
+    "status": "completed",
+    "mode": "LumaCore",
+    "size": 0,
+    "dest_path": "",
+    "error": "",
+    "timestamp": 1797005235.417228
+  },
+  {
+    "app_id": "12120",
+    "game_name": "Grand Theft Auto: San Andreas",
+    "status": "completed",
+    "mode": "LumaCore",
+    "size": 0,
+    "dest_path": "",
+    "error": "",
+    "timestamp": 1797072642.2922533
   }
 ]

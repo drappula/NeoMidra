@@ -25,6 +25,7 @@ every .exe before launch and put them back if any vanish.
 """
 
 import json
+import logging
 import shutil
 import subprocess
 import sys
@@ -33,6 +34,8 @@ from pathlib import Path
 from sff.core.strings import STEAM_WEB_API_KEY
 from sff.core.utils import root_folder
 from typing import Callable
+
+logger = logging.getLogger(__name__)
 
 # Pre-built self-contained EXE locations (x86, no dotnet runtime needed), checked in order
 _EXE_PATHS = [
@@ -255,6 +258,121 @@ def _inject_api_key(config: dict) -> None:
         config["EMUGameInfoConfigs"] = emu_info
 
 
+def _extract_7z_bytes(data: bytes, dest_dir: Path, updater, log) -> bool:
+    """Extract a .7z blob the way GoldbergUpdater does: py7zr first, then
+    system 7-Zip/WinRAR, then a downloaded 7zr.exe. The gbe_fork release
+    archive uses BCJ2 filtering, which py7zr cannot decompress."""
+    import io
+
+    import py7zr
+
+    from sff.zip import safe_extract_7z
+
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        with py7zr.SevenZipFile(io.BytesIO(data), mode="r") as archive:
+            safe_extract_7z(archive, str(dest_dir))
+        return True
+    except Exception as exc:
+        logger.debug("py7zr extraction failed (%s); falling back to external extractor", exc)
+    archive_file = dest_dir.parent / "archive.7z"
+    archive_file.write_bytes(data)
+    _no_window = {"creationflags": 0x08000000} if sys.platform == "win32" else {}
+
+    def _run_extractor(exe: str, tool_type: str) -> bool:
+        if tool_type == "7z":
+            cmd = [exe, "x", str(archive_file), f"-o{dest_dir}", "-y"]
+        else:
+            cmd = [exe, "x", "-y", str(archive_file), str(dest_dir) + "\\"]
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=180, **_no_window)
+        if result.returncode != 0:
+            logger.debug("Extraction with %s failed: %s", Path(exe).name, result.stderr.strip()[:300])
+            return False
+        return True
+
+    exe, tool_type = updater._find_extractor()
+    if exe and _run_extractor(exe, tool_type):
+        return True
+    # Windows ships bsdtar as tar.exe, which can read .7z where available.
+    tar_exe = shutil.which("tar") if sys.platform == "win32" else None
+    if tar_exe:
+        result = subprocess.run(
+            [tar_exe, "-xvf", str(archive_file), "-C", str(dest_dir)],
+            capture_output=True, text=True, timeout=180, **_no_window,
+        )
+        if result.returncode == 0:
+            return True
+        logger.debug("bsdtar extraction failed: %s", result.stderr.strip()[:300])
+    exe = updater._download_7zr(log)
+    if exe:
+        return _run_extractor(exe, "7z")
+    return False
+
+
+def _ensure_cli_goldberg(cli_dir: Path, print_func) -> bool:
+    """Stage Goldberg emulator files next to the SteamAutoCrack CLI.
+
+    The installer no longer ships cli/Goldberg/ (62 MB). The files come
+    from the same Detanup01/gbe_fork release archive the fix pipeline
+    downloads; the archive layout (release/regular/, release/experimental/,
+    release/steam_settings.EXAMPLE/) maps one-to-one onto cli/Goldberg/.
+    """
+    goldberg_dir = cli_dir / "Goldberg"
+    markers = [
+        goldberg_dir / "regular" / "x64" / "steam_api64.dll",
+        goldberg_dir / "regular" / "x86" / "steam_api.dll",
+        goldberg_dir / "experimental" / "x64" / "steam_api64.dll",
+        goldberg_dir / "experimental" / "x86" / "steam_api.dll",
+    ]
+    if all(m.is_file() for m in markers):
+        return True
+    try:
+        import tempfile
+
+        import httpx
+
+        from sff.game.fix_game.cache import FixGameCache
+        from sff.game.fix_game.goldberg_updater import DEFENDER_WARNING, GoldbergUpdater
+
+        updater = GoldbergUpdater(FixGameCache().goldberg_dir)
+        latest = updater.get_latest_version()
+        if not latest:
+            logger.warning("SteamAutoCrack Goldberg staging: could not resolve latest gbe_fork release")
+            return False
+        tag, url = latest
+        print_func(f"[NeoMidra] WARNING: {DEFENDER_WARNING}")
+        print_func(f"[NeoMidra] Downloading Goldberg {tag} for SteamAutoCrack (first use only)...")
+        resp = httpx.get(url, timeout=120.0, follow_redirects=True)
+        resp.raise_for_status()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            extracted = Path(tmpdir) / "extracted"
+            extracted.mkdir()
+            if not _extract_7z_bytes(resp.content, extracted, updater, print_func):
+                logger.warning("SteamAutoCrack Goldberg staging: archive extraction failed")
+                print_func(f"[NeoMidra] WARNING: {DEFENDER_WARNING}")
+                return False
+            root = extracted / "release"
+            if not (root / "regular").is_dir():
+                root = extracted
+            for sub in ("regular", "experimental", "steam_settings.EXAMPLE"):
+                src = root / sub
+                if src.is_dir():
+                    shutil.copytree(src, goldberg_dir / sub, dirs_exist_ok=True)
+                    logger.debug("Staged Goldberg %s into %s", sub, goldberg_dir)
+        ok = all(m.is_file() for m in markers)
+        if ok:
+            print_func("[NeoMidra] Goldberg files staged for SteamAutoCrack.")
+        else:
+            logger.warning("SteamAutoCrack Goldberg staging incomplete at %s", goldberg_dir)
+            print_func(f"[NeoMidra] WARNING: {DEFENDER_WARNING}")
+        return ok
+    except Exception as exc:
+        logger.warning("SteamAutoCrack Goldberg staging failed: %s", exc)
+        print_func(f"[NeoMidra] Goldberg download for SteamAutoCrack failed ({exc}); the CLI may download it itself.")
+        print_func(f"[NeoMidra] WARNING: {DEFENDER_WARNING}")
+        return False
+
+
 def run_steamauto(
     game_path: Path,
     app_id: str,
@@ -325,6 +443,9 @@ def run_steamauto(
         cli = _sac_dest
     else:
         _cli_parent = cli.parent
+
+    if mode != "steamless_only":
+        _ensure_cli_goldberg(_cli_parent, print_func)
 
     cmd = [str(cli), "crack", str(game_path), "--appid", app_id or "0", *config_arg]
     print_func("Running: " + " ".join(cmd) + "\n")

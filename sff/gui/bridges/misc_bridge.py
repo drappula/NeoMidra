@@ -1321,11 +1321,27 @@ def _bridge_toggle_online_fix(bridge, app_id):
                 print("Steam closed.", flush=True)
 
         success, message = toggle_online_fix(bridge._ui.steam_path, app_id)
-        return success, message
+        enabled = False
+        if success:
+            try:
+                from sff.game.launch_options import online_fix_enabled
+                enabled = online_fix_enabled(bridge._ui.steam_path, app_id)
+            except Exception:
+                pass
+        return success, message, enabled
 
     def _on_done(result):
-        success, message = result if isinstance(result, tuple) else (False, str(result))
-        bridge._emit_task_result("lc_online_fix", success, message)
+        if isinstance(result, tuple) and len(result) == 3:
+            success, message, enabled = result
+        elif isinstance(result, tuple):
+            success, message = result
+            enabled = None
+        else:
+            success, message, enabled = False, str(result), None
+        # app_id + enabled let the library flip just that row's button instead
+        # of reloading the whole list (which rescans every ACF and the VDF).
+        bridge._emit_task_result("lc_online_fix", success, message,
+                                 app_id=str(app_id), enabled=enabled)
 
     bridge._run_async(_do, on_done=_on_done)
 
@@ -1465,7 +1481,11 @@ def _bridge_save_ryuu_key(bridge, key):
     from sff.core.storage.settings import set_setting as _set
     from sff.core.structs import Settings
     try:
-        _set(Settings.RYUU_KEY, key.strip())
+        _set(Settings.RYUU_API_KEY, key.strip())
+        try:
+            _set(Settings.RYUU_KEY, "")
+        except Exception:
+            logger.debug("clearing legacy Ryuu key slot failed", exc_info=True)
         bridge.task_finished.emit(json.dumps({"task": "ryuu_key_saved", "success": True}))
     except Exception as e:
         logger.warning("Failed to save Ryuu key: %s", e)
@@ -1537,8 +1557,6 @@ def _bridge_simple_check_key(bridge, provider, key):
         if provider == "ryuu":
             import httpx as _httpx
             probes = [
-                ("https://generator.ryuu.lol/resellerrequestupdate",
-                 {"appid": "440", "auth_code": key}, None),
                 ("https://generator.ryuu.lol/requestupdate",
                  {"appid": "440"}, {"X-Auth-Key": key}),
             ]
@@ -1636,70 +1654,11 @@ def _bridge_simple_check_ryuu(bridge, app_id):
     bridge._run_async(_do, on_done=_on_done)
 
 
-def _bridge_test_ryuu_key(bridge):
-    """Probe the Ryuu test/refresh endpoint with appid=440 to verify the saved key.
-
-    Emits ``task_finished`` with task=``test_ryuu_key`` and a payload
-    shaped like ``{ok: True}``, ``{ok: False, reason: 'appid not in db'}``,
-    or ``{ok: False, status: <code>, body: <truncated_body>}``. When no
-    key is configured we return ``{ok: False, reason: 'no_api_key'}``
-    without firing any HTTP request — never send an empty ``auth_code``.
-    """
-    from sff.core.storage.settings import get_setting
-    from sff.core.structs import Settings
-
-    key = (get_setting(Settings.RYUU_KEY) or "").strip()
-    if not key:
-        bridge._emit_task_result(
-            "test_ryuu_key", False, "", ok=False, reason="no_api_key"
-        )
-        return
-
-    def _do():
-        import httpx as _httpx
-        # Try old endpoint first (auth_code param, normal users)
-        try:
-            resp = _httpx.get("https://generator.ryuu.lol/resellerrequestupdate",
-                params={"appid": "440", "auth_code": key}, timeout=30, follow_redirects=True)
-            if resp.status_code == 200:
-                return {"ok": True}
-        except Exception:
-            pass
-        # Fall back to new endpoint (X-Auth-Key header, premium users)
-        try:
-            resp = _httpx.get("https://generator.ryuu.lol/requestupdate",
-                params={"appid": "440"}, headers={"X-Auth-Key": key}, timeout=30, follow_redirects=True)
-        except Exception as e:
-            return {"ok": False, "error": str(e)}
-        if resp.status_code == 200:
-            return {"ok": True}
-        if resp.status_code == 400:
-            return {"ok": False, "reason": "appid not in db"}
-        return {
-            "ok": False,
-            "status": resp.status_code,
-            "body": (resp.text or "")[:4096],
-        }
-
-    def _on_done(result):
-        result = result or {"ok": False, "error": "unknown"}
-        if result.get("ok"):
-            _clear_ryuu_key_dead()
-        bridge._emit_task_result(
-            "test_ryuu_key",
-            bool(result.get("ok")),
-            "",
-            **{k: v for k, v in result.items() if k != "ok"},
-            ok=bool(result.get("ok")),
-        )
-
-    bridge._run_async(_do, on_done=_on_done)
-
 def _bridge_test_ryuu_api_key(bridge):
-    """Test the premium Ryuu API key (X-Auth-Key header) against the requestupdate endpoint."""
+    """Test the saved Ryuu API key (X-Auth-Key header) against the requestupdate endpoint."""
     from sff.core.storage.settings import get_setting
     from sff.core.structs import Settings
-    key = (get_setting(Settings.RYUU_API_KEY) or "").strip()
+    key = (get_setting(Settings.RYUU_API_KEY) or get_setting(Settings.RYUU_KEY) or "").strip()
     if not key:
         bridge._emit_task_result("test_ryuu_api_key", False, "", ok=False, reason="no_api_key")
         return
@@ -2096,6 +2055,15 @@ def _bridge_steam_is_running(bridge):
     try:
         from sff.linux.slssteam import steam_is_running
         return "true" if steam_is_running() else ""
+    except Exception:
+        return ""
+
+
+def _bridge_steam_running(bridge):
+    """Cross-platform Steam-alive probe used before writing localconfig.vdf."""
+    try:
+        from sff.game.launch_options import _is_steam_running
+        return "true" if _is_steam_running() else ""
     except Exception:
         return ""
 
@@ -3027,6 +2995,27 @@ def _bridge_delete_game(bridge, app_id, game_path, mode):
         # serves a 1h cache; without this the removed game stays listed.
         bridge._installed_games_cache = None
 
+        def _remove_saved_lua():
+            # The library scan resurrects any appid found in a saved_lua dir
+            # as a not-installed game, so unregistering modes must clear
+            # both copies the scan reads (cwd and app root).
+            paths = {Path.cwd() / "saved_lua" / f"{app_id_int}.lua"}
+            try:
+                from sff.core.utils import root_folder
+
+                paths.add(
+                    root_folder(outside_internal=True) / "saved_lua" / f"{app_id_int}.lua")
+            except Exception as exc:
+                logger.debug("delete_game: saved_lua root lookup failed: %s", exc)
+            for saved_path in sorted(paths):
+                try:
+                    if saved_path.exists():
+                        saved_path.unlink()
+                        logger.info("delete_game: removed saved_lua cache %s", saved_path)
+                except Exception as exc:
+                    logger.warning(
+                        "delete_game: saved_lua removal failed for %s: %s", saved_path, exc)
+
         if mode == "files":
             if not game_path:
                 return (False, "No install folder is recorded for this game")
@@ -3071,17 +3060,9 @@ def _bridge_delete_game(bridge, app_id, game_path, mode):
                 lua_removed = True
             except Exception as e:
                 logger.warning("delete_game: stplug-in Lua removal failed: %s", e)
-            if mode != "full":
-                # Full deletes keep this so the game can be reinstalled later.
-                try:
-                    saved_path = Path.cwd() / "saved_lua" / f"{app_id_int}.lua"
-                    if saved_path.exists():
-                        saved_path.unlink()
-                        logger.info("delete_game: removed saved_lua cache %s", saved_path)
-                except Exception:
-                    pass
 
         if mode == "applist":
+            _remove_saved_lua()
             if lua_removed:
                 return (True, "Removed from library. If the game still shows in Steam, restart Steam (or run Auto LC Setup if you haven't yet).")
             return (True, "Removed from library")
@@ -3136,6 +3117,10 @@ def _bridge_delete_game(bridge, app_id, game_path, mode):
                 logger.info("delete_game: purged %d manifest file(s) for %s", purged, app_id_int)
         except Exception as e:
             logger.warning("delete_game: manifest purge failed: %s", e)
+
+        # After the purge: it reads the saved Lua for the depot list.
+        if mode in ("manifests", "full"):
+            _remove_saved_lua()
 
         files_deleted = False
 
@@ -3207,7 +3192,7 @@ def _bridge_open_steam_install(bridge, app_id):
             logger.warning("open_steam_install: QDesktopServices failed for %s", app_id)
         # Also emit task so JS can toast if it wants
         try:
-            bridge._emit_task_result("open_steam_install", bool(ok), "Steam install opened" if ok else "Could not open Steam", app_id=app_id)
+            bridge._emit_task_result("open_steam_install", bool(ok), "Opening Steam to install the game" if ok else "Could not open Steam to install the game", app_id=app_id)
         except Exception:
             pass
     except Exception as e:

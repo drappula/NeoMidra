@@ -42,7 +42,7 @@ from enum import Enum
 import httpx
 
 from sff.game.fix_game.cache import FixGameCache
-from sff.game.fix_game.goldberg_updater import GoldbergUpdater
+from sff.game.fix_game.goldberg_updater import DEFENDER_WARNING, GoldbergUpdater
 from sff.game.fix_game.config_generator import GoldbergConfigGenerator, _get_gbe_saves_root
 from sff.game.fix_game.steamstub_unpacker import SteamStubUnpacker
 from sff.game.fix_game.goldberg_applier import GoldbergApplier
@@ -206,10 +206,13 @@ class FixGameService:
         # --- Step 1: Goldberg Auto-Update ---
         log("\n--- Step 1: Goldberg Update ---")
         if not skip_goldberg_update:
+            if not self.cache.has_goldberg_dlls(linux_native=linux_native):
+                log(f"WARNING: {DEFENDER_WARNING}")
             if not self.updater.ensure_goldberg(log_func=log, linux_native=linux_native):
                 log("WARNING: Could not update Goldberg — using cached/bundled version")
                 if not self.cache.has_goldberg_dlls(linux_native=linux_native):
                     log("ABORT: No Goldberg files available")
+                    log(f"WARNING: {DEFENDER_WARNING}")
                     return False
         else:
             log("Goldberg auto-update skipped")
@@ -217,6 +220,7 @@ class FixGameService:
                 log("No cached files found — copying from bundled third_party...")
                 if not self.updater._copy_bundled_fallback(log, linux_native=linux_native):
                     log("ABORT: No Goldberg files available (cache empty and bundled fallback failed)")
+                    log(f"WARNING: {DEFENDER_WARNING}")
                     return False
         # --- Step 2: Config Generation ---
         log("\n--- Step 2: Config Generation ---")
